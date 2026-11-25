@@ -44,27 +44,32 @@
       <!-- 名人列表 -->
       <section class="celebrities-section">
         <h3 class="section-title">历史名人</h3>
-        <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredCelebrities.length" @retry="loadPage" @reset="resetFilter" />
-        <div class="celebrities-grid">
-          <div 
-            v-for="celebrity in filteredCelebrities" 
-            :key="celebrity.id" 
-            class="celebrity-card" role="button" tabindex="0" @keydown.enter="showDetail(celebrity)" @keydown.space.prevent="showDetail(celebrity)"
-            @click="showDetail(celebrity)"
-          >
-            <div class="card-image">
-              <img :src="celebrity.imageUrl" :alt="celebrity.name">
-            </div>
-            <div class="card-content">
-              <h4 class="celebrity-name">{{ celebrity.name }}</h4>
-              <div class="celebrity-info">
-                <span class="info-item">{{ celebrity.dynasty }}</span>
-                <span class="info-item">{{ celebrity.field }}</span>
-              </div>
-              <p class="celebrity-brief">{{ celebrity.brief }}</p>
-              <el-button type="text" class="detail-link">查看详情</el-button>
-            </div>
-          </div>
+        <CulturePageState
+          :loading="pageLoading"
+          :error="loadError"
+          :empty="!filteredCelebrities.length"
+          :filtered="Boolean(filter.dynasty || filter.field)"
+          unpublished="人物资料尚未发布"
+          @retry="loadPage"
+          @reset="resetFilter"
+        />
+        <div v-for="period in periods" :key="period.name" class="person-period">
+          <h4>{{ period.name }}</h4>
+          <ol class="person-chronicle">
+            <li v-for="person in period.people" :key="person.id">
+              <button type="button" class="person-entry" @click="showDetail(person)">
+                <div v-if="person.imageUrl" class="person-portrait">
+                  <img :src="person.imageUrl" :alt="person.name" loading="lazy" @error="person.imageUrl = ''">
+                </div>
+                <div class="person-copy">
+                  <span class="person-meta">{{ [person.years, person.city, person.field].filter(Boolean).join(' · ') }}</span>
+                  <h5>{{ person.name }}</h5>
+                  <p v-if="person.brief">{{ person.brief }}</p>
+                </div>
+                <span class="person-open" aria-hidden="true">↗</span>
+              </button>
+            </li>
+          </ol>
         </div>
       </section>
 
@@ -76,17 +81,22 @@
       >
         <div v-if="selectedCelebrity" class="celebrity-detail">
           <div class="detail-header">
-            <div class="detail-image">
+            <div v-if="selectedCelebrity.imageUrl" class="detail-image">
               <img :src="selectedCelebrity.imageUrl" :alt="selectedCelebrity.name">
             </div>
             <div class="detail-info">
               <h3>{{ selectedCelebrity.name }}</h3>
               <p class="detail-dynasty">{{ selectedCelebrity.dynasty }}</p>
               <p class="detail-field">{{ selectedCelebrity.field }}</p>
-              <p class="detail-years">{{ selectedCelebrity.years }}</p>
+              <p v-if="selectedCelebrity.years" class="detail-years">{{ selectedCelebrity.years }}</p>
+              <p v-if="selectedCelebrity.city || selectedCelebrity.birthPlace">相关地点 · {{ selectedCelebrity.city || selectedCelebrity.birthPlace }}</p>
             </div>
           </div>
           <div class="detail-content">
+            <ol v-if="selectedCelebrity.birthYear || selectedCelebrity.deathYear" class="life-dates">
+              <li v-if="selectedCelebrity.birthYear"><b>{{ formatYear(selectedCelebrity.birthYear) }}</b> 出生</li>
+              <li v-if="selectedCelebrity.deathYear"><b>{{ formatYear(selectedCelebrity.deathYear) }}</b> 逝世</li>
+            </ol>
             <h4>人物简介</h4>
             <p>{{ selectedCelebrity.description }}</p>
             <h4 v-if="selectedCelebrity.achievements.length > 0">主要成就</h4>
@@ -137,7 +147,7 @@ async function loadPage() {
   celebrities.value = (result.data.records || []).map((item) => ({
     ...item,
     field: item.field || item.title || '',
-    years: [item.birthYear, item.deathYear].filter(Boolean).join('—'),
+    years: [item.birthYear, item.deathYear].filter(Boolean).map(formatYear).join('—'),
     brief: item.description || '',
     description: item.content || item.description || '',
     achievements: Array.isArray(item.achievements) ? item.achievements : [],
@@ -160,6 +170,24 @@ const filteredCelebrities = computed(() => {
   }
   
   return result
+})
+
+function formatYear(year) {
+  return year < 0 ? `公元前${Math.abs(year)}年` : `${year}年`
+}
+
+const periods = computed(() => {
+  const grouped = new Map()
+  const ordered = [...filteredCelebrities.value].sort((a, b) => (
+    (a.dynastyOrder || Infinity) - (b.dynastyOrder || Infinity)
+    || (a.birthYear ?? Infinity) - (b.birthYear ?? Infinity)
+  ))
+  for (const person of ordered) {
+    const name = person.dynasty || '朝代待考'
+    if (!grouped.has(name)) grouped.set(name, [])
+    grouped.get(name).push(person)
+  }
+  return Array.from(grouped, ([name, people]) => ({ name, people }))
 })
 
 // 处理筛选

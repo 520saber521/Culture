@@ -1,6 +1,6 @@
 <template>
-  <section v-if="museums.length" class="city-museums" :data-city="identity.cityId" :style="{ '--museum-ink': visual.ink, '--museum-paper': visual.paper }" :aria-label="`${identity.cityName}城市博物馆`">
-    <div class="museum-intro">
+  <section v-if="museums.length" class="city-museums" :class="{ compact }" :data-city="identity.cityId" :style="{ '--museum-ink': visual.ink, '--museum-paper': visual.paper }" :aria-label="`${identity.cityName}城市博物馆`">
+    <div v-if="!compact" class="museum-intro">
       <div class="museum-ticket"><span class="museum-city-label">{{ identity.cityName }}</span><span class="museum-ticket-note">一城一馆 · 由此入卷</span></div>
       <div class="museum-intro-copy"><span class="museum-kicker">{{ identity.cityId.toUpperCase() }} / 城市文脉</span>
         <h3>{{ visual.label }}</h3>
@@ -8,7 +8,7 @@
       </div>
     </div>
     <div class="museum-list">
-      <div class="museum-list-heading"><span>走进博物馆</span><small>馆藏延伸 / {{ String(museums.length).padStart(2, '0') }}</small></div>
+      <div class="museum-list-heading"><span>{{ compact ? '延伸阅读 · 博物馆' : '走进博物馆' }}</span><small v-if="!compact">馆藏延伸 / {{ String(museums.length).padStart(2, '0') }}</small></div>
       <div v-for="museum in museums" :key="museum.url" class="museum-entry">
         <a class="museum-link" :href="museum.url" target="_blank" rel="noopener noreferrer" :aria-label="`${museum.name}官网（新标签页打开）`">
           <span class="museum-name"><strong>{{ museum.name }}</strong><small v-if="museum.subtitle">{{ museum.subtitle }}</small></span>
@@ -16,7 +16,7 @@
         </a>
         <a v-if="museum.alternateUrl" class="museum-alternate" :href="museum.alternateUrl" target="_blank" rel="noopener noreferrer" :aria-label="`${museum.name}备用地址（新标签页打开）`">备用地址 <span aria-hidden="true">↗</span></a>
       </div>
-      <span class="museum-note">官网将在新标签页打开，可随时回到这里继续阅读。</span>
+      <span v-if="!compact" class="museum-note">官网将在新标签页打开，可随时回到这里继续阅读。</span>
     </div>
   </section>
 </template>
@@ -26,7 +26,7 @@ import { computed } from 'vue'
 import { cityMuseums, museumsForCity, museumInvitations } from '@/data/atlas/museums'
 import { cityVisuals } from '@/data/atlas/visuals'
 
-const props = defineProps({ city: { type: String, required: true } })
+const props = defineProps({ city: { type: String, required: true }, compact: Boolean })
 const museums = computed(() => museumsForCity(props.city))
 const identity = computed(() => cityMuseums.find(c => c.cityId === props.city || c.cityName === props.city))
 const visual = computed(() => cityVisuals[identity.value?.cityId] || {})
@@ -56,4 +56,6 @@ const visual = computed(() => cityVisuals[identity.value?.cityId] || {})
 .museum-note{display:block;margin-top:8px;font-size:11px;line-height:1.8;color:var(--brand-deep-green)}
 @media(max-width:720px){.city-museums{grid-template-columns:1fr;margin-bottom:32px}.museum-intro{border-right:0;border-bottom:1px solid var(--brand-line)}.museum-intro-copy{padding:16px 20px}.museum-intro h3{font-size:23px}.museum-list{padding:20px}.museum-link{gap:12px}.museum-name strong{font-size:18px}.museum-action{font-size:12px}.museum-action span{margin-left:3px}}
 @media(max-width:360px){.museum-link{align-items:flex-start;flex-direction:column;gap:6px}.museum-action{align-self:flex-end}}
+.city-museums.compact { display: block; margin: 24px 0 0; border: 0; border-top: 2px solid var(--museum-ink); background: var(--museum-paper); }
+.compact .museum-list { padding: 18px 20px; }
 </style>

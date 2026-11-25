@@ -14,5 +14,8 @@ export function cultureMedia(item, role = 'cover') {
     key, src: configured && Object.hasOwn(configured, 'src') ? configured.src : (item && role === 'cover' ? item.imageUrl : null),
     alt: configured?.alt || item?.name || '江苏城市风物主题影像',
     credit: configured?.credit || '',
+    sourceUrl: configured?.sourceUrl || '',
+    license: configured?.license || '',
+    licenseUrl: configured?.licenseUrl || '',
   }
 }

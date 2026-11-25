@@ -32,16 +32,16 @@
       <!-- 艺术形式列表 -->
       <section class="arts-section">
         <h3 class="section-title">传统艺术形式</h3>
-        <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredArts.length" @retry="loadPage" @reset="resetFilter" />
+        <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredArts.length" :filtered="Boolean(filter.type)" unpublished="艺术资料尚未发布" @retry="loadPage" @reset="resetFilter" />
         <div class="arts-grid">
           <div 
-            v-for="art in filteredArts" 
+            v-for="(art, index) in filteredArts"
             :key="art.id" 
-            class="art-card" role="button" tabindex="0" @keydown.enter="showDetail(art)" @keydown.space.prevent="showDetail(art)"
+            class="art-card" :class="{ 'art-feature': index === 0 }" role="button" tabindex="0" @keydown.enter="showDetail(art)" @keydown.space.prevent="showDetail(art)"
             @click="showDetail(art)"
           >
-            <div class="card-image">
-              <img :src="art.imageUrl" :alt="art.name">
+            <div v-if="art.imageUrl" class="card-image">
+              <img :src="art.imageUrl" :alt="art.name" loading="lazy" @error="art.imageUrl = ''">
             </div>
             <div class="card-content">
               <h4 class="art-name">{{ art.name }}</h4>
@@ -50,7 +50,7 @@
                 <span class="info-item">{{ art.level }}</span>
               </div>
               <p class="art-brief">{{ art.brief }}</p>
-              <el-button type="text" class="detail-link">查看详情</el-button>
+              <span class="detail-link">赏析 ↗</span>
             </div>
           </div>
         </div>
@@ -64,7 +64,7 @@
       >
         <div v-if="selectedArt" class="art-detail">
           <div class="detail-header">
-            <div class="detail-image">
+            <div v-if="selectedArt.imageUrl" class="detail-image">
               <img :src="selectedArt.imageUrl" :alt="selectedArt.name">
             </div>
             <div class="detail-info">
@@ -75,6 +75,9 @@
             </div>
           </div>
           <div class="detail-content">
+            <div v-if="selectedArt.images.length" class="art-details-gallery">
+              <figure v-for="src in selectedArt.images" :key="src"><img :src="src" :alt="selectedArt.name + '的补充图像'" loading="lazy"></figure>
+            </div>
             <h4>艺术简介</h4>
             <p>{{ selectedArt.description }}</p>
             <h4 v-if="selectedArt.history.length > 0">历史沿革</h4>
@@ -134,6 +137,9 @@ async function loadPage() {
     features: Array.isArray(item.features) ? item.features : [],
     representatives: Array.isArray(item.representatives) ? item.representatives : [],
     imageUrl: item.coverImage || '',
+    images: Array.isArray(item.images)
+      ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
+      : [],
   }))
 }
 onMounted(loadPage)

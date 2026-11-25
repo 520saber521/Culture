@@ -1,0 +1,137 @@
+.culture-library {
+  min-height: 100vh;
+  padding: calc(var(--brand-nav-height) + 30px) 0 58px;
+  color: var(--brand-ink);
+  background: #f9f7f0;
+  font-family: var(--brand-sans);
+}
+.culture-library * { box-sizing: border-box; }
+.culture-width { max-width: 1440px; margin: auto; padding-inline: var(--brand-gutter); }
+.culture-library :is(a, button):focus-visible { outline: 2px solid var(--brand-red); outline-offset: 3px; }
+.atlas-cover {
+  display: grid;
+  grid-template-columns: minmax(0, .75fr) minmax(0, 1.25fr);
+  align-items: center;
+  margin-bottom: 22px;
+  padding: 12px;
+  border: 1px solid #d6c9ae;
+  background: #eee4d0 url('/paper-grain.svg');
+}
+.cover-copy { padding: 28px clamp(16px, 4vw, 60px); }
+.cover-label { display: inline-block; margin: 0; padding-bottom: 6px; border-bottom: 1px solid #ad8065; color: #77563e; font-size: 12px; }
+.cover-copy h1 {
+  margin: 24px 0 13px;
+  color: #453527;
+  font: 400 clamp(42px, 5.6vw, 81px)/1.1 "Jiangnan Chapters", var(--brand-display);
+  white-space: nowrap;
+}
+.cover-copy h1 span { color: var(--brand-red); }
+.cover-lead { margin: 0 0 24px; color: #654d38; font-size: 14px; line-height: 1.8; }
+.cover-action { height: 46px; }
+.cover-action :deep(.brand-button__label) { font-family: "Jiangnan Chapters", var(--brand-display); }
+.cover-art { border: 1px solid #a69575; padding: 5px; background: #faf4e7; }
+.cover-art :deep(.media-hero) { height: clamp(270px, 30vw, 450px); }
+
+.city-layout {
+  display: grid;
+  grid-template-columns: clamp(148px, 16vw, 216px) minmax(0, 1fr);
+  gap: clamp(22px, 4vw, 64px);
+  margin-top: 34px;
+  scroll-margin-top: calc(var(--brand-nav-height) + 18px);
+}
+.city-index { align-self: start; padding: 4px 0 16px; border-bottom: 1px solid var(--brand-line); }
+.city-index h2 { margin: 0 0 17px; font: 400 27px/1.2 "Jiangnan Chapters", var(--brand-display); }
+.city-tabs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; }
+.city-tabs button {
+  min-height: 43px;
+  color: var(--brand-ink);
+  background: transparent;
+  border: 1px solid transparent;
+  cursor: pointer;
+  font: 16px/1.1 var(--brand-serif);
+}
+.city-tabs button:hover { background: #f1e9db; }
+.city-tabs button[aria-pressed="true"] { background: #efe1d4; color: var(--brand-red-dark); border-color: #c2a492; }
+
+.city-opening {
+  display: grid;
+  grid-template-columns: minmax(0, .85fr) minmax(0, 1.15fr);
+  background: var(--city-paper);
+  border-top: 3px solid var(--city-ink);
+}
+.city-copy { align-self: center; padding: clamp(18px, 3vw, 36px); }
+.city-title-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px 18px; }
+.city-title-row h2 {
+  margin: 0;
+  color: var(--city-ink);
+  font: 400 clamp(32px, 4vw, 54px)/1.15 "Jiangnan Chapters", var(--brand-display);
+}
+.city-title-row small { margin-left: 10px; font: 400 .55em "Jiangnan Chapters", var(--brand-display); }
+.city-change { color: var(--brand-red-dark); font-size: 12px; }
+.city-copy p { margin: 17px 0 0; font-size: 14px; line-height: 1.85; }
+.city-opening > img { width: 100%; height: 100%; min-height: 218px; max-height: 280px; object-fit: cover; }
+.city-group { margin: 32px 0 36px; }
+.group-heading { display: flex; justify-content: space-between; align-items: baseline; gap: 15px; border-bottom: 1px solid #cfc4ae; padding-bottom: 11px; }
+.group-heading h3 { margin: 0; font: 400 30px/1.2 "Jiangnan Chapters", var(--brand-display); }
+.group-heading span { color: #705c49; font-size: 12px; }
+.feature-grid { display: grid; gap: 18px; padding-top: 16px; }
+.feature-card { min-width: 0; padding: 0; text-align: left; border: 0; color: inherit; background: transparent; cursor: pointer; }
+.feature-card:hover h4 { color: var(--brand-red); }
+.feature-media { aspect-ratio: 3 / 2; }
+.feature-copy { min-width: 0; padding: 12px 0; }
+.feature-copy h4 { margin: 0 0 7px; font: 400 22px/1.35 var(--brand-serif); }
+.feature-copy p { margin: 0 0 9px; color: #5d574e; font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
+.feature-meta { display: block; margin-bottom: 8px; color: #625947; font-size: 12px; }
+.read-link, .text-action { color: var(--brand-red-dark); font-size: 12px; }
+.group-attraction .feature-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
+.group-attraction .feature-card:first-child { grid-row: span 2; }
+.group-attraction .feature-card:first-child h4 { font-size: 29px; }
+.group-attraction .feature-card:not(:has(.feature-media)) {
+  padding: 8px 17px;
+  border-top: 1px solid #cfc4ae;
+  background: #f1ebe0;
+}
+.group-attraction .feature-card:nth-child(n+4) { grid-row: auto; }
+.group-attraction .feature-grid.one-item { grid-template-columns: minmax(0, 1fr); }
+.group-attraction .one-item .feature-card:has(.feature-media) { display: grid; grid-template-columns: 1.4fr 1fr; gap: 20px; align-items: center; }
+.group-activity .feature-card { display: flex; align-items: center; gap: 22px; border-bottom: 1px solid var(--brand-line); padding-bottom: 10px; }
+.group-activity .feature-media { width: min(30%, 210px); flex-shrink: 0; }
+.group-food .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+.group-food .feature-card { padding: 13px; background: #f0e5d5; border-top: 2px solid #a77454; }
+.group-food .feature-media { aspect-ratio: 2 / 1; }
+.group-food .feature-copy { padding: 8px 3px; }
+.city-state { margin-block: 18px; padding-block: 20px; border-block: 1px solid var(--brand-line); color: #625947; font-size: 14px; }
+.city-state p { margin: 0 0 8px; }
+.text-action { border: 0; padding: 6px 0; background: transparent; cursor: pointer; text-decoration: underline; }
+.detail-body { font: 14px/1.85 var(--brand-sans); }
+.detail-body h3 { font-family: var(--brand-serif); color: var(--brand-ink); }
+.detail-body a { color: var(--brand-red-dark); }
+.detail-body li { overflow-wrap: anywhere; }
+
+@media (max-width: 760px) {
+  .culture-library { padding-top: calc(var(--brand-nav-height) + 15px); }
+  .atlas-cover { grid-template-columns: 1fr; padding: 7px; margin-bottom: 12px; }
+  .cover-copy { padding: 18px 12px 19px; }
+  .cover-copy h1 { margin: 13px 0 8px; font-size: 48px; }
+  .cover-lead { margin-bottom: 15px; font-size: 13px; }
+  .cover-art :deep(.media-hero) { height: clamp(138px, 40vw, 220px); }
+  .city-layout { grid-template-columns: 1fr; gap: 19px; margin-top: 21px; }
+  .city-index { padding-bottom: 12px; }
+  .city-index h2 { font-size: 24px; margin-bottom: 11px; }
+  .city-tabs { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 3px; }
+  .city-tabs button { min-height: 41px; font-size: 14px; padding: 3px 1px; }
+  .city-opening { grid-template-columns: 1fr; }
+  .city-copy p { margin-top: 11px; font-size: 13px; }
+  .city-opening > img { min-height: 0; height: clamp(150px, 47vw, 220px); }
+  .city-group { margin: 25px 0; }
+  .group-heading h3 { font-size: 26px; }
+  .group-attraction .feature-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .group-attraction .feature-card:first-child { grid-column: 1 / -1; grid-row: auto; }
+  .group-attraction .one-item .feature-card:has(.feature-media) { display: block; }
+  .group-activity .feature-card { gap: 12px; }
+  .group-food .feature-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 360px) {
+  .cover-copy h1 { font-size: 42px; }
+  .city-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+}

@@ -26,3 +26,82 @@
 .culture-chapter .chapter-upload{height:46px}.culture-chapter .chapter-upload :deep(.brand-button__label){font-family:'Jiangnan Chapters',var(--brand-display);font-size:23px}
 .culture-chapter .gallery-content{min-height:0}.culture-chapter .toolbar>.filter-section{border:0;margin:0;padding:0}.culture-chapter .chapter-state{margin-top:0}
 .culture-chapter .section-title{border-bottom:0}.culture-chapter .filter-form :deep(.el-form-item__label){font-size:13px}.culture-chapter .filter-header{margin-bottom:12px}
+
+/* The chapter layouts follow the kind of record shown on each page. */
+.culture-chapter :is(.section-title, .sidebar-title)::before { display: none; }
+
+.culture-chapter .heritage-spotlight {
+  display: flex;
+  max-width: 1324px;
+  margin: 25px var(--brand-gutter) 0;
+  min-width: 0;
+  border-block: 1px solid #cbbba1;
+  background: #f1e8d9;
+}
+.heritage-spotlight .spotlight-image { flex: 0 0 52%; min-width: 0; }
+.heritage-spotlight .spotlight-image img { display: block; width: 100%; height: 100%; max-height: 340px; object-fit: contain; background: #e8dfd0; }
+.heritage-spotlight .spotlight-copy { align-self: center; max-width: 580px; padding: clamp(18px, 4vw, 42px); }
+.spotlight-meta { color: #785640; font-size: 12px; }
+.spotlight-copy h2 { margin: 0 0 9px; font: 400 clamp(28px, 4vw, 43px)/1.2 var(--brand-serif); }
+.spotlight-copy p { margin: 0 0 14px; line-height: 1.7; }
+.spotlight-copy p:not(.spotlight-meta) { display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; font-size: 14px; }
+.spotlight-action { min-height: 44px; }
+.spotlight-action :deep(.brand-button__label) { font-family: "Jiangnan Chapters", var(--brand-display); }
+.craft-images, .art-details-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
+.craft-images img, .art-details-gallery img { width: 100%; max-height: 300px; object-fit: contain; }
+.art-details-gallery figure { margin: 0; background: #e9e9df; }
+
+.person-period { display: grid; grid-template-columns: minmax(95px, 16%) minmax(0, 1fr); border-top: 1px solid #cbbbad; padding: 16px 0; }
+.person-period > h4 { margin: 17px 0 0; font: 400 28px/1.25 var(--brand-serif); color: #794e44; }
+.person-chronicle { list-style: none; padding: 0 0 0 18px; margin: 0; border-left: 1px solid #cbbbad; }
+.person-chronicle li + li { border-top: 1px solid #ddd1c3; }
+.person-entry { position: relative; display: flex; align-items: center; gap: clamp(12px, 3vw, 30px); width: 100%; border: 0; padding: 16px 2px; background: transparent; text-align: left; color: var(--brand-ink); cursor: pointer; }
+.person-entry::before { content: ""; position: absolute; width: 7px; height: 7px; background: #794e44; border-radius: 50%; left: -22px; top: 24px; }
+.person-entry:hover h5, .person-open { color: var(--brand-red); }
+.person-entry:focus-visible { outline: 2px solid var(--brand-red); }
+.person-portrait { flex: 0 0 clamp(55px, 12vw, 114px); }
+.person-portrait img { display: block; width: 100%; max-height: 140px; object-fit: contain; }
+.person-copy { flex: 1; min-width: 0; }
+.person-copy h5 { margin: 5px 0; font: 400 26px/1.3 var(--brand-serif); }
+.person-copy p { margin: 5px 0; font-size: 14px; line-height: 1.7; overflow-wrap: anywhere; }
+.person-meta { color: #755c4e; font-size: 12px; }
+.life-dates { list-style: none; margin: 0 0 22px; padding: 0 0 0 15px; border-left: 1px solid #ad826f; }
+.life-dates li { padding-block: 6px; }
+.life-dates b { margin-right: 10px; color: #794e44; }
+
+.culture-chapter .arts-grid .art-feature {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, .9fr);
+  align-items: center;
+  gap: clamp(16px, 3vw, 36px);
+  background: #e7ebdf;
+  padding: clamp(16px, 3vw, 32px);
+}
+.culture-chapter .arts-grid .art-feature:not(:has(.card-image)) { display: block; }
+.culture-chapter .arts-grid .art-card .card-image { background: #edece4; }
+.culture-chapter .arts-grid .art-card .card-image img { object-fit: contain; }
+.culture-chapter .arts-grid .art-feature .card-image { height: clamp(220px, 31vw, 390px); }
+.culture-chapter .arts-grid .art-feature .art-name { font-size: clamp(24px, 3.2vw, 40px); }
+.culture-chapter .arts-grid .detail-link { display: inline-block; font-size: 13px; text-decoration: underline; }
+.culture-chapter .art-detail .detail-image img { object-fit: contain; }
+.culture-chapter .works-grid.waterfall .work-image { height: auto; min-height: 0; }
+.culture-chapter .works-grid.waterfall .work-image img { display: block; height: auto; width: 100%; object-fit: contain; }
+.culture-chapter .work-card:hover .work-image img { transform: none; }
+.culture-chapter .works-grid.waterfall .work-card { break-inside: avoid; }
+
+@media (min-width: 1441px) {
+  .culture-chapter .heritage-spotlight { margin-inline: auto; }
+}
+@media (max-width: 650px) {
+  .culture-chapter .heritage-spotlight { flex-direction: column; margin-top: 15px; }
+  .heritage-spotlight .spotlight-image img { max-height: 240px; }
+  .heritage-spotlight .spotlight-copy { align-self: stretch; }
+  .person-period { grid-template-columns: 1fr; gap: 12px; }
+  .person-period > h4 { margin: 0; font-size: 23px; }
+  .person-chronicle { margin-left: 4px; }
+  .person-copy h5 { font-size: 21px; }
+  .person-copy p { font-size: 13px; }
+  .culture-chapter .arts-grid .art-feature { grid-template-columns: 1fr; gap: 8px; }
+  .culture-chapter .arts-grid .art-feature .card-image { height: clamp(170px, 56vw, 280px); }
+}

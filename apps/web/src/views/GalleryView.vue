@@ -102,7 +102,7 @@
             <div class="view-toggle">
               <button 
                 class="toggle-btn" 
-                :class="{ active: viewMode === 'grid' }"
+                :class="{ active: viewMode === 'grid' }" aria-label="网格展示" :aria-pressed="viewMode === 'grid'"
                 @click="viewMode = 'grid'"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -114,7 +114,7 @@
               </button>
               <button 
                 class="toggle-btn" 
-                :class="{ active: viewMode === 'waterfall' }"
+                :class="{ active: viewMode === 'waterfall' }" aria-label="展墙展示" :aria-pressed="viewMode === 'waterfall'"
                 @click="viewMode = 'waterfall'"
               >
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -135,7 +135,7 @@
 
         <transition name="fade" mode="out-in">
           <div :key="filterKey" class="gallery-content" ref="galleryContent">
-            <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredWorks.length" @retry="loadWorks" @reset="clearGalleryFilters" />
+            <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredWorks.length" :filtered="Boolean(selectedCategory || searchQuery.trim() || selectedTags.length)" unpublished="公开作品尚未发布" @retry="loadWorks" @reset="clearGalleryFilters" />
 
             <div v-if="filteredWorks.length" :class="['works-grid', viewMode]">
               <div 
@@ -145,14 +145,13 @@
                 :style="{ animationDelay: `${index * 0.05}s` }"
                 @click="openWorkDetail(work)"
               >
-                <div class="work-image" :style="viewMode === 'waterfall' ? { height: work.imageHeight + 'px' } : {}">
+                <div class="work-image">
                   <img 
                     :src="work.imageUrl" 
                     :alt="work.title" 
                     loading="lazy"
                     :data-src="work.imageUrl"
                     @error="handleImageError"
-                    @load="handleImageLoad($event, work)"
                   >
                   <div class="image-overlay">
                     <div class="overlay-actions">
@@ -588,7 +587,7 @@ const showBackTop = ref(false)
 const searchQuery = ref('')
 const selectedCategory = ref('')
 const selectedTags = ref([])
-const viewMode = ref('grid')
+const viewMode = ref('waterfall')
 const currentPage = ref(1)
 const pageSize = 12
 const displayCount = ref(pageSize)
@@ -699,7 +698,6 @@ async function loadWorks() {
     isLiked: false,
     isCollected: false,
     isFollowing: false,
-    imageHeight: 200,
   }))
   statsData[0].value = works.value.length
   statsData[1].value = new Set(works.value.map((work) => work.author)).size
@@ -1056,13 +1054,7 @@ function handleImageError(e) {
   e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="300" viewBox="0 0 400 300"%3E%3Crect fill="%23f5f5f5" width="400" height="300"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="14" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3E图片加载失败%3C/text%3E%3C/svg%3E'
 }
 
-function handleImageLoad(event, work) {
-  const img = event.target
-  if (viewMode.value === 'waterfall' && img.naturalHeight) {
-    const aspectRatio = img.naturalHeight / img.naturalWidth
-    work.imageHeight = Math.max(150, Math.min(300, 280 * aspectRatio))
-  }
-}
+
 
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })

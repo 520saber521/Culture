@@ -3,7 +3,18 @@
 
 
     <CultureChapterHeader kind="heritage" />
-<div class="chapter-search-area">        <div class="header-search">
+<section v-if="featuredProject && !pageLoading && !loadError && !filtersActive" class="heritage-spotlight" aria-label="非遗专题">
+      <div v-if="featuredProject.imageUrl" class="spotlight-image">
+        <img :src="featuredProject.imageUrl" :alt="featuredProject.name" @error="featuredProject.imageUrl = ''">
+      </div>
+      <div class="spotlight-copy">
+        <p class="spotlight-meta">{{ [featuredProject.region, featuredProject.category, featuredProject.level].filter(Boolean).join(' · ') }}</p>
+        <h2>{{ featuredProject.name }}</h2>
+        <p v-if="featuredProject.description">{{ featuredProject.description }}</p>
+        <BrandButton class="spotlight-action" @click="goToDetail(featuredProject)">阅读项目</BrandButton>
+      </div>
+    </section>
+    <div class="chapter-search-area">        <div class="header-search">
           <div class="search-wrapper">
             <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
               <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
@@ -243,7 +254,7 @@
             />
           </div>
 
-          <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredItems.length" @retry="loadPage" @reset="resetFilter" />
+          <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredItems.length" :filtered="filtersActive" unpublished="非遗项目尚未发布" @retry="loadPage" @reset="resetFilter" />
         </section>
       </div>
 
@@ -397,6 +408,16 @@
             </h4>
             <p>{{ selectedItem.description }}</p>
           </div>
+          <div v-if="selectedItem.images.length" class="detail-section">
+            <h4>项目图录</h4>
+            <div class="craft-images">
+              <img v-for="src in selectedItem.images" :key="src" :src="src" :alt="selectedItem.name + '项目图像'" loading="lazy">
+            </div>
+          </div>
+          <div v-if="selectedItem.content && selectedItem.content !== selectedItem.description" class="detail-section">
+            <h4>项目资料</h4>
+            <p>{{ selectedItem.content }}</p>
+          </div>
           <div class="detail-section" v-if="selectedItem.history">
             <h4>
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -462,6 +483,7 @@
 </template>
 
 <script setup>
+import BrandButton from "@/components/BrandButton.vue"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted, onUnmounted, h } from 'vue'
@@ -534,6 +556,10 @@ const cloudTags = [
 ]
 
 const heritageItems = ref([])
+const filtersActive = computed(() => Boolean(searchKeyword.value.trim() || Object.values(filter.value).some(Boolean)))
+const featuredProject = computed(() => (
+  heritageItems.value.find(item => item.isRecommend === 1 || item.isRecommend === true) || heritageItems.value[0]
+))
 const pageLoading = ref(true)
 const loadError = ref('')
 
@@ -711,6 +737,9 @@ async function loadPage() {
       features: Array.isArray(item.features) ? item.features : [],
       tags: Array.isArray(item.tags) ? item.tags : [],
       imageUrl: item.coverImage || '',
+      images: Array.isArray(item.images)
+        ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
+        : [],
       isFavorite: false,
     }))
     statsData[0].value = heritageItems.value.length

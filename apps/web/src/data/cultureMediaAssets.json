@@ -1,1 +1,23 @@
-{}
+{
+  "culture:hero": {
+    "src": "/images/culture/water-town-cover.webp",
+    "alt": "手绘水乡河道、石拱桥、船只和白墙黛瓦",
+    "credit": "江苏水乡 · 主题插画"
+  },
+  "culture:%E8%8B%8F%E5%B7%9E:attraction:suzhou-humble-garden:cover": {
+    "src": "/images/culture/humble-garden-overview.webp",
+    "alt": "拙政园中的花木与亭榭",
+    "credit": "Kevin Dooley",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Humble_Administrator%27s_Garden_in_Suzhou_(9429307492).jpg",
+    "license": "CC BY 2.0 · 转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "culture:%E8%8B%8F%E5%B7%9E:attraction:suzhou-humble-garden:detail": {
+    "src": "/images/culture/humble-garden-lotus.webp",
+    "alt": "拙政园水面的荷叶细节",
+    "credit": "Kevin Dooley",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Humble_Administrator%27s_Garden_in_Suzhou_(9429306734).jpg",
+    "license": "CC BY 2.0 · 转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  }
+}
