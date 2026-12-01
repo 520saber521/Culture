@@ -208,7 +208,14 @@ async function loadFeatures() {
       items.push(...result.data.records)
       if (pageNum >= (Number(result.data.pages) || 1)) break
     }
-    records.value = items
+    records.value = items.map(item => {
+      const curated = suzhouGuide.find(entry => entry.city === item.city && entry.featureType === item.featureType && entry.name === item.name)
+      return {
+        ...item,
+        mediaId: curated?.id,
+        sources: item.sourceUrl ? [{ title: '资料来源', url: item.sourceUrl }] : [],
+      }
+    })
   } catch {
     if (!disposed) loadError.value = true
   } finally {

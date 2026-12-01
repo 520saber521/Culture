@@ -1,1 +1,154 @@
-{}
+{
+  "nanjing-cloud-brocade:overview": {
+    "src": "/images/atlas/entries/nanjing-cloud-brocade-overview.webp",
+    "alt": "红底云锦上的金色辟邪与彩色云纹",
+    "credit": "N509FZ",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yunjin_brocade_of_Bixie_on_CR400BF-AS-3269_(20260623105816).jpg",
+    "license": "CC BY-SA 4.0 · 局部裁切、转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "nanjing-cloud-brocade:detail": {
+    "src": "/images/atlas/entries/nanjing-cloud-brocade-detail.webp",
+    "alt": "辟邪云锦织物的金色纹样细节",
+    "credit": "N509FZ",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yunjin_brocade_of_Bixie_on_CR400BF-AS-3269_(20260623105816).jpg",
+    "license": "CC BY-SA 4.0 · 局部裁切、转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "wuxi-zisha:overview": {
+    "src": "/images/atlas/entries/wuxi-zisha-overview.webp",
+    "alt": "大都会艺术博物馆藏宜兴紫砂方壶",
+    "credit": "大都会艺术博物馆",
+    "sourceUrl": "https://www.metmuseum.org/art/collection/search/50500",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "wuxi-zisha:detail": {
+    "src": "/images/atlas/entries/wuxi-zisha-detail.webp",
+    "alt": "宜兴紫砂方壶的壶盖接合与壶身题字",
+    "credit": "大都会艺术博物馆",
+    "sourceUrl": "https://www.metmuseum.org/art/collection/search/50500",
+    "license": "CC0 1.0",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
+  "xuzhou-han-stone:overview": {
+    "src": "/images/atlas/entries/xuzhou-han-stone-overview.webp",
+    "alt": "徐州汉画像石艺术馆藏《车马出行》画像石，石面刻有车驾和骑吏",
+    "credit": "Augustohai",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%BD%A6%E9%A9%AC%E5%87%BA%E8%A1%8C00228.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "fit": "contain"
+  },
+  "xuzhou-han-stone:detail": {
+    "src": "/images/atlas/entries/xuzhou-han-stone-detail.webp",
+    "alt": "徐州汉画像石艺术馆藏东汉《六博》画像石，两位人物相向执棋",
+    "credit": "三猎",
+    "caption": "对照 · 东汉《六博》",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B1%89%E7%94%BB%E5%83%8F%E7%9F%B3_%E5%85%AD%E5%8D%9A1.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "fit": "contain"
+  },
+  "suzhou-humble-garden:overview": {
+    "src": "/images/atlas/entries/suzhou-humble-garden-overview.webp",
+    "alt": "苏州拙政园见山楼、临水廊道和池中倒影",
+    "credit": "ScareCriterion12",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%8B%99%E6%94%BF%E5%9B%AD%E8%A7%81%E5%B1%B1%E6%A5%BC2024.11_(1).jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "suzhou-humble-garden:detail": {
+    "src": "/images/atlas/entries/suzhou-humble-garden-detail.webp",
+    "alt": "苏州拙政园廊道转角的瓦檐、廊柱和木格窗",
+    "credit": "Wynn zheng",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:07.%E6%8B%99%E6%94%BF%E5%9B%AD%E5%BB%8A%E6%AA%90.jpg",
+    "license": "CC BY-SA 3.0 · 提亮、缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+  },
+  "nantong-indigo:overview": {
+    "src": "/images/atlas/entries/nantong-indigo-overview.webp",
+    "alt": "南通蓝印花布博物馆展出的蓝底白花织物，布面分布着圆点、枝叶和花形纹样",
+    "credit": "iGEM 2023 Nanjing-China 团队",
+    "sourceUrl": "https://2023.igem.wiki/nanjing-china/hp-art",
+    "license": "CC BY 4.0 · 转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+  },
+  "nantong-indigo:detail": {
+    "src": "/images/atlas/entries/nantong-indigo-detail.webp",
+    "alt": "南通蓝印花布博物馆展出的人物纹样方布，人物和边饰由蓝白图案构成",
+    "credit": "iGEM 2023 Nanjing-China 团队",
+    "caption": "馆内展品 · 人物纹样",
+    "sourceUrl": "https://2023.igem.wiki/nanjing-china/hp-art",
+    "license": "CC BY 4.0 · 转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "fit": "contain"
+  },
+  "yangzhou-ge-garden:overview": {
+    "src": "/images/atlas/entries/yangzhou-ge-garden-overview.webp",
+    "alt": "扬州个园春山，竹林、圆洞门和门内叠石",
+    "credit": "Cangminzho",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%98%A5%E5%B1%B10966.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "yangzhou-ge-garden:detail": {
+    "src": "/images/atlas/entries/yangzhou-ge-garden-detail.webp",
+    "alt": "扬州个园秋山的叠石、红叶和石间亭廊",
+    "credit": "Cangminzho",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E7%A7%8B%E5%B1%B10971.jpg",
+    "license": "CC BY-SA 4.0 · 局部裁切、缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "zhenjiang-xijindu:overview": {
+    "src": "/images/atlas/entries/zhenjiang-xijindu-overview.webp",
+    "alt": "镇江西津渡古街的石拱、台阶和临街建筑",
+    "credit": "rheins",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%A5%BF%E6%B4%A5%E6%B8%A1%E5%8E%86%E5%8F%B2%E6%96%87%E5%8C%96%E8%A1%97%E5%8C%BA_-_Xijin_Ferry_Historic_Area_-_2015.04_-_panoramio.jpg",
+    "license": "CC BY 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "zhenjiang-xijindu:detail": {
+    "src": "/images/atlas/entries/zhenjiang-xijindu-detail.webp",
+    "alt": "镇江西津渡古街的砖墙、木格窗和红灯笼",
+    "credit": "helkonig",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E9%95%87%E6%B1%9F%E8%A5%BF%E6%B4%A5%E6%B8%A1%C2%B7%E7%AA%97_-_panoramio.jpg",
+    "license": "CC BY 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "huaian-grain-transport:overview": {
+    "src": "/images/atlas/entries/huaian-grain-transport-overview.webp",
+    "alt": "淮安总督漕运公署遗址夜景，石铺轴线通向远处亮灯的楼阁",
+    "credit": "Yumeto",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240810_Site_of_the_Water_Transport_Governor%E2%80%99s_Office.jpg",
+    "license": "CC BY-SA 4.0 · 提亮、缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "huaian-grain-transport:detail": {
+    "src": "/images/atlas/entries/huaian-grain-transport-detail.webp",
+    "alt": "淮安总督漕运公署遗址的一处石质柱础及周边基址",
+    "credit": "Acot一杯茶",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%80%BB%E7%9D%A3%E6%BC%95%E8%BF%90%E5%85%AC%E7%BD%B2%E9%81%97%E5%9D%80.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "position": "50% 68%"
+  },
+  "taizhou-mei-opera:overview": {
+    "src": "/images/atlas/entries/taizhou-mei-opera-overview.webp",
+    "alt": "付佳与两位演员在北京梅兰芳大剧院演出京剧《贵妃醉酒》",
+    "credit": "春生秋杀",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%BB%98%E4%BD%B3%E3%80%8A%E8%B4%B5%E5%A6%83%E9%86%89%E9%85%92%E3%80%8B%E6%A2%85%E5%85%B0%E8%8A%B3%E5%A4%A7%E5%89%A7%E9%99%A2_10.jpg",
+    "license": "CC BY 2.5 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "caption": "北京梅兰芳大剧院 · 2022"
+  },
+  "taizhou-mei-opera:detail": {
+    "src": "/images/atlas/entries/taizhou-mei-opera-detail.webp",
+    "alt": "付佳饰演杨贵妃时的手势、冠饰和水袖细节",
+    "credit": "春生秋杀",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%BB%98%E4%BD%B3%E3%80%8A%E8%B4%B5%E5%A6%83%E9%86%89%E9%85%92%E3%80%8B%E6%A2%85%E5%85%B0%E8%8A%B3%E5%A4%A7%E5%89%A7%E9%99%A2_2.jpg",
+    "license": "CC BY 2.5 · 局部裁切、缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "caption": "北京梅兰芳大剧院 · 2022"
+  }
+}

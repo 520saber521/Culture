@@ -406,7 +406,7 @@ function switchTab(tab) {
 }
 
 function forgotPassword() {
-    ElMessage.info('请联系管理员重置密码。')
+    router.push('/recover')
 }
 function thirdPartyLogin(provider) {
     ElMessage.info(`${provider}登录尚未接入，请使用账号密码登录。`)

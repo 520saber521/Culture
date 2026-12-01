@@ -1,5 +1,5 @@
 <template>
-  <div class="gallery-container culture-chapter">
+  <div class="gallery-container culture-chapter" data-chapter-art="works">
     <CultureChapterHeader kind="works" />
 
 
@@ -31,7 +31,8 @@
                 <span class="user-works">{{ user.worksCount }} 作品</span>
               </div>
               <button 
-                class="follow-btn" 
+                v-if="user.id !== currentUserId"
+                class="follow-btn"
                 :class="{ following: user.isFollowing }"
                 @click.stop="toggleFollow(user)"
               >
@@ -412,10 +413,10 @@
             <button 
               v-if="!isAuthor(selectedWork)" 
               class="follow-btn"
-              :class="{ following: selectedWork.isFollowing }"
+              :class="{ following: followedCreators.has(Number(selectedWork.userId)) }"
               @click="toggleFollowWork(selectedWork)"
             >
-              {{ selectedWork.isFollowing ? '已关注' : '关注' }}
+              {{ followedCreators.has(Number(selectedWork.userId)) ? '已关注' : '关注' }}
             </button>
           </div>
           <p class="detail-desc">{{ selectedWork.description || '暂无描述' }}</p>
@@ -489,6 +490,34 @@
           </div>
         </div>
       </div>
+    </el-dialog>
+
+    <el-dialog v-model="showEditDialog" title="编辑作品" width="min(560px, calc(100vw - 32px))" class="upload-dialog" destroy-on-close>
+      <div class="upload-form">
+        <div class="form-group">
+          <label for="edit-work-title">作品标题</label>
+          <input id="edit-work-title" v-model.trim="editForm.title" type="text" maxlength="200">
+        </div>
+        <div class="form-group">
+          <label for="edit-work-description">作品描述</label>
+          <textarea id="edit-work-description" v-model="editForm.description" maxlength="1000" rows="3"></textarea>
+        </div>
+        <div class="form-group">
+          <label for="edit-work-category">作品分类</label>
+          <select id="edit-work-category" v-model="editForm.category">
+            <option value="">请选择分类</option>
+            <option v-for="cat in categories.slice(1)" :key="cat.value" :value="cat.value">{{ cat.label }}</option>
+          </select>
+        </div>
+        <label class="checkbox-label">
+          <input v-model="editForm.isPublic" type="checkbox">
+          <span>公开显示</span>
+        </label>
+      </div>
+      <template #footer>
+        <button class="cancel-btn" type="button" @click="showEditDialog = false">取消</button>
+        <BrandButton :loading="isSavingEdit" :disabled="!editForm.title || isSavingEdit" @click="saveWorkEdit">{{ isSavingEdit ? '保存中…' : '保存' }}</BrandButton>
+      </template>
     </el-dialog>
 
     <el-drawer
@@ -578,10 +607,12 @@ import BrandButton from "@/components/BrandButton.vue"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted, onUnmounted, h, nextTick } from 'vue'
+import { useRouter } from 'vue-router'
 import { ElMessage, ElMessageBox } from 'element-plus'
-import { del, get, post, upload } from '@/utils/api/request'
+import { del, get, post, put, upload } from '@/utils/api/request'
 
 const titleChars = '江苏图库'.split('')
+const router = useRouter()
 const defaultAvatar = 'https://api.dicebear.com/9.x/avataaars/svg?seed=user'
 const showBackTop = ref(false)
 const searchQuery = ref('')
@@ -595,6 +626,9 @@ const isLoadingMore = ref(false)
 
 const showUploadDialog = ref(false)
 const showDetailDialog = ref(false)
+const showEditDialog = ref(false)
+const editForm = ref({ id: null, title: '', description: '', category: '', isPublic: true })
+const isSavingEdit = ref(false)
 const showCommentDrawer = ref(false)
 const selectedWork = ref(null)
 const commentWork = ref(null)
@@ -609,7 +643,9 @@ const uploadFiles = ref([])
 const newComment = ref('')
 
 const isLoggedIn = computed(() => localStorage.getItem('isLogin') === 'true')
-const currentUsername = computed(() => localStorage.getItem('username') || '游客')
+const currentUserId = ref(null)
+const followedCreators = ref(new Set())
+const updatingFollows = new Set()
 const currentUserAvatar = computed(() => localStorage.getItem('avatar') || defaultAvatar)
 
 const animatedStats = ref([0, 0, 0])
@@ -654,10 +690,11 @@ const suggestedTags = ['江苏风光', '江南水乡', '古典园林', '非遗�
 const activeUsers = computed(() => {
   const users = new Map()
   for (const work of works.value) {
-    const name = work.author
-    const entry = users.get(name) || { id: name, name, avatar: work.authorAvatar, worksCount: 0, isOnline: false, isFollowing: false }
+    const id = Number(work.userId)
+    if (!Number.isSafeInteger(id) || id < 1) continue
+    const entry = users.get(id) || { id, name: work.author, avatar: work.authorAvatar, worksCount: 0, isOnline: false, isFollowing: followedCreators.value.has(id) }
     entry.worksCount++
-    users.set(name, entry)
+    users.set(id, entry)
   }
   return [...users.values()].sort((a, b) => b.worksCount - a.worksCount).slice(0, 5)
 })
@@ -814,11 +851,28 @@ function downloadWork(work) {
 }
 
 function isAuthor(work) {
-  return work.author === currentUsername.value
+  return currentUserId.value != null && Number(work.userId) === currentUserId.value
 }
 
 function editWork(work) {
-  ElMessage.info('编辑功能开发中')
+  if (!isAuthor(work)) return
+  editForm.value = { id: work.id, title: work.title, description: work.description || '', category: work.category || '', isPublic: work.isPublic }
+  showDetailDialog.value = false
+  showEditDialog.value = true
+}
+
+async function saveWorkEdit() {
+  if (!editForm.value.title || isSavingEdit.value) return
+  isSavingEdit.value = true
+  try {
+    const result = await put('/works', editForm.value)
+    if (result.code !== 200) { ElMessage.error(result.message || '保存失败'); return }
+    showEditDialog.value = false
+    await loadWorks()
+    ElMessage.success('作品已更新')
+  } finally {
+    isSavingEdit.value = false
+  }
 }
 
 function deleteWork(work) {
@@ -836,23 +890,45 @@ function deleteWork(work) {
 }
 
 function viewUserProfile(user) {
-  ElMessage.info(`查看 ${user.name || user.author} 的主页`)
+  const id = Number(user.userId ?? user.id)
+  if (Number.isSafeInteger(id) && id > 0) router.push(`/creators/${id}`)
 }
 
-function toggleFollow(user) {
+async function toggleFollow(user) {
   if (!isLoggedIn.value) {
     ElMessage.warning('请先登录')
     return
   }
-  ElMessage.info('关注功能尚未开放')
+  const id = Number(user.id)
+  if (!Number.isSafeInteger(id) || id < 1 || id === currentUserId.value || updatingFollows.has(id)) return
+  updatingFollows.add(id)
+  try {
+    const path = `/creators/${id}/follow`
+    const result = followedCreators.value.has(id) ? await del(path) : await put(path, {})
+    if (result.code !== 200) { ElMessage.error(result.message || '关注操作失败'); return }
+    if (result.data.isFollowing) followedCreators.value.add(id)
+    else followedCreators.value.delete(id)
+  } finally {
+    updatingFollows.delete(id)
+  }
 }
 
 function toggleFollowWork(work) {
-  if (!isLoggedIn.value) {
-    ElMessage.warning('请先登录')
-    return
+  return toggleFollow({ id: work.userId })
+}
+
+async function loadGalleryAccount() {
+  const result = await get('/auth/info')
+  if (result.code !== 200) return
+  currentUserId.value = Number(result.data.id)
+  const ids = new Set()
+  for (let pageNum = 1; ; pageNum++) {
+    const page = await get('/creators/following', { pageNum, pageSize: 100 })
+    if (page.code !== 200) return
+    for (const record of page.data.records) ids.add(Number(record.creatorId))
+    if (pageNum >= page.data.pages) break
   }
-  ElMessage.info('关注功能尚未开放')
+  followedCreators.value = ids
 }
 
 async function openCommentPanel(work) {
@@ -1107,6 +1183,7 @@ function animateStats() {
 
 onMounted(() => {
   loadWorks()
+  if (isLoggedIn.value) loadGalleryAccount()
   window.addEventListener('scroll', handleScroll)
 })
 

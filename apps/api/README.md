@@ -10,9 +10,11 @@
 
 没有 Supabase 凭据时，运行 `npm run dev` 会启动本地开发后端，账号、会话、作品与图片保存在被 Git 忽略的 `.local-data` 目录中。它只供本机开发使用，不会由 Vercel 或 Cloudflare 入口加载。配置完整的 Supabase 变量后，`npm run dev` 自动使用正式 API；也可设置 `LOCAL_API_MODE=1` 强制使用本地后端。
 
-本地管理员账号可在 `apps/api` 目录执行 `npm run create-local-admin` 创建。命令随机生成初始密码，只显示一次；新建账号要重启本地 API 后才会被正在运行的进程读取。本地管理员可在 `/admin/news` 创建、编辑、发布和撤回新闻。正式 Supabase 环境的角色仍通过下文的 `set-role` 命令管理。
+本地管理员账号可在 `apps/api` 目录执行 `npm run create-local-admin` 创建。命令随机生成初始密码，只显示一次；新建账号要重启本地 API 后才会被正在运行的进程读取。忘记本地账号密码时执行 `npm run reset-local-password -- <用户名>`，随后重启本地 API；命令会清除该账号旧会话。本地模式支持文化内容管理、搜索、图库编辑、收藏、举报、操作日志和统计。正式 Supabase 环境的角色仍通过下文的 `set-role` 命令管理。
 
-1. 在 Supabase 新建项目，在 SQL Editor 依次执行 `supabase/migrations/001_initial_schema.sql`、`002_work_images.sql`、`003_private_work_images.sql`。第三份迁移将作品图片 bucket 改为私有，并增加点赞、内容来源、操作日志和 AI 额度所需表与函数。已有图片的公开 URL 会由 API 转换成短期签名 URL；已被外部复制或缓存的旧链接无法追溯撤回。
+本地模式启动时及每 6 小时清理一次超过 24 小时且未关联作品的图片。可用 `npm run cleanup-local-images` 预览候选文件，或执行 `npm run cleanup-local-images -- --delete` 立即清理。
+
+1. 在 Supabase 新建项目，在 SQL Editor 按文件名顺序执行 `supabase/migrations/` 内的 SQL。前三份建立基础 schema 和私有作品图片桶，后续迁移添加审核、关注、恢复码、AI 记录、首批文化资料和清理任务所需权限。
 2. 复制 `.env.example` 为 `.env`，填入 Supabase 项目地址、Publishable Key 与 Secret Key。
 3. 安装并启动：
 
@@ -26,7 +28,17 @@ npm run dev
 
 Secret Key 只能放在服务端环境变量中，绝不能使用 `VITE_` 前缀或提交到 Git。
 
-管理员权限由可信任的部署者在服务端分配或撤销：在 `apps/api` 目录运行 `npm run set-role -- <用户名> admin` 或 `npm run set-role -- <用户名> user`。此命令需要 Secret Key，并将操作写入 `operation_logs`；不要放到前端或开放 HTTP 接口。
+在 `apps/api` 目录运行 `npm run set-role -- <用户名> <editor|reviewer|admin|user>` 为已注册账号分配角色。命令需要 Secret Key，并记入 `operation_logs`。编辑负责草稿与送审，审核员负责退回、发布和下架。管理员可执行两类操作，但不能审核自己编辑或提交的内容。
+
+登录后可在个人空间的账户菜单生成一次性恢复码，需要再次验证当前密码。用户忘记密码时可凭用户名和预先保存的恢复码自助重置。没有恢复码时，管理员可用 `npm run reset-password -- <用户名>` 辅助恢复。
+
+### 生图助手
+
+在 `apps/api/.env` 设置有方舟模型调用权限的 `VOLCENGINE_API_KEY`，启动项目并登录，在 `/design` 输入创作指令。画室默认开启生图助手，会用 `VOLCENGINE_AGENT_MODEL` 整理指令并选择构图，再调用 `VOLCENGINE_MODEL` 生成一张图。关掉助手可按原描述直接生成方图。参考图只传给生图模型，生成后可查看实际使用的指令与请求尺寸。
+
+识别到云锦或苏绣题材时，助手会加入图鉴中的织造或刺绣视觉参考。续改画稿会把原稿尺寸交给助手，并在送出的指令里要求保留未指定修改的内容。海报可用「标题是『锦上金陵』」这类写法标明需要原样呈现的文字。
+
+使用 `LOCAL_API_MODE=1` 可通过本地账号体验，作品保存在浏览器的创作档案中。此模式仍调用火山方舟。使用 Supabase 的部署继续保存账号的云端生图记录。
 
 ## 部署
 
@@ -56,7 +68,11 @@ Cloudflare Workers Free 不是“无限请求”，当前上限是每天 100,000
 - `heritage` / `traditional-arts` / `celebrities` / `news`
 - `works`：公开列表、我的作品、增删改、点赞
 - `POST /api/works/upload`：登录后上传 5 MB 以内的 JPG/PNG/WebP 图片到私有 Storage；返回图片路径，创建作品时传 `imagePath`。`DELETE /api/works/upload?path=...` 可清理未关联作品的本人图片。
-- `GET/POST/PUT/DELETE /api/admin/content/:type`：管理员维护城市、分类、非遗、传统艺术、名人和新闻；新内容默认草稿。`POST /api/admin/content/:type/:id/status` 可发布或撤回，`GET /api/admin/operation-logs` 可查操作记录。
+- `npm run cleanup-work-images` 预览正式 Storage 中超过 48 小时且未关联作品的图片，追加 `-- --delete` 执行清理。新作品需使用 24 小时内的上传图片，已关联的旧图仍能读取。
+- `/api/admin/content/:type` 支持草稿、待审核、退回、发布和下架。审核状态为 `0` 草稿、`1` 已发布、`2` 已下架、`3` 待审核、`4` 退回。审核人可以在文化动态编辑台审核新闻。
+- `/api/creators/:id` 返回公开资料和作品。登录用户可通过 `PUT` 或 `DELETE /api/creators/:id/follow` 关注或取消关注。
+- `GET /api/ai/design/history` 返回当前账号的云端生图记录。`GET /api/ai/design/history/:id/image` 可为自己的历史图片刷新签名链接。生图依赖 `VOLCENGINE_API_KEY`。
+- 非遗、传统艺术、名人、新闻和城市风物发布前必须填写 `sourceUrl`（HTTP/HTTPS）和 `licenseNote`；已发布内容不能清空这两项。
 - `PUT /api/admin/news/:id`：兼容旧新闻编辑接口；仅 `profiles.role = 'admin'` 可编辑。管理员角色需在可信任的管理端分配。
 - `GET /api/admin/metrics`：管理员查看各类内容当前数量和最近 7 天搜索有结果率、作品记录保存成功率的原始计数。搜索率按返回至少一条结果计算；作品保存率按图片验证通过后的数据库写入尝试计算。
 - `GET /api/city-features/list`：已发布的城市景点、活动与美食资料；管理员通过 `cityFeatures` 内容类型维护。
@@ -70,9 +86,27 @@ Cloudflare Workers Free 不是“无限请求”，当前上限是每天 100,000
 
 ## 目标环境验收
 
-1. 依次执行三份迁移，确认 `user-works` bucket 为私有；配置服务端变量和受控管理员账号。
-2. 导入有来源和授权信息的内容，分别验收游客浏览、注册登录、公开与私密作品、图库发布、评论收藏、新闻草稿发布、举报处理和 AI 额度。
+1. 执行数据库迁移，配置服务端变量和管理员账号。首批内容由 `initial_culture_catalog` 迁移发布。在对应工作区运行 `npm run publish-gallery-exhibit` 可发布仓库的水乡主题插画。
+2. 在测试环境运行 `npm run smoke:formal` 验证登录、图库、独立审核、账号恢复和云端记录。测试需要已发布的水乡展品，会创建和清理临时数据。
 3. 将 `/api/health/ready` 纳入部署监控，配置数据库及 Storage 的定期备份，并定期验证恢复。备份策略和告警渠道依实际 Supabase 项目及托管平台配置。
+
+## 正式图库定时清理
+
+将 `cleanup-work-images` 部署为 Supabase Edge Function。网关由函数自行验证每次运行的一次性 ID。部署后在该项目 SQL Editor 中注册任务，将 URL 中的项目引用替换成目标项目。
+
+```sql
+select cron.schedule('cultural-work-image-cleanup', '0 19 * * *', $job$
+  delete from public.work_image_cleanup_runs where expires_at <= now();
+  with run as (insert into public.work_image_cleanup_runs default values returning id)
+  select net.http_post(
+    url := 'https://PROJECT_REF.supabase.co/functions/v1/cleanup-work-images',
+    headers := jsonb_build_object('x-cleanup-run', run.id::text),
+    timeout_milliseconds := 60000
+  ) from run;
+$job$);
+```
+
+以上时间为 UTC 19:00，对应北京时间次日 03:00。可查看 Supabase Cron 调用记录和 Edge Function 响应确认任务是否成功。
 
 ## 数据迁移说明
 

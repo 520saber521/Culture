@@ -26,11 +26,17 @@ function isMenuActive(item) {
 
 const isLogin = ref(false)
 const username = ref('')
-const avatar = ref('https://api.dicebear.com/9.x/avataaars/svg?seed=default')  // 默认头像
+const avatar = ref('')
+const accountName = computed(() => username.value.trim())
+
 function updateUserInfo() {
-  isLogin.value = localStorage.getItem('isLogin') === 'true';
-  username.value = localStorage.getItem('username') || '';
-  avatar.value = localStorage.getItem('avatar') || 'https://api.dicebear.com/9.x/avataaars/svg?seed=default';
+  isLogin.value = localStorage.getItem('isLogin') === 'true'
+  username.value = localStorage.getItem('username') || ''
+  const storedAvatar = localStorage.getItem('avatar') || ''
+  const defaultAvatar = 'https://api.dicebear.com/9.x/avataaars/svg?seed='
+  avatar.value = [defaultAvatar + 'default', defaultAvatar + username.value].includes(storedAvatar)
+    ? ''
+    : storedAvatar
 }
 
 function goLogin() {
@@ -72,39 +78,23 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
     </div>
 
     <div v-if="!isLogin" class="login-area">
-      <BrandButton class="login-btn" @click="goLogin">登录</BrandButton>
+      <BrandButton class="nav-entry-button" @click="goLogin">登录</BrandButton>
     </div>
 
     <div v-else class="user-area">
-      <el-dropdown trigger="click">
-        <button class="user-dropdown" type="button" aria-label="用户菜单">
-          <div class="user-avatar">
-            <el-avatar :src="avatar" />
-            <span class="online-status"></span>
-          </div>
-          <span class="user-name">{{ username }}</span>
-          <svg class="dropdown-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none">
-            <path d="M6 9L12 15L18 9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-          </svg>
-        </button>
+      <el-dropdown trigger="click" placement="bottom-end" popper-class="site-account-popper" :show-arrow="false">
+        <BrandButton class="nav-entry-button" dropdown>账户</BrandButton>
         <template #dropdown>
           <el-dropdown-menu>
-            <el-dropdown-item @click="goProfile">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M20 21V19C20 17.9391 19.5786 16.9217 18.8284 16.1716C18.0783 15.4214 17.0609 15 16 15H8C6.93913 15 5.92172 15.4214 5.17157 16.1716C4.42143 16.9217 4 17.9391 4 19V21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <circle cx="12" cy="7" r="4" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              个人主页
+            <el-dropdown-item aria-label="个人主页" @click="goProfile">
+              <el-avatar v-if="avatar" :src="avatar" shape="square" :size="24" aria-hidden="true" @error="avatar = ''" />
+              <span class="account-profile">
+                <span>个人主页</span>
+                <span v-if="accountName" class="account-name">{{ accountName }}</span>
+              </span>
             </el-dropdown-item>
             <el-dropdown-item @click="goWorks">我的作品</el-dropdown-item>
-            <el-dropdown-item divided @click="logout">
-              <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                <path d="M9 21H5C4.46957 21 3.96086 20.7893 3.58579 20.4142C3.21071 20.0391 3 19.5304 3 19V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M16 17L21 12L16 7" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-                <path d="M21 12H9" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              退出登录
-            </el-dropdown-item>
+            <el-dropdown-item class="account-logout" divided @click="logout">退出登录</el-dropdown-item>
           </el-dropdown-menu>
         </template>
       </el-dropdown>
@@ -116,7 +106,62 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
 .navbar-transparent{background:transparent;border-bottom-color:transparent}.navbar-transparent .nav-item,.navbar-transparent .brand-link{color:var(--brand-surface);text-shadow:0 1px 3px #302a2566}.navbar-transparent .brand-wordmark small{color:var(--brand-surface)}.navbar-transparent .nav-item.active,.navbar-transparent .nav-item:hover{color:var(--brand-surface)}.navbar-transparent .nav-item.active:after{background:var(--brand-surface)}
 .brand-link{display:flex;align-items:center;gap:12px;color:var(--brand-ink);text-decoration:none;flex-shrink:0}.brand-seal{display:grid;place-items:center;width:34px;height:38px;background:var(--brand-red);color:var(--brand-surface);font:18px var(--brand-serif);line-height:1;letter-spacing:0;font-size:15px;text-align:center;border-radius:3px}.brand-wordmark{font:27px var(--brand-display);letter-spacing:2px}.brand-wordmark small{display:block;font:10px var(--brand-sans);letter-spacing:2px;margin-top:4px;color:var(--brand-muted)}
 .nav-menu{display:flex;align-items:center;gap:32px;flex:1}.nav-item{position:relative;display:block;padding:24px 4px;color:var(--brand-ink);font-size:14px;text-decoration:none;white-space:nowrap;transition:color .2s}.nav-item:hover,.nav-item.active{color:var(--brand-red)}.nav-item.active:after{content:'';position:absolute;bottom:15px;left:50%;width:18px;height:1px;background:var(--brand-red);transform:translateX(-50%)}
-.login-area,.user-area{margin-left:auto;flex-shrink:0}.login-btn{height:40px;min-width:104px;padding:0 14px 0 18px}.user-dropdown{display:flex;align-items:center;gap:8px;border:1px solid var(--brand-line);border-radius:4px;background:var(--brand-surface);padding:4px 10px;color:var(--brand-ink);cursor:pointer}.user-avatar{display:flex}.el-avatar{width:28px;height:28px}.user-name{max-width:90px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.online-status{display:none}.nav-item:focus-visible,.brand-link:focus-visible,.user-dropdown:focus-visible{outline:2px solid var(--brand-red);outline-offset:3px}
+.login-area,.user-area{margin-left:auto;flex-shrink:0}
+.nav-entry-button {
+  height: 40px;
+  min-width: 104px;
+  padding: 0 14px 0 18px;
+}
+.nav-item:focus-visible,.brand-link:focus-visible{outline:2px solid var(--brand-red);outline-offset:3px}
 @media(max-width:900px){.navbar{gap:28px}.nav-menu{gap:20px}.brand-wordmark{font-size:24px}}
-@media(max-width:600px){.navbar{gap:12px}.brand-wordmark{display:none}.brand-seal{width:28px;height:34px;font-size:15px}.nav-menu{gap:12px;justify-content:center}.nav-item{font-size:12px;padding:22px 0}.login-btn{height:36px;min-width:72px;padding:0 9px 0 12px;gap:8px}.user-name{display:none}.user-dropdown{padding:3px}.dropdown-arrow{display:none}}
+@media(max-width:600px){.navbar{gap:12px}.brand-wordmark{display:none}.brand-seal{width:28px;height:34px;font-size:15px}.nav-menu{gap:12px;justify-content:center}.nav-item{font-size:12px;padding:22px 0}}
+@media (max-width: 600px) {
+  .nav-entry-button {
+    height: 36px;
+    min-width: 72px;
+    padding: 0 9px 0 12px;
+    gap: 8px;
+  }
+}
+</style>
+
+<style>
+.site-account-popper.el-dropdown__popper {
+  --el-bg-color-overlay: var(--brand-nav-paper, #fffcf5);
+  --el-border-color-light: var(--brand-line);
+  --el-border-color-lighter: var(--brand-line);
+  --el-dropdown-menu-box-shadow: none;
+  --el-dropdown-menuItem-hover-fill: color-mix(in srgb, var(--brand-red) 6%, var(--el-bg-color-overlay));
+  --el-dropdown-menuItem-hover-color: var(--brand-red);
+  min-width: 152px;
+  font-family: var(--brand-sans);
+}
+.site-account-popper .el-dropdown-menu {
+  padding: 4px;
+}
+.site-account-popper .el-dropdown-menu__item {
+  gap: 8px;
+  padding: 8px 12px;
+  font: 400 20px/1.35 var(--brand-display);
+  letter-spacing: 1px;
+  --el-text-color-regular: var(--brand-ink);
+}
+.site-account-popper .account-profile {
+  display: grid;
+  min-width: 0;
+}
+.site-account-popper .account-name {
+  max-width: 144px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font: 400 12px/18px var(--brand-sans);
+  letter-spacing: normal;
+  color: var(--brand-muted);
+}
+.site-account-popper .el-dropdown-menu__item--divided {
+  margin: 4px 0 0;
+}
+.site-account-popper .account-logout {
+  --el-text-color-regular: var(--brand-red);
+}
 </style>

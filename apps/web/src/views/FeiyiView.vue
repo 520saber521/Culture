@@ -1,5 +1,5 @@
 <template>
-  <div class="feiyi-container culture-chapter" ref="containerRef">
+  <div class="feiyi-container culture-chapter" data-chapter-art="heritage" ref="containerRef">
 
 
     <CultureChapterHeader kind="heritage" />

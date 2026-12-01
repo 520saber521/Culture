@@ -1,9 +1,11 @@
 import { Hono } from 'hono'
 import { z } from 'zod'
 import sanitizeHtml from 'sanitize-html'
+import { workUploadMaxAge } from '../supabase/functions/_shared/cleanup-work-images.js'
+import { generateImage, imageExtensions, imageRequest, validImageSignature } from './image-generation.js'
 import {
   AppError, assertDb, cached, camelize, env, fail, getAdmin, getSupabase,
-  ok, pageParams, pageResult, requireUser, safeSearch, snakeObject, usernameEmail, getRedis, rateLimit,
+  jsonObject, ok, pageParams, pageResult, requireUser, safeSearch, snakeObject, usernameEmail, getRedis, rateLimit,
 } from './lib.js'
 
 const app = new Hono()
@@ -11,6 +13,7 @@ const targetTables = {
   heritage: 'heritage', art: 'traditional_arts', celebrity: 'celebrities', news: 'news', work: 'user_works',
 }
 const workBucket = 'user-works'
+const generationBucket = 'ai-generations'
 const htmlOptions = {
   allowedTags: ['p', 'br', 'strong', 'em', 's', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre'],
   allowedAttributes: {},
@@ -85,11 +88,13 @@ app.use('/api/*', async (c, next) => {
   const method = c.req.method
   let rule = null
   if (method === 'POST' && /^\/api\/auth\/(login|register|refresh)$/.test(path)) rule = ['auth', 10, 60]
+  else if (method === 'POST' && path.startsWith('/api/auth/recovery/')) rule = ['recovery', 8, 900]
   else if (method === 'POST' && path === '/api/ai/image/generate') rule = ['ai', 5, 3600]
   else if (method === 'POST' && /\/(like|comments|collections\/toggle|reports)(\/|$)/.test(path)) rule = ['interaction', 30, 60]
   else if (method === 'GET' && path === '/api/search') rule = ['search', 60, 60]
   if (rule) {
-    const identity = c.req.header('authorization') || c.req.header('cf-connecting-ip') || c.req.header('x-real-ip') || 'anonymous'
+    const ip = c.req.header('cf-connecting-ip') || c.req.header('x-real-ip') || 'anonymous'
+    const identity = rule[0] === 'recovery' ? ip : c.req.header('authorization') || ip
     await rateLimit(c, rule[0], identity, rule[1], rule[2])
   }
   await next()
@@ -109,57 +114,76 @@ app.get('/api/health/ready', async (c) => {
 
 app.post('/api/ai/image/generate', async (c) => {
   const { profile, admin } = await requireUser(c)
-  const apiKey = env(c, 'VOLCENGINE_API_KEY')
-  if (!apiKey) throw new AppError(503, '图像生成服务未配置')
-  const body = await c.req.json()
-  const prompt = String(body.prompt || '').trim()
-  if (!prompt || prompt.length > 2000) throw new AppError(400, '提示词长度应为 1-2000 个字符')
-  const image = body.image == null ? '' : String(body.image)
-  if (image) {
-    const dataImage = /^data:image\/(?:jpeg|png|webp);base64,([A-Za-z0-9+/]+={0,2})$/.exec(image)
-    if (dataImage) {
-      if (dataImage[1].length * 3 / 4 > 10 * 1024 * 1024) throw new AppError(400, '参考图需在 10 MB 以内')
-    } else {
-      let url
-      try { url = new URL(image) } catch { throw new AppError(400, '参考图地址无效') }
-      if (url.protocol !== 'https:' || url.username || url.password || image.length > 2048 || /^(?:localhost|127\.|10\.|192\.168\.|172\.(?:1[6-9]|2\d|3[01])\.)/i.test(url.hostname)) {
-        throw new AppError(400, '参考图地址无效')
-      }
-    }
-  }
+  const request = imageRequest(c, await jsonObject(c))
   const dailyLimit = Math.min(100, Math.max(1, Number(env(c, 'AI_DAILY_LIMIT', 5)) || 5))
   const reservation = await admin.rpc('reserve_ai_generation', { p_user_id: profile.id, p_daily_limit: dailyLimit })
   if (reservation.error) {
     if (reservation.error.message.includes('daily image generation limit reached')) throw new AppError(429, '今日生图额度已用完')
     throw new AppError(500, reservation.error.message)
   }
+  const generationId = reservation.data
+  let imagePath = null
   try {
-    const response = await fetch('https://ark.cn-beijing.volces.com/api/v3/images/generations', {
-      method: 'POST',
-      signal: AbortSignal.timeout(45000),
-      headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${apiKey}` },
-      body: JSON.stringify({
-        model: env(c, 'VOLCENGINE_MODEL', 'doubao-seedream-4-5-251128'),
-        prompt,
-        ...(image ? { image } : {}),
-        size: '2048x2048',
-        response_format: 'url',
-        watermark: true,
-      }),
-    })
-    const payload = await response.json().catch(() => null)
-    if (!response.ok) throw new AppError(502, payload?.error?.message || payload?.message || '图像生成失败')
-    const url = payload?.data?.[0]?.url
-    if (!url) throw new AppError(502, '图像生成服务返回格式异常')
-    await admin.from('ai_generations').update({ status: 'succeeded', updated_at: new Date().toISOString() }).eq('id', reservation.data)
-    return ok(c, { url }, '图像生成成功')
+    assertDb(await admin.from('ai_generations').update({ prompt: request.prompt }).eq('id', generationId).eq('user_id', profile.id))
+    const { bytes, format, plan } = await generateImage(request)
+    const path = `${profile.id}/${generationId}.${imageExtensions[format]}`
+    const storage = admin.storage.from(generationBucket)
+    const uploaded = await storage.upload(path, bytes, { contentType: format, upsert: false })
+    if (uploaded.error) throw new AppError(502, '生成图片保存失败')
+    imagePath = path
+    const signed = await storage.createSignedUrl(path, 3600)
+    if (signed.error) throw new AppError(502, '生成图片读取失败')
+    assertDb(await admin.from('ai_generations').update({ status: 'succeeded', image_path: path, updated_at: new Date().toISOString() }).eq('id', generationId))
+    return ok(c, { id: generationId, url: signed.data.signedUrl, ...(plan ? { plan } : {}) }, '图像生成成功')
   } catch (error) {
-    await admin.from('ai_generations').update({ status: 'failed', error_message: String(error.message).slice(0, 500), updated_at: new Date().toISOString() }).eq('id', reservation.data)
+    if (imagePath) await admin.storage.from(generationBucket).remove([imagePath])
+    await admin.from('ai_generations').update({ status: 'failed', error_message: '生成或保存失败', updated_at: new Date().toISOString() }).eq('id', generationId)
     throw error
   }
 })
 
-const imageExtensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
+app.get('/api/ai/design/history', async (c) => {
+  const { profile, admin } = await requireUser(c)
+  const { pageNum, pageSize, from, to } = pageParams(c)
+  const history = await admin.from('ai_generations').select('id,prompt,status,image_path,created_at', { count: 'exact' })
+    .eq('user_id', profile.id).not('prompt', 'is', null).order('id', { ascending: false }).range(from, to)
+  assertDb(history)
+  const records = await Promise.all(history.data.map(async ({ image_path: path, ...item }) => {
+    const signed = path ? await admin.storage.from(generationBucket).createSignedUrl(path, 3600) : null
+    return { ...item, url: signed?.data?.signedUrl || null }
+  }))
+  c.header('Cache-Control', 'private, no-store')
+  return ok(c, pageResult(records, history.count, pageNum, pageSize))
+})
+
+app.get('/api/ai/design/history/:id/image', async (c) => {
+  const { profile, admin } = await requireUser(c)
+  const id = adminId(c)
+  const row = assertDb(await admin.from('ai_generations').select('image_path').eq('id', id)
+    .eq('user_id', profile.id).eq('status', 'succeeded').not('prompt', 'is', null).maybeSingle())
+  if (!row?.image_path) throw new AppError(404, '创作图片不存在')
+  const signed = await admin.storage.from(generationBucket).createSignedUrl(row.image_path, 3600)
+  if (signed.error) throw new AppError(502, '暂时无法读取创作图片')
+  c.header('Cache-Control', 'private, no-store')
+  return ok(c, { url: signed.data.signedUrl })
+})
+
+app.delete('/api/ai/design/history/:id', async (c) => {
+  const { profile, admin } = await requireUser(c)
+  const id = adminId(c)
+  const row = assertDb(await admin.from('ai_generations').select('image_path,status').eq('id', id).eq('user_id', profile.id)
+    .not('prompt', 'is', null).maybeSingle())
+  if (!row) throw new AppError(404, '创作记录不存在')
+  if (row.status === 'pending') throw new AppError(409, '创作进行中，请稍后再试')
+  if (row.image_path) {
+    const removed = await admin.storage.from(generationBucket).remove([row.image_path])
+    if (removed.error) throw new AppError(502, '创作图片删除失败')
+  }
+  // Keep the quota reservation while discarding all user-visible data.
+  assertDb(await admin.from('ai_generations').update({ prompt: null, image_path: null }).eq('id', id).eq('user_id', profile.id))
+  return ok(c, null, '创作记录已删除')
+})
+
 app.post('/api/works/upload', async (c) => {
   const { profile, admin } = await requireUser(c)
   const form = await c.req.formData()
@@ -169,10 +193,7 @@ app.post('/api/works/upload', async (c) => {
   if (!extension) throw new AppError(400, '仅支持 JPG、PNG、WebP 图片')
   if (file.size < 1 || file.size > 5 * 1024 * 1024) throw new AppError(400, '图片大小需在 5 MB 以内')
   const signature = new Uint8Array(await file.slice(0, 12).arrayBuffer())
-  const isJpeg = file.type === 'image/jpeg' && signature[0] === 0xff && signature[1] === 0xd8 && signature[2] === 0xff
-  const isPng = file.type === 'image/png' && [137, 80, 78, 71, 13, 10, 26, 10].every((byte, index) => signature[index] === byte)
-  const isWebp = file.type === 'image/webp' && String.fromCharCode(...signature.slice(0, 4)) === 'RIFF' && String.fromCharCode(...signature.slice(8, 12)) === 'WEBP'
-  if (!isJpeg && !isPng && !isWebp) throw new AppError(400, '图片内容与文件格式不匹配')
+  if (!validImageSignature(signature, file.type)) throw new AppError(400, '图片内容与文件格式不匹配')
   const path = `${profile.id}/${crypto.randomUUID()}.${extension}`
   const result = await admin.storage.from(workBucket).upload(path, file, { contentType: file.type, upsert: false })
   if (result.error) throw new AppError(502, `图片上传失败：${result.error.message}`)
@@ -199,20 +220,22 @@ app.put('/api/admin/news/:id', async (c) => {
     title: z.string().trim().min(1).max(200),
     summary: z.string().trim().max(500).default(''),
     content: z.string().max(100000),
-  }).parse(await c.req.json())
+  }).parse(await jsonObject(c))
   body.content = cleanContent(body.content)
-  const result = await admin.from('news').update({ ...body, updated_by: profile.id, updated_at: new Date().toISOString() }).eq('id', id).eq('deleted', false).select('id').maybeSingle()
+  const result = await admin.from('news').update({ ...body, status: 0, updated_by: profile.id }).eq('id', id).eq('deleted', false).in('status', [0, 2, 4]).select('id').maybeSingle()
   assertDb(result)
-  if (!result.data) throw new AppError(404, '新闻不存在')
+  if (!result.data) throw new AppError(409, '新闻不存在或当前状态不可编辑')
   await audit(admin, profile.id, 'update', 'news', id)
   await invalidateContent(c, 'news', id)
   return ok(c, result.data.id, '保存成功')
 })
 
 const adminText = (length) => z.string().trim().max(length)
+const validSourceUrl = (value) => {
+  try { return ['http:', 'https:'].includes(new URL(String(value)).protocol) } catch { return false }
+}
 const adminMetadata = {
   sourceUrl: adminText(2000), licenseNote: adminText(500),
-  verifiedAt: z.iso.datetime().nullable(),
 }
 const adminContent = {
   heritage: { table: 'heritage', required: 'name', fields: { name: adminText(100), description: adminText(500), content: adminText(100000), category: adminText(50), city: adminText(50), coverImage: adminText(2000), level: z.number().int().min(0).max(10), history: adminText(10000), features: z.array(adminText(200)).max(30), tags: z.array(adminText(30)).max(20), ...adminMetadata } },
@@ -226,10 +249,34 @@ const adminContent = {
 
 async function adminContext(c) {
   const user = await requireUser(c)
-  if (user.profile.role !== 'admin') throw new AppError(403, '仅管理员可维护内容')
-  const config = adminContent[c.req.param('type')]
+  if (!['admin', 'editor', 'reviewer'].includes(user.profile.role)) throw new AppError(403, '没有内容管理权限')
+  const type = c.req.param('type')
+  const config = Object.hasOwn(adminContent, type) ? adminContent[type] : null
   if (!config) throw new AppError(404, '内容类型不存在')
   return { ...user, config }
+}
+
+const publishMetadataTables = new Set(['heritage', 'traditional_arts', 'celebrities', 'news', 'city_features'])
+function requireEditor(profile) {
+  if (!['admin', 'editor'].includes(profile.role)) throw new AppError(403, '没有编辑权限')
+}
+function requireReviewer(profile) {
+  if (!['admin', 'reviewer'].includes(profile.role)) throw new AppError(403, '没有审核权限')
+}
+function checkPublishMetadata(table, record) {
+  if (publishMetadataTables.has(table) && (!validSourceUrl(record.source_url) || !String(record.license_note || '').trim())) {
+    throw new AppError(400, '请填写有效的来源链接和授权说明')
+  }
+}
+async function readEditorialRecord(admin, table, id) {
+  const record = assertDb(await admin.from(table).select('*').eq('id', id).eq('deleted', false).maybeSingle())
+  if (!record) throw new AppError(404, '内容不存在')
+  return record
+}
+async function updateEditorialRecord(admin, table, record, values) {
+  const updated = assertDb(await admin.from(table).update(values).eq('id', record.id).eq('deleted', false)
+    .eq('updated_at', record.updated_at).eq('status', record.status).select('id').maybeSingle())
+  if (!updated) throw new AppError(409, '内容已变化，请刷新后重试')
 }
 
 function adminId(c) {
@@ -276,14 +323,15 @@ app.get('/api/admin/content/:type/:id', async (c) => {
 
 app.post('/api/admin/content/:type', async (c) => {
   const { profile, admin, config } = await adminContext(c)
-  const body = z.strictObject(config.fields).partial().parse(await c.req.json())
+  requireEditor(profile)
+  const body = z.strictObject(config.fields).partial().parse(await jsonObject(c))
+  if (body.sourceUrl && !validSourceUrl(body.sourceUrl)) throw new AppError(400, '来源链接需为 HTTP 或 HTTPS 地址')
   if (!body[config.required]) throw new AppError(400, '缺少必填标题或名称')
   if (config.table === 'categories' && (!body.code || !body.type)) throw new AppError(400, '分类编码和类型不能为空')
   if (config.table === 'cities' && !body.code) throw new AppError(400, '城市编码不能为空')
   if (config.table === 'city_features' && (!body.city || !body.featureType)) throw new AppError(400, '城市和资料类型不能为空')
   if (body.content) body.content = cleanContent(body.content)
-  const values = { ...snakeObject(body, Object.keys(config.fields).map((key) => key.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`))), status: 0 }
-  if (['heritage', 'traditional_arts', 'celebrities', 'news', 'city_features'].includes(config.table)) values.updated_by = profile.id
+  const values = { ...snakeObject(body, Object.keys(config.fields).map((key) => key.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`))), status: 0, updated_by: profile.id }
   const record = assertDb(await admin.from(config.table).insert(values).select('id').single())
   await audit(admin, profile.id, 'create', c.req.param('type'), record.id)
   await invalidateContent(c, config.table, record.id)
@@ -292,15 +340,17 @@ app.post('/api/admin/content/:type', async (c) => {
 
 app.put('/api/admin/content/:type/:id', async (c) => {
   const { profile, admin, config } = await adminContext(c)
+  requireEditor(profile)
   const id = adminId(c)
-  const body = z.strictObject(config.fields).partial().parse(await c.req.json())
+  const body = z.strictObject(config.fields).partial().parse(await jsonObject(c))
+  if (body.sourceUrl && !validSourceUrl(body.sourceUrl)) throw new AppError(400, '来源链接需为 HTTP 或 HTTPS 地址')
   if (!Object.keys(body).length) throw new AppError(400, '没有可更新的字段')
   if (config.required in body && !body[config.required]) throw new AppError(400, '标题或名称不能为空')
+  const current = await readEditorialRecord(admin, config.table, id)
+  if (![0, 2, 4].includes(current.status)) throw new AppError(409, '请先撤回已发布或待审核的内容')
   if (body.content) body.content = cleanContent(body.content)
   const values = snakeObject(body, Object.keys(config.fields).map((key) => key.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`)))
-  if (['heritage', 'traditional_arts', 'celebrities', 'news', 'city_features'].includes(config.table)) values.updated_by = profile.id
-  const record = assertDb(await admin.from(config.table).update(values).eq('id', id).eq('deleted', false).select('id').maybeSingle())
-  if (!record) throw new AppError(404, '内容不存在')
+  await updateEditorialRecord(admin, config.table, current, { ...values, status: 0, updated_by: profile.id })
   await audit(admin, profile.id, 'update', c.req.param('type'), id)
   await invalidateContent(c, config.table, id)
   return ok(c, id, '保存成功')
@@ -309,18 +359,41 @@ app.put('/api/admin/content/:type/:id', async (c) => {
 app.post('/api/admin/content/:type/:id/status', async (c) => {
   const { profile, admin, config } = await adminContext(c)
   const id = adminId(c)
-  const { status } = z.object({ status: z.union([z.literal(0), z.literal(1), z.literal(2)]) }).parse(await c.req.json())
+  const { status, note } = z.object({ status: z.number().int().min(0).max(4), note: adminText(500).optional() }).parse(await jsonObject(c))
+  const record = await readEditorialRecord(admin, config.table, id)
   const values = { status }
-  if (config.table === 'news' && status === 1) values.publish_time = new Date().toISOString()
-  const record = assertDb(await admin.from(config.table).update(values).eq('id', id).eq('deleted', false).select('id').maybeSingle())
-  if (!record) throw new AppError(404, '内容不存在')
-  await audit(admin, profile.id, ['draft', 'publish', 'withdraw'][status], c.req.param('type'), id)
+  if (status === 3) {
+    requireEditor(profile)
+    if (![0, 2, 4].includes(record.status)) throw new AppError(409, '只有草稿或退回的内容可提交审核')
+    checkPublishMetadata(config.table, record)
+    Object.assign(values, { submitted_by: profile.id, review_message: null })
+  } else if (status === 1 || status === 4) {
+    requireReviewer(profile)
+    if (record.status !== 3) throw new AppError(409, '内容尚未提交审核')
+    if ([record.submitted_by, record.updated_by].includes(profile.id)) throw new AppError(403, '请由另一位审核人处理')
+    if (status === 1) {
+      checkPublishMetadata(config.table, record)
+      if (publishMetadataTables.has(config.table)) values.verified_at = new Date().toISOString()
+      if (config.table === 'news') values.publish_time = new Date().toISOString()
+    } else if (!note) throw new AppError(400, '请填写退回原因')
+    values.review_message = note || null
+  } else if (status === 2) {
+    requireReviewer(profile)
+    if (record.status !== 1) throw new AppError(409, '只有已发布的内容可下架')
+  } else {
+    requireEditor(profile)
+    if (record.status !== 3 || (record.submitted_by !== profile.id && profile.role !== 'admin')) throw new AppError(403, '只有提交者或管理员可以撤回送审')
+    values.submitted_by = null
+  }
+  await updateEditorialRecord(admin, config.table, record, values)
+  await audit(admin, profile.id, ['cancel_review', 'publish', 'withdraw', 'submit_review', 'request_changes'][status], c.req.param('type'), id)
   await invalidateContent(c, config.table, id)
   return ok(c, { id, status }, '状态已更新')
 })
 
 app.delete('/api/admin/content/:type/:id', async (c) => {
   const { profile, admin, config } = await adminContext(c)
+  if (profile.role !== 'admin') throw new AppError(403, '只有管理员可以删除内容')
   const id = adminId(c)
   const record = assertDb(await admin.from(config.table).update({ deleted: true }).eq('id', id).eq('deleted', false).select('id').maybeSingle())
   if (!record) throw new AppError(404, '内容不存在')
@@ -353,7 +426,7 @@ app.get('/api/admin/metrics', async (c) => {
 
 app.get('/api/admin/reports', async (c) => {
   const { profile, admin } = await requireUser(c)
-  if (profile.role !== 'admin') throw new AppError(403, '仅管理员可查看举报')
+  requireReviewer(profile)
   const { pageNum, pageSize, from, to } = pageParams(c)
   const result = await admin.from('content_reports').select('*', { count: 'exact' }).eq('status', 'pending').order('created_at', { ascending: false }).range(from, to)
   assertDb(result)
@@ -362,9 +435,9 @@ app.get('/api/admin/reports', async (c) => {
 
 app.post('/api/admin/reports/:id/review', async (c) => {
   const { profile, admin } = await requireUser(c)
-  if (profile.role !== 'admin') throw new AppError(403, '仅管理员可处理举报')
+  requireReviewer(profile)
   const id = adminId(c)
-  const { action } = z.object({ action: z.enum(['dismiss', 'hide']) }).parse(await c.req.json())
+  const { action } = z.object({ action: z.enum(['dismiss', 'hide']) }).parse(await jsonObject(c))
   const report = assertDb(await admin.from('content_reports').select('*').eq('id', id).eq('status', 'pending').maybeSingle())
   if (!report) throw new AppError(404, '待处理举报不存在')
   if (action === 'hide') {
@@ -387,7 +460,8 @@ const registerSchema = loginSchema.extend({
 })
 
 app.post('/api/auth/register', async (c) => {
-  const body = registerSchema.parse(await c.req.json())
+  const body = registerSchema.parse(await jsonObject(c))
+  if (body.username.toLowerCase() === 'cultural_exhibition') throw new AppError(409, '该用户名已保留')
   if (body.password !== body.confirmPassword) throw new AppError(400, '两次输入的密码不一致')
   const admin = getAdmin(c)
   const duplicate = await admin.from('profiles').select('id').eq('username', body.username).eq('deleted', false).maybeSingle()
@@ -415,12 +489,14 @@ app.post('/api/auth/register', async (c) => {
 })
 
 app.post('/api/auth/login', async (c) => {
-  const body = loginSchema.parse(await c.req.json())
+  const body = loginSchema.parse(await jsonObject(c))
   const client = getSupabase(c)
   const result = await client.auth.signInWithPassword({ email: await usernameEmail(body.username), password: body.password })
   if (result.error || !result.data.session) throw new AppError(401, '用户名或密码错误')
   const admin = getAdmin(c)
   const profile = assertDb(await admin.from('profiles').select('*').eq('auth_user_id', result.data.user.id).eq('deleted', false).single())
+  if (profile.status !== 1) throw new AppError(403, '用户已被禁用')
+  if (profile.role === 'exhibition') throw new AppError(403, '展陈账号不开放登录')
   await admin.from('profiles').update({ last_login_time: new Date().toISOString() }).eq('id', profile.id)
   return ok(c, {
     token: result.data.session.access_token,
@@ -438,7 +514,7 @@ app.post('/api/auth/logout', async (c) => {
 })
 
 app.post('/api/auth/refresh', async (c) => {
-  const body = await c.req.json()
+  const body = await jsonObject(c)
   if (!body.refreshToken) throw new AppError(400, '缺少刷新令牌')
   const result = await getSupabase(c).auth.refreshSession({ refresh_token: body.refreshToken })
   if (result.error || !result.data.session) throw new AppError(401, '登录状态已失效')
@@ -456,7 +532,7 @@ app.get('/api/auth/info', async (c) => {
 
 app.put('/api/auth/info', async (c) => {
   const { profile, admin } = await requireUser(c)
-  const body = await c.req.json()
+  const body = await jsonObject(c)
   const values = snakeObject(body, ['nickname', 'email', 'phone', 'avatar', 'gender', 'bio'])
   const updated = assertDb(await admin.from('profiles').update(values).eq('id', profile.id).select('*').single())
   return ok(c, camelize(updated), '更新成功')
@@ -464,7 +540,7 @@ app.put('/api/auth/info', async (c) => {
 
 app.put('/api/auth/password', async (c) => {
   const { profile, authUser, admin } = await requireUser(c)
-  const { oldPassword, newPassword } = z.object({ oldPassword: z.string(), newPassword: z.string().min(6).max(72) }).parse(await c.req.json())
+  const { oldPassword, newPassword } = z.object({ oldPassword: z.string(), newPassword: z.string().min(6).max(72) }).parse(await jsonObject(c))
   if (newPassword.length < 6) throw new AppError(400, '新密码至少 6 个字符')
   const check = await getSupabase(c).auth.signInWithPassword({ email: await usernameEmail(profile.username), password: oldPassword })
   if (check.error) throw new AppError(400, '原密码错误')
@@ -473,10 +549,58 @@ app.put('/api/auth/password', async (c) => {
   return ok(c, null, '密码修改成功，请重新登录')
 })
 
+async function recoveryHash(code) {
+  const bytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(code))
+  return Array.from(new Uint8Array(bytes), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
+app.post('/api/auth/recovery/code', async (c) => {
+  const { profile, admin } = await requireUser(c)
+  const { password } = z.object({ password: z.string().min(1).max(72) }).parse(await jsonObject(c))
+  const check = await getSupabase(c).auth.signInWithPassword({ email: await usernameEmail(profile.username), password })
+  if (check.error || !check.data.session) throw new AppError(403, '当前密码不正确')
+  await admin.auth.admin.signOut(check.data.session.access_token, 'local')
+  const code = crypto.randomUUID().replaceAll('-', '') + crypto.randomUUID().replaceAll('-', '')
+  assertDb(await admin.from('account_recovery_codes').upsert({ user_id: profile.id, code_hash: await recoveryHash(code), created_at: new Date().toISOString() }))
+  c.header('Cache-Control', 'no-store')
+  return ok(c, { code }, '请保存此恢复码')
+})
+
+app.post('/api/auth/recovery/reset', async (c) => {
+  const { username, code, password } = z.object({
+    username: z.string().trim().min(3).max(50),
+    code: z.string().trim().regex(/^[0-9a-f]{64}$/i, '请输入完整恢复码'),
+    password: z.string().min(8).max(72),
+  }).parse(await jsonObject(c))
+  await rateLimit(c, 'recovery-account', username.toLowerCase(), 6, 900)
+  const admin = getAdmin(c)
+  const codeHash = await recoveryHash(code.toLowerCase())
+  const entry = assertDb(await admin.from('account_recovery_codes').select('user_id').eq('code_hash', codeHash).maybeSingle())
+  const invalid = () => new AppError(400, '用户名或恢复码无效')
+  if (!entry) throw invalid()
+  const profile = assertDb(await admin.from('profiles').select('username,auth_user_id').eq('id', entry.user_id)
+    .eq('deleted', false).eq('status', 1).maybeSingle())
+  if (!profile || profile.username.toLowerCase() !== username.toLowerCase()) throw invalid()
+  const consumed = assertDb(await admin.from('account_recovery_codes').delete().eq('user_id', entry.user_id)
+    .eq('code_hash', codeHash).select('user_id').maybeSingle())
+  if (!consumed) throw invalid()
+  const result = await admin.auth.admin.updateUserById(profile.auth_user_id, { password })
+  if (result.error) {
+    if (![400, 422].includes(result.error.status)) {
+      throw new AppError(503, '暂时无法确认密码是否重置，请先尝试用新密码登录')
+    }
+    const restore = await admin.from('account_recovery_codes').upsert({ user_id: entry.user_id, code_hash: codeHash }, { ignoreDuplicates: true })
+    if (restore.error) console.warn('Recovery code restore failed')
+    throw new AppError(400, '密码重置失败，请换一个新密码后重试')
+  }
+  await audit(admin, entry.user_id, 'recover_password', 'profile', entry.user_id)
+  return ok(c, null, '密码已重置，请重新登录并生成新的恢复码')
+})
+
 async function listSimple(c, table, order = 'sort_order') {
   return cached(c, `list:${table}`, 300, async () => {
     const result = await getAdmin(c).from(table).select('*').eq('status', 1).eq('deleted', false).order(order)
-    return camelize(assertDb(result))
+    return camelize(assertDb(result).map(publicContent))
   })
 }
 
@@ -486,7 +610,7 @@ app.get('/api/categories/list', async (c) => {
   const type = c.req.query('type')
   let query = getAdmin(c).from('categories').select('*').eq('status', 1).eq('deleted', false)
   if (type) query = query.eq('type', type)
-  return ok(c, camelize(assertDb(await query.order('sort_order'))))
+  return ok(c, camelize(assertDb(await query.order('sort_order')).map(publicContent)))
 })
 
 app.get('/api/city-features/list', async (c) => {
@@ -496,7 +620,7 @@ app.get('/api/city-features/list', async (c) => {
   if (c.req.query('featureType')) query = query.eq('feature_type', c.req.query('featureType'))
   const result = await query.order('created_at', { ascending: false }).range(from, to)
   assertDb(result)
-  return ok(c, pageResult(result.data, result.count || 0, pageNum, pageSize))
+  return ok(c, pageResult(result.data.map(publicContent), result.count || 0, pageNum, pageSize))
 })
 
 const contentConfig = {
@@ -504,6 +628,10 @@ const contentConfig = {
   arts: { table: 'traditional_arts', title: 'name', filters: ['category', 'city'], search: ['name', 'description'], notFound: '传统艺术信息不存在' },
   celebrities: { table: 'celebrities', title: 'name', filters: ['city', 'dynasty'], search: ['name', 'title', 'description'], notFound: '名人信息不存在' },
   news: { table: 'news', title: 'title', filters: ['category'], search: ['title', 'summary'], notFound: '新闻不存在' },
+}
+
+function publicContent({ review_message, submitted_by, updated_by, ...record }) {
+  return record
 }
 
 async function contentList(c, config) {
@@ -518,7 +646,7 @@ async function contentList(c, config) {
   if (keyword) query = query.or(config.search.map((field) => `${field}.ilike.%${keyword}%`).join(','))
   const result = await query.order(config.table === 'news' ? 'publish_time' : 'created_at', { ascending: false }).range(from, to)
   assertDb(result)
-  return pageResult(camelize(result.data), result.count || 0, pageNum, pageSize)
+  return pageResult(result.data.map(publicContent), result.count || 0, pageNum, pageSize)
 }
 
 async function contentDetail(c, config) {
@@ -527,7 +655,7 @@ async function contentDetail(c, config) {
   const data = await cached(c, `detail:${config.table}:${id}`, 300, async () => {
     const result = await getAdmin(c).from(config.table).select('*').eq('id', id).eq('status', 1).eq('deleted', false).maybeSingle()
     assertDb(result)
-    return result.data ? camelize(result.data) : null
+    return result.data ? camelize(publicContent(result.data)) : null
   })
   if (!data) throw new AppError(404, config.notFound)
   if (config.table === 'news') data.content = cleanContent(data.content)
@@ -539,6 +667,8 @@ for (const [route, config] of Object.entries(contentConfig)) {
   app.get(`/api/${route}/list`, async (c) => ok(c, await contentList(c, config)))
   app.get(`/api/${route}/detail/:id`, async (c) => ok(c, await contentDetail(c, config)))
 }
+app.get('/api/traditional-arts/list', async (c) => ok(c, await contentList(c, contentConfig.arts)))
+app.get('/api/traditional-arts/detail/:id', async (c) => ok(c, await contentDetail(c, contentConfig.arts)))
 
 // Compatibility aliases used by the older Vue API wrappers.
 app.get('/api/heritage', async (c) => ok(c, await contentList(c, contentConfig.heritage)))
@@ -593,6 +723,59 @@ async function workQuery(c, mine = false) {
 
 app.get('/api/works/list', async (c) => ok(c, await workQuery(c)))
 app.get('/api/works/my', async (c) => ok(c, await workQuery(c, true)))
+
+async function publicCreator(admin, id) {
+  const creator = assertDb(await admin.from('profiles').select('id,nickname,avatar,bio')
+    .eq('id', id).eq('status', 1).eq('deleted', false).maybeSingle())
+  if (!creator) throw new AppError(404, '创作者不存在')
+  return creator
+}
+
+app.get('/api/creators/following', async (c) => {
+  const { profile, admin } = await requireUser(c)
+  const { pageNum, pageSize, from, to } = pageParams(c)
+  const result = await admin.from('creator_follows').select('creator_id', { count: 'exact' })
+    .eq('follower_id', profile.id).order('creator_id').range(from, to)
+  assertDb(result)
+  return ok(c, pageResult(result.data, result.count, pageNum, pageSize))
+})
+
+app.get('/api/creators/:id', async (c) => {
+  const id = adminId(c)
+  const admin = getAdmin(c)
+  const creator = await publicCreator(admin, id)
+  const viewer = await optionalUser(c)
+  const { pageNum, pageSize, from, to } = pageParams(c)
+  const [works, followers, follow] = await Promise.all([
+    admin.from('user_works').select('*', { count: 'exact' }).eq('user_id', id)
+      .eq('is_public', 1).eq('status', 1).eq('deleted', false).order('id', { ascending: false }).range(from, to),
+    admin.from('creator_follows').select('follower_id', { count: 'exact', head: true }).eq('creator_id', id),
+    viewer ? admin.from('creator_follows').select('creator_id').eq('follower_id', viewer.id).eq('creator_id', id).maybeSingle() : { data: null },
+  ])
+  assertDb(works)
+  assertDb(followers)
+  assertDb(follow)
+  const records = await Promise.all(works.data.map((work) => presentWork(c, work)))
+  return ok(c, { ...creator, followerCount: followers.count, isFollowing: Boolean(follow.data), isSelf: viewer?.id === id,
+    works: pageResult(records, works.count, pageNum, pageSize) })
+})
+
+for (const method of ['PUT', 'DELETE']) {
+  app.on(method, '/api/creators/:id/follow', async (c) => {
+    const { profile, admin } = await requireUser(c)
+    const id = adminId(c)
+    if (id === profile.id) throw new AppError(400, '不能关注自己')
+    await rateLimit(c, 'creator-follow', String(profile.id), 40, 60)
+    if (method === 'PUT') {
+      await publicCreator(admin, id)
+      assertDb(await admin.from('creator_follows').upsert({ follower_id: profile.id, creator_id: id }, { ignoreDuplicates: true }))
+    } else {
+      assertDb(await admin.from('creator_follows').delete().eq('follower_id', profile.id).eq('creator_id', id))
+    }
+    return ok(c, { isFollowing: method === 'PUT' })
+  })
+}
+
 app.get('/api/works/detail/:id', async (c) => {
   const id = Number(c.req.param('id'))
   if (!Number.isSafeInteger(id) || id < 1) throw new AppError(400, '作品 ID 无效')
@@ -612,7 +795,7 @@ app.get('/api/works/detail/:id', async (c) => {
 const workFields = ['title', 'description', 'prompt', 'style', 'cultural_element', 'is_public', 'category', 'tags', 'allow_download']
 app.post('/api/works', async (c) => {
   const { profile, admin } = await requireUser(c)
-  const body = await c.req.json()
+  const body = await jsonObject(c)
   const title = String(body.title || '').trim()
   if (!title || title.length > 200) throw new AppError(400, '标题长度应为 1-200 个字符')
   if (String(body.description || '').length > 1000) throw new AppError(400, '说明不能超过 1000 个字符')
@@ -621,17 +804,22 @@ app.post('/api/works', async (c) => {
   if (!path || !path.startsWith(`${profile.id}/`)) throw new AppError(400, '请使用本人上传的图片')
   const image = await admin.storage.from(workBucket).info(path)
   if (image.error) throw new AppError(400, '图片不存在或不可用')
+  const uploadedAt = Date.parse(image.data.createdAt)
+  if (!Number.isFinite(uploadedAt) || Date.now() - uploadedAt >= workUploadMaxAge) throw new AppError(400, '上传图片已过期，请重新上传')
   const values = { ...snakeObject(body, workFields), title, image_url: path, user_id: profile.id, status: 1 }
   if ('is_public' in values) values.is_public = values.is_public ? 1 : 0
   const inserted = await admin.from('user_works').insert(values).select('id').single()
   await recordMetric(admin, 'work_save', !inserted.error)
+  if (inserted.error?.code === '23505' && inserted.error.message.includes('idx_work_image_once')) {
+    throw new AppError(409, '图片已关联作品')
+  }
   const data = assertDb(inserted)
   return ok(c, data.id, '创建成功')
 })
 
 app.put('/api/works', async (c) => {
   const { profile, admin } = await requireUser(c)
-  const body = await c.req.json()
+  const body = await jsonObject(c)
   if (!body.id) throw new AppError(400, '作品 ID 不能为空')
   const existing = assertDb(await admin.from('user_works').select('user_id').eq('id', body.id).eq('deleted', false).maybeSingle())
   if (!existing) throw new AppError(404, '作品不存在')
@@ -682,7 +870,7 @@ app.get('/api/comments/list', async (c) => {
 
 app.post('/api/comments', async (c) => {
   const { profile, admin } = await requireUser(c)
-  const body = await c.req.json()
+  const body = await jsonObject(c)
   const content = String(body.content || '').trim()
   if (!content || content.length > 1000) throw new AppError(400, '评论长度应为 1-1000 个字符')
   const targetId = await requirePublicTarget(c, body.targetType, body.targetId)
@@ -716,7 +904,7 @@ app.post('/api/reports', async (c) => {
     targetType: z.enum(['work', 'comment']),
     targetId: z.number().int().positive(),
     reason: z.string().trim().min(5).max(500),
-  }).parse(await c.req.json())
+  }).parse(await jsonObject(c))
   if (body.targetType === 'work') await requirePublicTarget(c, 'work', body.targetId)
   else {
     const comment = assertDb(await admin.from('comments').select('target_type,target_id').eq('id', body.targetId).eq('status', 1).eq('deleted', false).maybeSingle())
@@ -731,7 +919,7 @@ app.post('/api/reports', async (c) => {
 
 app.post('/api/collections/toggle', async (c) => {
   const { profile, admin } = await requireUser(c)
-  const body = await c.req.json()
+  const body = await jsonObject(c)
   const targetId = await requirePublicTarget(c, body.targetType, body.targetId)
   const result = await admin.rpc('toggle_collection', { p_user_id: profile.id, p_type: body.targetType, p_target_id: targetId })
   if (result.error) throw new AppError(400, result.error.message)
@@ -751,7 +939,7 @@ async function collectionList(c, type) {
   const records = assertDb(await query)
   const byId = new Map(records.map((item) => [item.id, item]))
   const visible = ids.map((id) => byId.get(id)).filter(Boolean)
-  const items = type === 'work' ? await Promise.all(visible.map((item) => presentWork(c, item))) : camelize(visible)
+  const items = type === 'work' ? await Promise.all(visible.map((item) => presentWork(c, item))) : visible.map(publicContent)
   return pageResult(items, links.count || 0, pageNum, pageSize)
 }
 

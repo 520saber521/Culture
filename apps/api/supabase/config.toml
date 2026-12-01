@@ -1,0 +1,2 @@
+[functions.cleanup-work-images]
+verify_jwt = false

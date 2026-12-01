@@ -5,20 +5,28 @@
   "type": "module",
   "description": "Serverless Node.js API for the Jiangsu cultural platform",
   "engines": {
-    "node": ">=20"
+    "node": ">=22.12.0"
   },
   "scripts": {
     "dev": "node --watch src/local-index.js",
     "start": "node src/index.js",
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/index.js && node --check src/local-index.js && node --check src/local-app.js && node --check api/index.js && node --check scripts/set-role.mjs && node --check scripts/create-local-admin.mjs",
+    "check": "node --check src/app.js && node --check src/index.js && node --check src/local-index.js && node --check src/local-app.js && node --check src/cleanup-local-images.js && node --check api/index.js && node --check scripts/set-role.mjs && node --check scripts/create-local-admin.mjs && node --check scripts/reset-local-password.mjs && node --check scripts/reset-password.mjs && node --check scripts/cleanup-local-images.mjs && node --check scripts/cleanup-work-images.mjs && node --check scripts/publish-gallery-exhibit.mjs && node --check scripts/smoke-formal.mjs",
     "set-role": "node scripts/set-role.mjs",
-    "create-local-admin": "node scripts/create-local-admin.mjs"
+    "create-local-admin": "node scripts/create-local-admin.mjs",
+    "reset-local-password": "node scripts/reset-local-password.mjs",
+    "reset-password": "node scripts/reset-password.mjs",
+    "cleanup-local-images": "node scripts/cleanup-local-images.mjs",
+    "cleanup-work-images": "node scripts/cleanup-work-images.mjs",
+    "publish-gallery-exhibit": "node scripts/publish-gallery-exhibit.mjs",
+    "smoke:formal": "node scripts/smoke-formal.mjs"
   },
   "dependencies": {
+    "@ai-sdk/openai-compatible": "3.0.94",
     "@hono/node-server": "^2.1.6",
     "@supabase/supabase-js": "^2.119.0",
     "@upstash/redis": "^1.41.0",
+    "ai": "7.0.181",
     "dotenv": "^18.0.10",
     "hono": "^4.13.17",
     "sanitize-html": "^2.18.2",

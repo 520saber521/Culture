@@ -19,5 +19,29 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Humble_Administrator%27s_Garden_in_Suzhou_(9429306734).jpg",
     "license": "CC BY 2.0 · 转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+  },
+  "culture:%E8%8B%8F%E5%B7%9E:activity:suzhou-water-lanes:cover": {
+    "src": "/images/culture/pingjiang-riverfront.webp",
+    "alt": "苏州平江路的河道、石岸、沿河树木和街屋",
+    "credit": "song songroov",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Riverside_of_Pingjiang_Road,_Gusu,_Suzhou,_Jiangsu,_China,_215000.jpg",
+    "license": "CC BY 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+  },
+  "culture:%E8%8B%8F%E5%B7%9E:attraction:suzhou-lingering-garden:cover": {
+    "src": "/images/culture/lingering-garden-overview.webp",
+    "alt": "苏州留园的冠云峰庭院，庭石位于廊亭和绿植之间",
+    "credit": "颐园居",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lingering_Garden_-_Cloud-Capped_Peak_20220904.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+  },
+  "culture:%E8%8B%8F%E5%B7%9E:attraction:suzhou-lingering-garden:detail": {
+    "src": "/images/culture/lingering-garden-detail.webp",
+    "alt": "苏州留园冠云峰近景，湖石可见穿孔和层叠的纹理",
+    "credit": "颐园居",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lingering_Garden_-_%E6%B9%96%E7%9F%B3%E5%86%A0%E4%BA%91%E5%B3%B0_20220904.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
   }
 }

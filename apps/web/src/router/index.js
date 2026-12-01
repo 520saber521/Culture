@@ -22,6 +22,9 @@ const routes = [
     { path: '/design', component: AiDesignView },
     { path: '/works', component: WorksView },
     { path: '/login', component: LoginView }, // 登录页面路由
+    { path: '/recover', component: () => import('../views/AccountRecoveryView.vue') },
+    { path: '/profile/recovery', component: () => import('../views/AccountRecoveryView.vue'), props: { setup: true }, meta: { requiresAuth: true } },
+    { path: '/creators/:id', component: () => import('../views/CreatorView.vue') },
     {
         path: '/profile',
         component: ProfileView,
@@ -37,7 +40,11 @@ const routes = [
 // 3. 创建并导出路由实例
 const router = createRouter({
     history: createWebHistory('/'),
-    routes
+    routes,
+    scrollBehavior(to, from, savedPosition) {
+        if (savedPosition) return savedPosition;
+        if (to.path !== from.path) return { top: 0 };
+    }
 });
 
 // 4. 添加路由守卫

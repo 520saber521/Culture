@@ -162,19 +162,10 @@ export function createOcean(requestDraw) {
   // The raised terrain draws over the ocean in the shared depth buffer.
   mesh.renderOrder = -1
 
-  let depthPixels = null
   const distanceMap = new THREE.TextureLoader().load(distanceUrl, texture => {
     if (disposed) return
     uniforms.uDistance.value = texture
     uniforms.uHasDistance.value = 1
-    const raster = document.createElement('canvas')
-    raster.width = texture.image.width
-    raster.height = texture.image.height
-    const ctx = raster.getContext('2d')
-    if (ctx) {
-      ctx.drawImage(texture.image, 0, 0)
-      depthPixels = ctx.getImageData(0, 0, raster.width, raster.height)
-    }
     requestDraw()
   })
   distanceMap.generateMipmaps = false
@@ -191,38 +182,6 @@ export function createOcean(requestDraw) {
 
   return {
     mesh, settings,
-    clearance(x, y) {
-      if (!depthPixels || x < left || x >= right || y <= bottom || y > top) return 0
-      const col = Math.floor((x - left) / (right - left) * depthPixels.width)
-      const row = Math.floor((top - y) / (top - bottom) * depthPixels.height)
-      return depthPixels.data[(row * depthPixels.width + col) * 4] * geography.distanceRange / 255
-    },
-    wakeAt(x, y, time, out) {
-      let height = 0, slopeX = 0, slopeY = 0
-      for (let i = 0; i < wakeCount; i++) {
-        const source = disturbances[i]
-        const age = time - source.z
-        if (!source.w || age < 0 || age >= settings.decay) continue
-        const dir = directions[i]
-        const dx = x - source.x, dy = y - source.y
-        const along = (dx * dir.x + dy * dir.y) * .92
-        const side = (-dx * dir.y + dy * dir.x) * 1.13
-        const radius = Math.hypot(along, side)
-        const band = radius - age * settings.speed - 1.6
-        if (Math.abs(band) > 10) continue
-        const distance = Math.max(radius, .25)
-        const trailing = 1 - .78 * THREE.MathUtils.smoothstep(along / distance, -.55, .85)
-        const fade = (1 - THREE.MathUtils.smoothstep(age, .05, settings.decay)) * THREE.MathUtils.smoothstep(age, 0, .09)
-        const envelope = Math.exp(-band * band * .038) * trailing * fade * source.w
-        const angle = band * .83
-        const sin = Math.sin(angle)
-        const slope = envelope * (.83 * Math.cos(angle) - .076 * band * sin) / distance
-        height += envelope * sin
-        slopeX += slope * (dir.x * along * .92 - dir.y * side * 1.13)
-        slopeY += slope * (dir.y * along * .92 + dir.x * side * 1.13)
-      }
-      return out.set(height, slopeX, slopeY).multiplyScalar(settings.wake / (1 + Math.abs(height) * .55))
-    },
     clearPointer() { lastInput = null },
     sample(point, time) {
       if (!lastInput) {

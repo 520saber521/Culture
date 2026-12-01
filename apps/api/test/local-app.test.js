@@ -45,5 +45,59 @@ test('local registration, login and gallery survive a restart', async () => {
     assert.equal(adminLogin.body.data.userInfo.role, 'admin')
     const createdNews = await json('/api/admin/content/news', 'POST', { title: '文化动态草稿' }, adminLogin.body.data.token)
     assert.equal(createdNews.status, 200)
+    const edited = await json('/api/works', 'PUT', { id: created.body.data, title: '园林新作', isPublic: true }, adminLogin.body.data.token)
+    assert.equal(edited.status, 200)
+    assert.equal((await json('/api/works/list?keyword=新作', 'GET')).body.data.total, 1)
+    const report = await json('/api/reports', 'POST', { targetType: 'work', targetId: created.body.data, reason: '测试举报原因' }, adminLogin.body.data.token)
+    assert.equal(report.status, 200)
+    const pending = await json('/api/admin/reports', 'GET', null, adminLogin.body.data.token)
+    assert.equal(pending.body.data.total, 1)
+    assert.equal((await json(`/api/admin/reports/${pending.body.data.records[0].id}/review`, 'POST', { action: 'hide' }, adminLogin.body.data.token)).status, 200)
+    assert.equal((await json('/api/works/list', 'GET')).body.data.total, 0)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('local content, search and reports follow publication and ownership rules', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cultural-api-'))
+  try {
+    const app = createLocalApp(dir)
+    for (const username of ['editor', 'reader']) {
+      const res = await app.request('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: 'secret123', confirmPassword: 'secret123' }) })
+      assert.equal(res.status, 200)
+    }
+    const file = join(dir, 'data.json')
+    const db = JSON.parse(readFileSync(file, 'utf8'))
+    db.users[0].role = 'admin'
+    writeFileSync(file, JSON.stringify(db))
+    const active = createLocalApp(dir)
+    const req = async (path, method = 'GET', body, token) => {
+      const res = await active.request(path, { method, headers: { 'Content-Type': 'application/json', ...(token ? { Authorization: `Bearer ${token}` } : {}) }, body: body ? JSON.stringify(body) : undefined })
+      return { status: res.status, body: await res.json() }
+    }
+    const editor = (await req('/api/auth/login', 'POST', { username: 'editor', password: 'secret123' })).body.data.token
+    const reader = (await req('/api/auth/login', 'POST', { username: 'reader', password: 'secret123' })).body.data.token
+    assert.equal((await req('/api/admin/content/heritage', 'POST', { name: '苏州刺绣' }, reader)).status, 403)
+    const draft = await req('/api/admin/content/heritage', 'POST', { name: '苏州刺绣', description: '江苏传统工艺' }, editor)
+    assert.equal(draft.status, 200)
+    const id = draft.body.data
+    assert.equal((await req('/api/heritage/list')).body.data.total, 0)
+    assert.equal((await req(`/api/admin/content/heritage/${id}/status`, 'POST', { status: 1 }, editor)).status, 400)
+    assert.equal((await req(`/api/admin/content/heritage/${id}`, 'PUT', { sourceUrl: 'https://example.com/source', licenseNote: '已获授权' }, editor)).status, 200)
+    assert.equal((await req(`/api/admin/content/heritage/${id}/status`, 'POST', { status: 1 }, editor)).status, 200)
+    assert.equal((await req(`/api/admin/content/heritage/${id}`, 'PUT', { licenseNote: '' }, editor)).status, 400)
+    assert.equal((await req('/api/heritage/list?keyword=刺绣')).body.data.total, 1)
+    assert.equal((await req(`/api/heritage/detail/${id}`)).body.data.name, '苏州刺绣')
+    const comment = await req('/api/comments', 'POST', { targetType: 'heritage', targetId: id, content: '很有代表性的工艺' }, reader)
+    assert.equal(comment.status, 200)
+    assert.equal((await req(`/api/comments/list?targetType=heritage&targetId=${id}`)).body.data.total, 1)
+    assert.equal((await req(`/api/comments/like/${comment.body.data}`, 'POST', {}, reader)).body.data.liked, true)
+    assert.equal((await req(`/api/comments/like/${comment.body.data}`, 'POST', {}, reader)).body.data.liked, false)
+    assert.equal((await req(`/api/heritage/like/${id}`, 'POST', {}, reader)).body.data.liked, true)
+    assert.equal((await req('/api/search?keyword=刺绣', 'GET', null, reader)).body.data.records[0].type, 'heritage')
+    assert.deepEqual((await req('/api/search/history', 'GET', null, reader)).body.data, ['刺绣'])
+    assert.equal((await req('/api/admin/metrics', 'GET', null, reader)).status, 403)
+    assert.equal((await req('/api/admin/metrics', 'GET', null, editor)).body.data.last7Days.searchRequests, 1)
+    assert.equal((await req(`/api/admin/content/heritage/${id}/status`, 'POST', { status: 2 }, editor)).status, 200)
+    assert.equal((await req('/api/heritage/list')).body.data.total, 0)
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

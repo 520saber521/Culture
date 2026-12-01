@@ -4,7 +4,7 @@
       v-for="chapter in chapters"
       :key="chapter.to"
       :to="chapter.to"
-      :aria-current="chapter.key === current ? 'page' : undefined"
+      :class="{ 'is-current': chapter.key === current }"
     >{{ chapter.title }}</RouterLink>
   </nav>
 </template>
@@ -42,8 +42,8 @@ const chapters = [
 }
 
 .chapter-directory a:hover,
-.chapter-directory a[aria-current="page"] { color: var(--brand-red); }
-.chapter-directory a[aria-current="page"]::after {
+.chapter-directory a.is-current { color: var(--brand-red); }
+.chapter-directory a.is-current::after {
   position: absolute;
   inset: auto calc(50% - 13px) -1px;
   height: 3px;

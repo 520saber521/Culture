@@ -1,5 +1,5 @@
 <template>
-  <div class="celebrities-container culture-chapter">
+  <div class="celebrities-container culture-chapter" data-chapter-art="people">
     <!-- 页面头部 -->
     <CultureChapterHeader kind="people" />
 

@@ -2,7 +2,6 @@ import data from './water-geometry.json'
 
 // All coordinates are in the same local map space as geometry.js.
 export const waterBodies = data.water
-export const yangtzeFlow = data.flow.slice(0, 2)
 export const dryLand = data.land
 export const lakeIslands = data.islands
 export const waterLines = data.waterLines || {}

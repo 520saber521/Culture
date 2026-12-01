@@ -2,7 +2,7 @@ import assets from './cultureMediaAssets.json' with { type: 'json' }
 
 export function cultureMediaKey(item, role = 'cover') {
   if (!item) return 'culture:hero'
-  return `culture:${encodeURIComponent(item.city || '')}:${item.featureType}:${encodeURIComponent(item.id)}:${role}`
+  return `culture:${encodeURIComponent(item.city || '')}:${item.featureType}:${encodeURIComponent(item.mediaId ?? item.id)}:${role}`
 }
 
 // Covers may use the existing API image. Details intentionally have their own

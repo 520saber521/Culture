@@ -1,4 +1,4 @@
-/* Shared editorial system for the four culture chapters. Scoped by each view. */
+/* Shared editorial system for the culture chapters. Scoped by each view. */
 .culture-chapter{--primary-color:#302a25;--accent-color:var(--brand-red);--accent-light:#b89967;--accent-gradient:var(--brand-red);--background-color:#f7f3e9;--warm-bg:#f7f3e9;--card-bg:#fffcf5;--text-color:#302a25;--light-text:#756e63;--border-color:#d8cebd;--sidebar-bg:#eee7d9;--shadow-sm:none;--shadow-md:none;--shadow-lg:none;--radius-sm:2px;--radius-md:2px;--radius-lg:2px;--el-color-primary:var(--brand-red);--el-border-radius-base:2px;--el-fill-color-blank:#fffcf5;background:#f7f3e9 url('/paper-grain.svg');color:#302a25;padding-top:var(--brand-nav-height);font-family:var(--brand-sans);min-height:100vh;overflow-x:clip}
 .culture-chapter .main-content{max-width:1440px;width:100%;margin:0 auto;padding:28px var(--brand-gutter) 55px;gap:32px;box-sizing:border-box;align-items:flex-start}
 .culture-chapter .main-content:has(>.left-content){display:flex}.culture-chapter .left-content,.culture-chapter .gallery-main{flex:1;min-width:0}.culture-chapter .main-content:has(>.gallery-main){display:flex}.culture-chapter .main-content:has(>.filter-section){display:block}
@@ -9,6 +9,7 @@
 .culture-chapter :is(.section-title,.sidebar-title)::before{content:'卷';font:12px var(--brand-serif);letter-spacing:0;border:1px solid #b89967;color:var(--brand-red);padding:3px;position:static;width:auto;height:auto;background:none}
 .culture-chapter :is(.section-title,.sidebar-title)::after{display:none}.culture-chapter :is(.section-title,.sidebar-title)>svg,.culture-chapter .filter-icon{display:none}
 .culture-chapter .filter-form{display:flex;flex-wrap:wrap;align-items:center;gap:12px 24px;margin:0}.culture-chapter .filter-form :deep(.el-form-item){margin:0;max-width:100%}.culture-chapter .filter-form :deep(.el-select){width:180px;max-width:100%}.culture-chapter :deep(.el-select__wrapper){border-radius:2px;background:#fffcf5;box-shadow:0 0 0 1px #d8cebd inset}.culture-chapter :deep(.el-button){border-radius:2px;box-shadow:none;transform:none}.culture-chapter :deep(.el-button--primary){background:var(--brand-red);border-color:var(--brand-red)}
+.culture-chapter :deep(.el-select__wrapper.is-focused){box-shadow:0 0 0 1px var(--brand-red) inset}
 .culture-chapter .category-grid{display:flex;flex-wrap:wrap;gap:8px}.culture-chapter .category-card{display:flex;flex-direction:row;gap:9px;padding:10px 14px;border:1px solid transparent;background:transparent;border-radius:0;box-shadow:none;transform:none;min-width:0}.culture-chapter .category-card.active{background:#ede1d0;border-color:#bc8a79;color:var(--brand-red)}.culture-chapter .category-card:hover{background:#eee7d9;transform:none;box-shadow:none}.culture-chapter .cat-icon{display:none}.culture-chapter .cat-name{font:15px var(--brand-serif)}.culture-chapter .cat-count{background:none;color:#756e63;font:11px Georgia,serif;padding:0}.culture-chapter .category-card::before{display:none}
 .culture-chapter .chapter-search-area{max-width:1440px;padding:22px var(--brand-gutter) 0;margin:auto;box-sizing:border-box}.culture-chapter .header-search{max-width:none;margin:0;animation:none;opacity:1}.culture-chapter .search-wrapper{border:1px solid #d8cebd;border-radius:2px;box-shadow:none;background:#fffcf5;max-width:620px;margin:0;transform:none}.culture-chapter .search-input{color:#302a25;font-size:13px}.culture-chapter .search-btn{background:var(--brand-red);border-radius:0;box-shadow:none;transform:none}.culture-chapter .hot-tags{justify-content:flex-start;margin-top:12px}.culture-chapter .hot-label,.culture-chapter .hot-tag{color:#756e63}.culture-chapter .hot-tag{background:none;border:0;border-bottom:1px solid #d8cebd;border-radius:0;padding:4px 8px;font-size:11px}
 .culture-chapter :is(.celebrities-grid,.arts-grid,.projects-grid,.works-grid.grid){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:28px;align-items:start}
@@ -104,4 +105,70 @@
   .person-copy p { font-size: 13px; }
   .culture-chapter .arts-grid .art-feature { grid-template-columns: 1fr; gap: 8px; }
   .culture-chapter .arts-grid .art-feature .card-image { height: clamp(170px, 56vw, 280px); }
+}
+
+/* The printed margins belong to the page, including the space beside the first entries. */
+@media screen and (min-width: 1280px) {
+  .culture-chapter[data-chapter-art] {
+    --margin-art-width: clamp(88px, calc(18vw - 144px), 164px);
+    --margin-art-gap: clamp(14px, 1vw, 20px);
+    --margin-art-top: calc(var(--brand-nav-height) + 24px);
+    /* Match the centered 1440px chapter grid and its internal gutter on extra-wide screens. */
+    --margin-art-inset: max(8px, calc((100% - 1440px) / 2 + var(--brand-gutter) - var(--margin-art-width) - var(--margin-art-gap)));
+    position: relative;
+    box-sizing: border-box;
+    padding-inline: calc(8px + var(--margin-art-width) + var(--margin-art-gap) - var(--brand-gutter));
+  }
+
+  .culture-chapter[data-chapter-art]::before,
+  .culture-chapter[data-chapter-art]::after {
+    content: "";
+    position: absolute;
+    inset-block-start: var(--margin-art-top);
+    width: var(--margin-art-width);
+    height: min(clamp(560px, 44vw, 760px), calc(100% - var(--margin-art-top) - 16px));
+    background-size: cover;
+    background-repeat: no-repeat;
+    background-position: center;
+    mix-blend-mode: multiply;
+    mask-image: linear-gradient(to bottom, black 91%, transparent);
+    pointer-events: none;
+  }
+
+  .culture-chapter[data-chapter-art]::before {
+    inset-inline-start: var(--margin-art-inset);
+    background-image: var(--margin-art-left);
+  }
+
+  .culture-chapter[data-chapter-art]::after {
+    inset-inline-end: var(--margin-art-inset);
+    background-image: var(--margin-art-right);
+  }
+
+  .culture-chapter[data-chapter-art] > .heritage-spotlight {
+    width: calc(100% - 2 * var(--brand-gutter));
+    max-width: calc(1440px - 2 * var(--brand-gutter));
+    margin-inline: auto;
+    box-sizing: border-box;
+  }
+
+  [data-chapter-art="heritage"] {
+    --margin-art-left: url("/images/chapter-margins/heritage-left.webp");
+    --margin-art-right: url("/images/chapter-margins/heritage-right.webp");
+  }
+
+  [data-chapter-art="people"] {
+    --margin-art-left: url("/images/chapter-margins/people-left.webp");
+    --margin-art-right: url("/images/chapter-margins/people-right.webp");
+  }
+
+  [data-chapter-art="arts"] {
+    --margin-art-left: url("/images/chapter-margins/arts-left.webp");
+    --margin-art-right: url("/images/chapter-margins/arts-right.webp");
+  }
+
+  [data-chapter-art="works"] {
+    --margin-art-left: url("/images/chapter-margins/works-left.webp");
+    --margin-art-right: url("/images/chapter-margins/works-right.webp");
+  }
 }

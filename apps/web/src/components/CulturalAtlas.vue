@@ -1,7 +1,8 @@
 <template>
-  <div ref="root" class="cultural-atlas" :class="{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus }" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]">
+  <div ref="root" class="cultural-atlas" :class="{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus }" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]" @pointermove.passive="clouds?.scatter($event)" @pointerleave="clouds?.settle()">
     <AtlasLandscape />
-    <AtlasMap :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || (discoveryFocused ? discoveryEntry.cityId : null)" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @select="enterCity" @hover="hover = $event" />
+    <AtlasClouds ref="clouds" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
+    <AtlasMap :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @select="enterCity" @hover="hover = $event" />
     <div class="overview-ui" :inert="phase !== 'overview' || !active">
       <nav class="water-entries" aria-label="水系近景">
         <span>观水</span><button v-for="(story,id) in waterStories" :key="id" :ref="el=>waterButtons[id]=el" :aria-pressed="waterFocus===id" @click="openWater(id)">{{ story.name }}</button>
@@ -18,13 +19,29 @@
       <header class="atlas-heading"><span class="eyebrow">JIANGSU / CULTURAL ATLAS</span><h2>江苏<br><em>文化地图</em><span class="title-seal">文脉</span></h2><p>循山水脉络，读十三城风雅。</p><div class="heading-rule"></div><span class="map-instruction">轻点城市区域，走进一座城</span></header>
       <div class="atlas-compass" aria-hidden="true"><span>北</span><i></i><small>N</small></div>
       <span v-if="!waterFocus" class="atlas-sea-label">黄海</span>
-      <aside v-if="theme === 'all'" class="discovery-card" aria-label="文化发现" @pointerenter="discoveryFocused = true" @pointerleave="discoveryFocused = false">
-        <div class="discovery-heading"><span class="eyebrow">文化发现 / CULTURAL FIND</span><button @click="nextDiscovery" aria-label="换个文化发现">换个发现 ↻</button></div>
-        <div class="discovery-story" :key="discoveryEntry.id">
-          <button class="discovery-art" @click="openDiscovery" :aria-label="`阅读${discoveryEntry.title}`"><AtlasArtwork :city-id="discoveryEntry.cityId" :title="discoveryEntry.title" :src="discoveryEntry.image" :media-id="discoveryEntry.id" /></button>
-          <div class="discovery-copy" aria-live="polite"><span>{{ discoveryCity.name }} · {{ discoveryEntry.category }}</span><h3>{{ discoveryEntry.title }}</h3><p>{{ discoveryEntry.summary }}</p></div>
+      <aside v-if="theme === 'all' && !waterFocus" class="discovery-card" aria-label="文化发现">
+        <div class="discovery-heading">
+          <span>文化发现</span>
+          <button type="button" @click="nextDiscovery">换个发现 <span aria-hidden="true">↻</span></button>
         </div>
-        <div class="discovery-actions"><button @click="openDiscovery">读这个故事 <span>↗</span></button><button @click="locateDiscovery">在地图上找它 ◎</button></div>
+        <div aria-live="polite" aria-atomic="true">
+          <div :key="discoveryEntry.id" class="discovery-story">
+            <div class="discovery-art">
+              <AtlasArtwork :city-id="discoveryEntry.cityId" :title="discoveryEntry.title" :src="discoveryEntry.image" :media-id="discoveryEntry.id" thumbnail />
+            </div>
+            <div class="discovery-copy">
+              <span>{{ discoveryCity.name }} · {{ discoveryEntry.category }}</span>
+              <h3><button type="button" class="discovery-open" @click="openDiscovery">{{ discoveryEntry.title }} <span aria-hidden="true">↗</span></button></h3>
+              <p>{{ discoveryEntry.summary }}</p>
+            </div>
+          </div>
+        </div>
+        <div class="discovery-actions">
+          <button type="button" :class="{ 'discovery-located': discoveryHighlight }" @click="locateDiscovery">
+            <span aria-hidden="true">◎</span> 在地图上找它
+          </button>
+        </div>
+        <span class="discovery-status" role="status">{{ discoveryHighlight ? `已标出${discoveryCity.name}` : '' }}</span>
       </aside>
       <div v-if="theme !== 'all'" class="theme-stories" aria-label="主题代表文化" data-atlas-scroll><span class="eyebrow">{{ themeName }} · 城市之间的联系</span><div><button v-for="example in examples" :key="example.cityId" @click="enterCity({id:example.cityId})"><span>{{ example.cityName }}</span>{{ example.title }}<i>↗</i></button></div></div>
       <div class="roam-entry"><span>不知道从哪里开始？</span><BrandButton class="roam-button" @click="roam">随心漫游</BrandButton><small>{{ theme === 'all' ? '让一座城，带你发现江苏' : `在「${themeName}」之间相遇` }}</small></div>
@@ -43,7 +60,18 @@
     </section>
     <section v-if="item" ref="detailPanel" class="item-detail" role="dialog" aria-modal="true" :aria-label="item.title" @scroll.passive="rememberItem" data-atlas-scroll @keydown.tab="trapFocus">
       <div class="exhibition-top"><button ref="detailBack" @click="back">← 返回{{ city.name }}展场</button><span>{{ cities.find(c=>c.id===item.cityId)?.name }} / {{ item.category }}</span><button @click="share">分享条目 ↗</button></div>
-      <div class="detail-layout"><div class="detail-art"><AtlasArtwork :city-id="item.cityId" :title="item.title" :src="item.image" :media-id="item.id" variant="detail" /></div><article><span class="eyebrow">CULTURAL CLOSE-UP</span><h2>{{ item.title }}</h2><p class="detail-lead">{{ item.summary }}</p><p v-for="paragraph in item.body" :key="paragraph">{{ paragraph }}</p><h3>值得细看的三个地方</h3><ol><li v-for="point in item.observations" :key="point">{{ point }}</li></ol><div class="sources"><h3>资料与延伸阅读</h3><a v-for="source in item.sources" :key="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }} {{ source.kind === 'directory' ? '（资料入口）' : '' }} ↗</a><small>文字为文化导读；地域纹样为原创示意图，不作为文物或实景照片。</small></div><h3>沿着文脉继续看</h3><div class="related"><button v-for="related in relatedItems(item)" :key="related.id" @click="showRelated(related)">{{ related.title }} <span>↗</span></button></div></article></div>
+      <div class="detail-layout"><div class="detail-art"><AtlasArtwork :city-id="item.cityId" :title="item.title" :src="item.image" :media-id="item.id" variant="detail" /></div><article><span class="eyebrow">CULTURAL CLOSE-UP</span><h2>{{ item.title }}</h2><p class="detail-lead">{{ item.summary }}</p><p v-for="paragraph in item.body" :key="paragraph">{{ paragraph }}</p><h3>值得细看的三个地方</h3><ol><li v-for="point in item.observations" :key="point">{{ point }}</li></ol>
+        <div class="sources">
+          <h3>资料与延伸阅读</h3>
+          <a v-for="source in item.sources" :key="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }} {{ source.kind === 'directory' ? '（资料入口）' : '' }} ↗</a>
+          <small v-for="media in itemPhotoCredits" :key="media.kind" class="item-photo-credit">
+            <a :href="media.sourceUrl" target="_blank" rel="noopener noreferrer">{{ media.kind === 'detail' ? '细节图' : '配图' }} · {{ media.credit }}</a>
+            <span aria-hidden="true"> · </span>
+            <a :href="media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ media.license }}</a>
+          </small>
+          <small>文字为文化导读；地域纹样为原创示意图，不作为文物或实景照片。</small>
+        </div>
+        <h3>沿着文脉继续看</h3><div class="related"><button v-for="related in relatedItems(item)" :key="related.id" @click="showRelated(related)">{{ related.title }} <span>↗</span></button></div></article></div>
     </section>
     <div v-if="notice" class="atlas-notice" role="status">{{ notice }}</div>
     <div v-if="manualLink" class="share-fallback"><label>复制此链接<input readonly :value="manualLink" @focus="$event.target.select()" aria-label="分享链接" /></label><button @click="manualLink = ''">关闭</button></div>
@@ -51,6 +79,7 @@
 </template>
 <script setup>
 import AtlasLandscape from './AtlasLandscape.vue'
+import AtlasClouds from './AtlasClouds.vue'
 import BrandButton from './BrandButton.vue'
 import { waterStories } from '@/data/atlas/water-stories'
 import CityMuseumLinks from './CityMuseumLinks.vue'
@@ -59,7 +88,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { readAtlasQuery, atlasQuery, loadReading, saveReading } from '@/data/atlas/navigation'
 import AtlasMap from './AtlasMap.vue'
 import AtlasArtwork from './AtlasArtwork.vue'
-import { cityVisuals, exhibitionItems, themeExamples } from '@/data/atlas/visuals'
+import { cityVisuals, exhibitionItems, getMedia, themeExamples } from '@/data/atlas/visuals'
 import { cities, categories, themes, themeCounts, relatedItems } from '@/data/atlas/content'
 const route=useRoute(),router=useRouter()
 let storage;try {storage=window.sessionStorage} catch {}
@@ -69,22 +98,29 @@ const props = defineProps({ active: Boolean })
 const emit = defineEmits(['navigation-lock'])
 const heroPhotoReady=ref(false)
 const mapRef=ref(null),root=ref(null),cityPanel=ref(null),detailPanel=ref(null),cityBack=ref(null),detailBack=ref(null)
+const clouds = ref(null)
 const waterFocus=ref(null),waterButtons={}
-function openWater(id){if(phase.value!=='overview'||!props.active||!waterStories[id])return;waterFocus.value=id;hover.value=null;discoveryFocused.value=false;indexOpen.value=false}
+function openWater(id){if(phase.value!=='overview'||!props.active||!waterStories[id])return;waterFocus.value=id;hover.value=null;indexOpen.value=false}
 function closeWater(){const id=waterFocus.value;waterFocus.value=null;nextTick(()=>waterButtons[id]?.focus({preventScroll:true}))}
 const theme=ref('all'),hover=ref(null),city=ref(null),item=ref(null),phase=ref('overview'),revealCity=ref(false),indexOpen=ref(false),reduced=ref(false)
 const counts=computed(()=>themeCounts(theme.value)),themeName=computed(()=>themes.find(t=>t.id===theme.value).name)
 const matchedCities=computed(()=>Object.values(counts.value).filter(n=>n>0).length)
 const totalItems=computed(()=>Object.values(counts.value).reduce((a,b)=>a+b,0))
 const extensionItems=computed(()=>orderedItems.value.slice(1).filter(i=>category.value==='全部'||i.category===category.value))
-const hovered=computed(()=>cities.find(c=>c.id===hover.value))
 const orderedItems=computed(()=>exhibitionItems(city.value,theme.value))
 const featured=computed(()=>orderedItems.value[0])
 const examples=computed(()=>themeExamples(cities,theme.value))
-const discoveryIndex=ref(0),discoveryFocused=ref(false)
+const discoveryIndex = ref(0)
+const discoveryHighlight = ref(null)
+let discoveryTimer
 const discoveries=cities.map(c=>exhibitionItems(c)[0])
-const discoveryEntry=computed(()=>hovered.value ? exhibitionItems(hovered.value)[0] : discoveries[discoveryIndex.value])
+const discoveryEntry=computed(()=>discoveries[discoveryIndex.value])
 const discoveryCity=computed(()=>cities.find(c=>c.id===discoveryEntry.value.cityId))
+const itemPhotoCredits = computed(() => item.value
+  ? ['overview', 'detail'].map(kind => getMedia(item.value.id, kind)).filter(media => media.src && media.sourceUrl && media.licenseUrl)
+  : [])
+const discoveryVisible = computed(() => props.active && phase.value === 'overview' && theme.value === 'all' && !waterFocus.value)
+watch(discoveryVisible, visible => { if (!visible) clearDiscoveryHighlight() })
 let pendingDiscovery=null
 const anchorStyle=ref({ '--anchor-x':'60%', '--anchor-y':'50%' })
 let timers=new Set(),lastCityTrigger=null,lastItemTrigger=null,detailOrigin=null,animation=null,portalAnimation=null,portalFrames=null,mq,disposed=false
@@ -148,11 +184,21 @@ async function back(){
   revealCity.value=false;phase.value='retreating'
   later(async()=>{city.value=null;phase.value='overview';commitRoute();portalAnimation?.cancel();await nextTick();if(lastCityTrigger?.isConnected)lastCityTrigger.focus({preventScroll:true})},500)
 }
-function nextDiscovery(){
-  const current=discoveries.findIndex(e=>e.id===discoveryEntry.value.id)
-  hover.value=null;discoveryIndex.value=(current+1)%discoveries.length
+function nextDiscovery() {
+  discoveryIndex.value = (discoveryIndex.value + 1) % discoveries.length
+  locateDiscovery()
 }
-function locateDiscovery(){mapRef.value?.focusCity(discoveryEntry.value.cityId)}
+function locateDiscovery() {
+  if (!discoveryVisible.value) return
+  hover.value = null
+  clearTimeout(discoveryTimer)
+  discoveryHighlight.value = discoveryEntry.value.cityId
+  discoveryTimer = setTimeout(clearDiscoveryHighlight, 1800)
+}
+function clearDiscoveryHighlight() {
+  clearTimeout(discoveryTimer)
+  discoveryHighlight.value = null
+}
 function openDiscovery(){
   if(phase.value!=='overview')return
   pendingDiscovery=discoveryEntry.value
@@ -200,7 +246,7 @@ async function applyRoute(){
     if(JSON.stringify(canonical)!==JSON.stringify(route.query))router.replace({query:canonical})
     return
   }
-  rememberCity();rememberItem();pendingDiscovery=null;discoveryFocused.value=false;navigationEpoch++;timers.forEach(clearTimeout);timers.clear();animation?.cancel();portalAnimation?.cancel()
+  rememberCity();rememberItem();pendingDiscovery=null;clearDiscoveryHighlight();navigationEpoch++;timers.forEach(clearTimeout);timers.clear();animation?.cancel();portalAnimation?.cancel()
   const epoch=navigationEpoch
   if(city.value?.id!==state.city?.id)heroPhotoReady.value=false
   restoring=true;theme.value=state.theme;city.value=state.city;item.value=state.item;indexOpen.value=false
@@ -218,14 +264,14 @@ async function applyRoute(){
 watch(()=>route.fullPath,applyRoute)
 watch(()=>props.active,active=>{
   if(active){applyRoute();return}
-  rememberCity();rememberItem();pendingDiscovery=null;discoveryFocused.value=false;navigationEpoch++;timers.forEach(clearTimeout);timers.clear()
+  rememberCity();rememberItem();pendingDiscovery=null;clearDiscoveryHighlight();navigationEpoch++;timers.forEach(clearTimeout);timers.clear()
   animation?.cancel();portalAnimation?.cancel();item.value=null;city.value=null;phase.value='overview';revealCity.value=false;restoring=false
 })
 function trapFocus(event){const nodes=[...detailPanel.value.querySelectorAll('button,a[href]')];const first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}
 function keydown(event){if(props.active&&event.key==='Escape'){event.preventDefault();if(waterFocus.value)closeWater();else back()}}
 function motionChange(){reduced.value=mq.matches}
 onMounted(()=>{mq=matchMedia('(prefers-reduced-motion: reduce)');motionChange();mq.addEventListener('change',motionChange);window.addEventListener('keydown',keydown);applyRoute()})
-onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.value);clearTimeout(readingTimer);clearTimeout(noticeTimer);disposed=true;timers.forEach(clearTimeout);animation?.cancel();portalAnimation?.cancel();mq?.removeEventListener('change',motionChange);window.removeEventListener('keydown',keydown);emit('navigation-lock',false)})
+onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.value);clearTimeout(readingTimer);clearTimeout(noticeTimer);clearDiscoveryHighlight();disposed=true;timers.forEach(clearTimeout);animation?.cancel();portalAnimation?.cancel();mq?.removeEventListener('change',motionChange);window.removeEventListener('keydown',keydown);emit('navigation-lock',false)})
 </script>
 <style scoped>
 
@@ -301,6 +347,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .detail-layout li{font-size:13px;line-height:2.4;color:#536555}
 .sources a{display:block;color:#536555;font-size:12px;margin:13px 0;line-height:1.7}
 .sources small{display:block;font-size:11px;line-height:1.8;color:#7d897a}
+.sources .item-photo-credit a{display:inline;margin:0;font-size:inherit;text-decoration:underline}
 .related button{width:100%;padding:15px 0;border:0;border-top:1px solid #21483125;background:none;text-align:left;color:#31513c;font-size:13px}
 .related span{float:right}
 @media(max-width:1100px){.collection-grid{grid-template-columns:repeat(2,1fr)}
@@ -397,14 +444,49 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .atlas-notice{position:absolute;z-index:40;bottom:25px;left:50%;transform:translateX(-50%);background:#383b30;color:#fff7e5;padding:12px 22px;font-size:12px;box-shadow:0 4px 20px #302f2920;max-width:85%;text-align:center}.share-fallback{position:absolute;z-index:45;left:10%;right:10%;bottom:25px;padding:20px;background:#fffaf0;box-shadow:0 5px 40px #302f2940;display:flex;gap:15px;align-items:center;font-size:12px}.share-fallback label{flex:1;min-width:0}.share-fallback input{display:block;width:100%;margin-top:8px;padding:8px;box-sizing:border-box}.share-fallback button{background:transparent;border:0;color:var(--brand-red)}
 @media(max-width:720px){.exhibition-actions{gap:12px}.city-switch{font-size:0;gap:0}.city-switch select{font-size:12px;padding:6px 18px 6px 8px}.collection-filters{gap:7px}.collection-filters>span{flex-basis:100%;margin-bottom:5px}.collection-filters button{padding:7px 9px}.exhibition-top>span{display:none}.share-fallback{left:5%;right:5%}}
 
-.discovery-card{position:absolute;left:6%;bottom:19%;width:27%;max-width:370px;padding:18px 0 0;border-top:1px solid #a1906d55}
-.discovery-heading{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px}.discovery-heading .eyebrow{font-size:9px;letter-spacing:.1em}.discovery-heading button{background:none;border:0;color:#73654e;font-size:10px;padding:4px 0}
-.discovery-story{display:grid;grid-template-columns:92px 1fr;gap:18px;align-items:center;animation:discovery-in .35s ease both}.discovery-art{padding:0;border:0;height:120px;overflow:hidden;background:#e8dfce;text-align:left}.discovery-art :deep(.atlas-art){min-height:0}.discovery-art :deep(.art-caption){display:none}.discovery-art :deep(.art-word){font-size:21px}.discovery-art :deep(.art-motif){width:150%;right:-40%}.discovery-copy>span{font-size:10px;color:var(--brand-red);letter-spacing:.08em}.discovery-copy h3{font:normal 25px/1.4 var(--serif);margin:8px 0}.discovery-copy p{font-size:11px;line-height:1.9;color:#756c5c;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}.discovery-actions{display:flex;justify-content:space-between;align-items:center;margin-top:16px;gap:12px}.discovery-actions button{border:0;background:none;font-size:11px;color:var(--brand-red);padding:5px 0}.discovery-actions button:last-child{color:#756c5c}.discovery-actions span{margin-left:14px}
+.discovery-card{
+  --discovery-thumb:clamp(64px,7.1vw,96px);
+  --discovery-gap:14px;
+  position:absolute;left:6%;bottom:19%;width:26%;max-width:330px;
+  box-sizing:border-box;padding:8px 12px 7px;
+  background:#f3f1e6eb;border-top:1px solid #8a9b83;
+}
+.discovery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;color:var(--brand-deep-green)}
+.discovery-heading>span{font:13px var(--serif);letter-spacing:.12em}
+.discovery-card button{background:none;border:0;padding:0;color:inherit;cursor:pointer}
+.discovery-card button:focus-visible{outline:1px solid var(--brand-deep-green);outline-offset:3px}
+.discovery-heading button,.discovery-actions button{min-height:26px;color:#586552;font-size:11px;white-space:nowrap}
+.discovery-heading button span{margin-inline-start:3px;font-size:13px}
+.discovery-story{
+  position:relative;display:grid;grid-template-columns:var(--discovery-thumb) minmax(0,1fr);
+  gap:var(--discovery-gap);align-items:center;animation:discovery-in .3s ease both;
+}
+.discovery-art{height:clamp(86px,7.5vw,101px);overflow:hidden;background:#e8dfce}
+.discovery-art :deep(.atlas-art){min-height:0}
+.discovery-art :deep(:is(.art-caption,.art-word)){display:none}
+.discovery-art :deep(.art-motif){width:150%;right:-40%}
+.discovery-copy>span{font-size:10px;color:var(--brand-deep-green);letter-spacing:.06em}
+.discovery-copy h3{margin:4px 0;font:400 clamp(18px,1.7vw,23px)/1.25 var(--serif);color:var(--brand-ink)}
+.discovery-open{text-align:left;font:inherit}
+.discovery-open::after{content:'';position:absolute;inset:0}
+.discovery-open:focus-visible::after{outline:1px solid var(--brand-deep-green);outline-offset:2px}
+.discovery-open span{display:inline-block;margin-left:3px;color:var(--brand-red);font:11px var(--brand-sans);vertical-align:middle}
+.discovery-copy p{margin:0;font-size:11px;line-height:1.65;color:#5a6155;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.discovery-actions{margin-inline-start:calc(var(--discovery-thumb) + var(--discovery-gap));margin-top:3px}
+.discovery-actions span{margin-inline-end:3px;color:var(--brand-deep-green)}
+.discovery-card button:hover,.discovery-actions button.discovery-located{color:var(--brand-red)}
+.discovery-actions button.discovery-located span{color:inherit}
+.discovery-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 .roam-entry{position:absolute;right:7.5%;top:20%;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-left:16px;border-left:1px solid #a1906d55}.roam-entry>span{font-size:10px;color:#807762}.roam-entry b{font-size:17px;font-weight:normal;margin-left:14px}.roam-entry small{font-size:9px;color:#807762;letter-spacing:.04em}.atlas-compass{top:36%;right:7.5%}
 @keyframes discovery-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
-@media(max-height:780px) and (min-width:721px){.discovery-card{bottom:18%;padding-top:12px}.discovery-art{height:85px}.discovery-story{grid-template-columns:70px 1fr;gap:12px}.discovery-copy h3{font-size:22px}.discovery-copy p{-webkit-line-clamp:2}.discovery-actions{margin-top:8px}.discovery-heading{margin-bottom:10px}.atlas-heading{top:15%}.atlas-heading h2{font-size:44px;margin:15px 0}.heading-rule{margin:20px 0 12px}}
-@media(max-width:1100px) and (min-width:721px){.discovery-card{width:28%;left:5%}.roam-entry{right:5%;top:19%}.roam-entry small{display:none}.discovery-copy h3{font-size:21px}}
-@media(max-width:720px){.discovery-card{left:6%;right:9%;bottom:139px;width:auto;max-width:none;border-top:0;padding:10px 12px;background:#fffaf0dc;box-shadow:0 3px 18px #615b3a0a}.discovery-heading{margin-bottom:5px}.discovery-story{grid-template-columns:42px 1fr;gap:10px}.discovery-art{height:43px}.discovery-copy h3{font-size:18px;margin:3px 0}.discovery-copy>span{font-size:9px}.discovery-copy p{display:none}.discovery-actions{margin-top:4px}.discovery-actions button{font-size:10px}.discovery-heading .eyebrow{font-size:8px}.roam-entry{top:210px;right:9%;border:0;padding:0}.roam-entry>span,.roam-entry small{display:none}.roam-entry b{font-size:12px;margin-left:8px}}
+@media(max-height:780px) and (min-width:721px){.discovery-card{bottom:18%}.atlas-heading{top:15%}.atlas-heading h2{font-size:44px;margin:15px 0}.heading-rule{margin:20px 0 12px}}
+@media(max-width:1100px) and (min-width:721px){.discovery-card{width:29%;left:5%;--discovery-gap:10px}.roam-entry{right:5%;top:19%}.roam-entry small{display:none}}
+@media(max-width:720px){
+  .discovery-card{left:6%;right:9%;bottom:139px;width:auto;max-width:none;padding:4px 10px 3px;--discovery-thumb:60px;--discovery-gap:10px}
+  .discovery-heading{margin-bottom:3px}.discovery-heading>span{font-size:12px}
+  .discovery-art{height:57px}.discovery-copy p{-webkit-line-clamp:1}.discovery-actions{margin-top:0}
+  .roam-entry{top:210px;right:9%;border:0;padding:0}.roam-entry>span,.roam-entry small{display:none}.roam-entry b{font-size:12px;margin-left:8px}
+}
 @media(prefers-reduced-motion:reduce){.discovery-story{animation:none}}
 /* Shared Jiangsu brand: editorial side panel and restrained theme controls. */
 .atlas-heading h2 em{font-style:normal;color:var(--brand-red)}
@@ -412,9 +494,6 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .atlas-heading p,.map-instruction{color:var(--brand-deep-green)}
 .roam-entry{border:0;padding:0}
 .roam-button{height:44px;padding:0 16px}
-.discovery-card{background:var(--brand-surface);padding:18px;border:1px solid var(--brand-line);max-width:370px;box-sizing:border-box}
-.discovery-copy h3{color:var(--brand-ink)}
-.discovery-heading{padding-bottom:10px;border-bottom:1px solid var(--brand-line)}
 .theme-row{background:var(--brand-paper);border-color:var(--brand-line)}
 .theme-row button.active{background:var(--brand-surface);color:var(--brand-red);border-color:var(--brand-red)}
 .atlas-footer{color:var(--brand-muted)}
@@ -424,8 +503,8 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .collection-title{background:var(--brand-jade);padding:22px}
 .featured-copy{background:var(--brand-surface);padding:24px}
 .collection-filters button[aria-pressed=true]{background:var(--brand-jade);color:var(--brand-red);border-color:var(--brand-red)}
-@media(max-width:1100px) and (min-width:721px){.discovery-card{padding:12px}.roam-button{height:40px;padding:0 12px}}
-@media(max-width:720px){.cultural-atlas:before{width:100%;height:205px;bottom:auto;border-right:0;border-bottom:1px solid var(--brand-line)}.atlas-heading h2{font-size:34px;letter-spacing:.03em}.roam-entry{top:210px}.roam-button{height:36px;padding:0 10px;gap:8px}.roam-button :deep(.brand-button__label){font-size:19px;letter-spacing:1px}.discovery-card{padding:10px 12px;box-shadow:none}.discovery-heading{padding-bottom:4px}.collection-title{padding:16px}.collection-title h3{font-size:23px}.featured-copy{padding:20px}.city-intro{font-size:17px}}
+@media(max-width:1100px) and (min-width:721px){.roam-button{height:40px;padding:0 12px}}
+@media(max-width:720px){.cultural-atlas:before{width:100%;height:205px;bottom:auto;border-right:0;border-bottom:1px solid var(--brand-line)}.atlas-heading h2{font-size:34px;letter-spacing:.03em}.roam-entry{top:210px}.roam-button{height:36px;padding:0 10px;gap:8px}.roam-button :deep(.brand-button__label){font-size:19px;letter-spacing:1px}.collection-title{padding:16px}.collection-title h3{font-size:23px}.featured-copy{padding:20px}.city-intro{font-size:17px}}
 </style>
 
 <style scoped>

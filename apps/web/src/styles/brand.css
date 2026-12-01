@@ -3,6 +3,7 @@
 :root {
   --brand-paper: #F7F8F4;
   --brand-surface: #FFFFFF;
+  --brand-overlay: #FFFCF5;
   --brand-ink: #282B25;
   --brand-muted: #707268;
   --brand-red: #AD2440;
@@ -19,6 +20,19 @@
   --brand-nav-height: 74px;
   --brand-gutter: clamp(20px, 4vw, 72px);
 }
+
+/* Select menus are teleported outside the page that owns the trigger. */
+.el-select__popper.el-popper {
+  --el-color-primary: var(--brand-red);
+  --el-bg-color-overlay: var(--brand-overlay);
+  --el-border-color-light: var(--brand-line);
+  --el-text-color-regular: var(--brand-ink);
+  --el-fill-color-light: color-mix(in srgb, var(--brand-red) 7%, var(--brand-overlay));
+  --el-border-radius-base: 2px;
+  --el-box-shadow-light: 0 4px 14px rgb(40 43 37 / 10%);
+  font-family: var(--brand-sans);
+}
+
 /* Book-label proportions: red ink, a fine inset rule, brush lettering and a separate entry mark. */
 .brand-button {
   --button-rule: #e0bca1;
@@ -65,10 +79,15 @@
 .brand-button:hover:not(:disabled) { background: var(--brand-red-dark); border-color: var(--brand-red-dark); }
 .brand-button:disabled { background: #967b7d; border-color: #967b7d; cursor: not-allowed; }
 .brand-button[aria-busy="true"] { cursor: wait; }
+.brand-button[aria-expanded="true"] .brand-button__chevron { transform: rotate(180deg); }
 .brand-button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 3px; }
 .brand-button__spinner { height: 12px; width: 12px; border: 1px solid #d6b7a2; border-top-color: #fff8e9; border-radius: 50%; animation: brand-button-spin .8s linear infinite; }
 @keyframes brand-button-spin { to { transform: rotate(360deg); } }
-@media(max-width:600px) { .login-btn .brand-button__label { font-size: 20px; letter-spacing: 1px; }.login-btn .brand-button__end { width: 15px; padding-left: 5px; height: 14px; }.login-btn .brand-button__end svg { width: 11px; } }
+@media (max-width: 600px) {
+  .nav-entry-button .brand-button__label { font-size: 20px; letter-spacing: 1px; }
+  .nav-entry-button .brand-button__end { width: 15px; padding-left: 5px; height: 14px; }
+  .nav-entry-button .brand-button__end svg { width: 11px; }
+}
 @media(prefers-reduced-motion:reduce) { .brand-button { transition: none; }.brand-button__spinner { animation: none; } }
 @media(max-width:760px){:root{--brand-nav-height:64px;--brand-gutter:16px}}
 @media(max-width:360px){:root{--brand-gutter:10px}}

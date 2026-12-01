@@ -22,9 +22,9 @@ Cultural/
 
 ## 快速开始
 
-本地体验登录和图库可直接运行 `npm run dev`（启动前端与 API）。未配置 Supabase 时，API 自动使用仅供本机开发的持久化数据目录 `apps/api/.local-data`；首次使用请在登录页注册账号。正式部署仍需配置 Supabase，并执行三份数据库迁移。
+本地体验登录和图库可直接运行 `npm run dev`（启动前端与 API）。未配置 Supabase 时，API 自动使用仅供本机开发的持久化数据目录 `apps/api/.local-data`；首次使用请在登录页注册账号。正式部署需配置 Supabase，并按文件名顺序执行 `apps/api/supabase/migrations/` 下的全部迁移。
 
-要求 Node.js 20 或更高版本。
+要求 Node.js 22.12.0 或更高版本。
 
 ```bash
 # 安装前端和 API 依赖
@@ -34,13 +34,7 @@ npm run install:all
 npm run dev
 ```
 
-如需连接 Supabase，在启动前复制 `apps/api/.env.example` 为 `apps/api/.env`，填写环境变量并依次执行：
-
-```text
-apps/api/supabase/migrations/001_initial_schema.sql
-apps/api/supabase/migrations/002_work_images.sql
-apps/api/supabase/migrations/003_private_work_images.sql
-```
+如需连接 Supabase，在启动前复制 `apps/api/.env.example` 为 `apps/api/.env` 并填写环境变量。运行数据库迁移后，参照后端文档部署 Edge Function 和注册清理定时任务。
 
 ## 常用命令
 

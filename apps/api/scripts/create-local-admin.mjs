@@ -20,13 +20,15 @@ if (db.users.some((user) => user.username.toLowerCase() === username.toLowerCase
 const password = randomBytes(18).toString('base64url')
 const salt = randomBytes(16).toString('hex')
 db.users.push({
-  id: Math.max(0, ...db.users.map((user) => user.id)) + 1,
+  id: Math.max(db.idCounters?.users || 0, ...db.users.map((user) => user.id)) + 1,
   username,
   nickname: '管理员',
   role: 'admin',
   salt,
   passwordHash: scryptSync(password, salt, 64).toString('hex'),
 })
+db.idCounters ||= {}
+db.idCounters.users = db.users.at(-1).id
 const temp = `${file}.${process.pid}.tmp`
 writeFileSync(temp, JSON.stringify(db, null, 2))
 renameSync(temp, file)

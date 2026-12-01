@@ -77,9 +77,28 @@ export function fail(c, status, message, code = status) {
   return c.json({ code, message, data: null, timestamp: Date.now() }, status)
 }
 
+export async function jsonObject(c) {
+  let body
+  try {
+    body = await c.req.json()
+  } catch {
+    throw new AppError(400, '请求体必须是有效的 JSON 对象')
+  }
+  if (!body || typeof body !== 'object' || Array.isArray(body)) {
+    throw new AppError(400, '请求体必须是有效的 JSON 对象')
+  }
+  return body
+}
+
+function pageInteger(value, fallback) {
+  const number = Number(value || fallback)
+  return Number.isSafeInteger(number) && number !== 0 ? Math.max(1, number) : fallback
+}
+
 export function pageParams(c) {
-  const pageNum = Math.max(1, Number(c.req.query('pageNum') || 1) || 1)
-  const pageSize = Math.min(100, Math.max(1, Number(c.req.query('pageSize') || c.req.query('limit') || 10) || 10))
+  const pageSize = Math.min(100, pageInteger(c.req.query('pageSize') || c.req.query('limit'), 10))
+  const requestedPage = pageInteger(c.req.query('pageNum'), 1)
+  const pageNum = Number.isSafeInteger(requestedPage * pageSize) ? requestedPage : 1
   return { pageNum, pageSize, from: (pageNum - 1) * pageSize, to: pageNum * pageSize - 1 }
 }
 
@@ -129,6 +148,7 @@ export async function requireUser(c) {
   const profileResult = await admin.from('profiles').select('*').eq('auth_user_id', data.user.id).eq('deleted', false).single()
   if (profileResult.error || !profileResult.data) throw new AppError(401, '用户资料不存在')
   if (profileResult.data.status !== 1) throw new AppError(403, '用户已被禁用')
+  if (profileResult.data.role === 'exhibition') throw new AppError(403, '展陈账号不开放登录')
   return { token, authUser: data.user, profile: profileResult.data, admin }
 }
 

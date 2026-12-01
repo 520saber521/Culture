@@ -5,7 +5,7 @@
       <header class="identity-header">
         <button class="identity-avatar" aria-label="编辑头像和资料" @click="openEditProfile"><el-avatar :src="avatar" :size="80">{{ nickname.slice(0,1) || '我' }}</el-avatar></button>
         <div class="identity-copy"><p class="username">@{{ username || '—' }}</p><h1>{{ nickname || '文化同好' }}<span>的文化小集</span></h1><p class="bio">{{ signature || '从一份喜欢开始，慢慢收集自己的江苏。' }}</p></div>
-        <div class="identity-actions"><button class="outline-button" @click="openEditProfile">编辑资料 <span>↗</span></button><el-dropdown trigger="click" @command="handleAccountCommand"><button class="account-button" aria-label="账户设置">•••</button><template #dropdown><el-dropdown-menu><el-dropdown-item command="edit">个人资料与联系方式</el-dropdown-item><el-dropdown-item command="logout" :disabled="loggingOut">{{ loggingOut ? '正在退出…' : '退出登录' }}</el-dropdown-item></el-dropdown-menu></template></el-dropdown></div>
+        <div class="identity-actions"><button class="outline-button" @click="openEditProfile">编辑资料 <span>↗</span></button><el-dropdown trigger="click" @command="handleAccountCommand"><button class="account-button" aria-label="账户设置">•••</button><template #dropdown><el-dropdown-menu><el-dropdown-item command="edit">个人资料与联系方式</el-dropdown-item><el-dropdown-item command="recovery">设置恢复码</el-dropdown-item><el-dropdown-item v-if="canManageNews" command="editorial">文化动态编辑台</el-dropdown-item><el-dropdown-item command="logout" :disabled="loggingOut">{{ loggingOut ? '正在退出…' : '退出登录' }}</el-dropdown-item></el-dropdown-menu></template></el-dropdown></div>
         <div v-if="profileError" class="identity-error" role="status">个人资料暂未同步 <button class="text-link" @click="loadProfile">重试</button></div>
       </header>
       <div class="archive-index"><nav aria-label="个人内容目录"><a href="#my-exhibition">作品选页 <span>{{ worksReady ? works.length : '—' }}</span></a><a href="#my-collections">灵感收藏 <span>{{ collectionReady ? collections.length : '—' }}</span></a></nav><span class="like-count">作品获赞 <b>{{ worksReady ? totalLikes : '—' }}</b></span></div>
@@ -160,6 +160,7 @@ import BrandButton from '@/components/BrandButton.vue'
 import { authApi, userWorkApi, collectionApi, removeToken } from '@/utils/api'
 const router=useRouter()
 const username=ref(''), nickname=ref(''), avatar=ref(''), signature=ref('')
+const canManageNews = ref(false)
 const showEditProfile=ref(false), profileFormRef=ref(null), avatarInputRef=ref(null), saving=ref(false), loggingOut=ref(false)
 const profileForm=reactive({avatar:'',nickname:'',phone:'',email:'',bio:''})
 const originalForm=reactive({...profileForm})
@@ -174,7 +175,12 @@ const collectionFilters=computed(()=>[{id:'all',label:'全部',count:collections
 const filteredCollections=computed(()=>collectionFilter.value==='all'?collections.value:collections.value.filter(item=>item.type===collectionFilter.value))
 const visibleCollections=computed(()=>showAllCollections.value?filteredCollections.value:filteredCollections.value.slice(0,6))
 function setCollectionFilter(id){collectionFilter.value=id;showAllCollections.value=false}
-function handleAccountCommand(command){if(command==='edit')openEditProfile();else if(command==='logout')logout()}
+function handleAccountCommand(command) {
+  if (command === 'edit') openEditProfile()
+  else if (command === 'recovery') router.push('/profile/recovery')
+  else if (command === 'editorial') router.push('/admin/news')
+  else if (command === 'logout') logout()
+}
 async function allPages(fetcher){const items=[];for(let pageNum=1;;pageNum++){const result=await fetcher({pageNum,pageSize:100});if(result.code!==200||!Array.isArray(result.data?.records))throw new Error('load');items.push(...result.data.records);if(pageNum >= (Number(result.data.pages)||1))return items}}
 function present(item,type){
   const parsedDate=new Date(item.createdAt || '')
@@ -183,7 +189,20 @@ function present(item,type){
 }
 async function loadCollections(){if(collectionLoading.value&&collectionReady.value)return;collectionLoading.value=true;collectionError.value=false;try{const sources=[['heritage',collectionApi.getHeritageCollections],['art',collectionApi.getArtCollections],['news',collectionApi.getNewsCollections],['work',collectionApi.getWorkCollections]];const lists=await Promise.all(sources.map(async([type,fetcher])=>(await allPages(fetcher)).map(item=>present(item,type))));collections.value=lists.flat();collectionReady.value=true}catch{collectionError.value=true}finally{collectionLoading.value=false}}
 async function loadWorks(){worksLoading.value=true;worksError.value=false;try{works.value=(await allPages(userWorkApi.getMyWorks)).map(item=>present(item,'work'));worksReady.value=true}catch{worksError.value=true}finally{worksLoading.value=false}}
-async function loadProfile(){profileError.value=false;const result=await authApi.getCurrentUser();if(result.code!==200){profileError.value=true;return}const user=result.data;username.value=user.username||'';nickname.value=user.nickname||user.username||'';avatar.value=user.avatar||'';signature.value=user.bio||'';for(const key of ['nickname','avatar','phone','email','bio'])originalForm[key]=user[key]||'';originalForm.nickname=nickname.value;syncLocal()}
+async function loadProfile() {
+  profileError.value = false
+  const result = await authApi.getCurrentUser()
+  if (result.code !== 200) { profileError.value = true; return }
+  const user = result.data
+  canManageNews.value = ['admin', 'editor', 'reviewer'].includes(user.role)
+  username.value = user.username || ''
+  nickname.value = user.nickname || user.username || ''
+  avatar.value = user.avatar || ''
+  signature.value = user.bio || ''
+  for (const key of ['nickname', 'avatar', 'phone', 'email', 'bio']) originalForm[key] = user[key] || ''
+  originalForm.nickname = nickname.value
+  syncLocal()
+}
 function syncLocal(){for(const [key,value] of Object.entries({username:username.value,nickname:nickname.value,avatar:avatar.value,phone:originalForm.phone,email:originalForm.email,bio:originalForm.bio}))localStorage.setItem(key,value||'');window.dispatchEvent(new Event('storage'))}
 onMounted(()=>{username.value=localStorage.getItem('username')||'';nickname.value=localStorage.getItem('nickname')||username.value;avatar.value=localStorage.getItem('avatar')||'';signature.value=localStorage.getItem('bio')||localStorage.getItem('signature')||'';for(const key of Object.keys(originalForm))originalForm[key]=localStorage.getItem(key)||'';loadProfile();loadCollections();loadWorks()})
 function openEditProfile(){Object.assign(profileForm,originalForm,{nickname:nickname.value,avatar:avatar.value,bio:signature.value});showEditProfile.value=true}

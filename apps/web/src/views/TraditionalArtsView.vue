@@ -1,5 +1,5 @@
 <template>
-  <div class="traditional-arts-container culture-chapter">
+  <div class="traditional-arts-container culture-chapter" data-chapter-art="arts">
     <!-- 页面头部 -->
     <CultureChapterHeader kind="arts" />
 

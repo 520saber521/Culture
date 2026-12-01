@@ -1,17 +1,7 @@
 <template>
   <div ref="host" class="atlas-map" tabindex="-1" aria-label="江苏文化地图" :class="{ 'map-ready': ready, 'map-fallback': fallback }">
     <canvas v-if="!fallback" ref="canvas" aria-hidden="true" @pointermove="pick" @pointerleave="clearHover" @pointercancel="clearHover" @click="pick($event, true)" />
-    <button v-if="ready && !fallback && active && phase === 'overview' && !waterFocus" ref="launchControl"
-      class="boat-launch" :class="{ 'boat-underway': boatLaunched }" type="button" data-atlas-scroll
-      :aria-label="boatLaunched ? '收回小船' : '放小船入水，可拖到长江或点击启航'"
-      @pointerdown.stop="prepareBoat" @pointermove.stop="dragBoat" @pointerup.stop="dropBoat"
-      @pointercancel="cancelBoatDrag" @lostpointercapture="cancelBoatDrag" @click.stop="clickBoat"
-      @pointerenter="highlightBoat(true)" @pointerleave="highlightBoat(false)"
-      @focus="highlightBoat(true)" @blur="highlightBoat(false)"
-      @keydown.space.stop @keydown.esc.stop.prevent="resetBoat">
-      <span v-if="boatLaunched" aria-hidden="true">↶</span>
-    </button>
-    <svg v-if="fallback" class="flat-map" :viewBox="flatViewBox" aria-label="江苏十三市地图">
+    <svg v-if="fallback" ref="flatMap" class="flat-map" :viewBox="flatViewBox" aria-label="江苏十三市地图">
       <path v-if="!waterFocus" :d="oceanPath" class="flat-ocean" fill-rule="evenodd" />
       <path v-for="body in waterBodies.filter(b=>!b.detail)" :key="body.id" :d="waterPath(body.polygons)" class="flat-water" :style="{fill:waterStyle[body.seasonal?'seasonal':body.detail?'detail':body.kind]}" fill-rule="evenodd" />
       <path :d="waterPath(lakeIslands)" class="flat-islands" fill-rule="evenodd" />
@@ -25,6 +15,22 @@
       <path v-for="region in regions" :key="`hit-${region.id}`" :d="region.path" class="flat-hit" @pointerenter="emit('hover',region.id)" @pointerleave="emit('hover',null)" @click="choose(region.id,$event)" />
       <path v-for="body in waterBodies.filter(b=>waterStories[b.id])" :key="`water-hit-${body.id}`" :d="waterPath(body.polygons)" class="flat-water-hit" fill-rule="evenodd" @pointermove="showWaterTip(body.id,$event)" @pointerleave="clearHover" @click.stop="emit('water-select',body.id)" />
     </svg>
+    <div v-show="labelsVisible" class="city-labels" role="group" aria-label="江苏十三市">
+      <svg class="city-label-leaders" aria-hidden="true">
+        <g v-for="label in cityLabels.filter(item => item.leader)" :key="label.id">
+          <line :x1="label.anchorX" :y1="label.anchorY" :x2="label.leader.x" :y2="label.leader.y" />
+          <circle :cx="label.anchorX" :cy="label.anchorY" r="1" />
+        </g>
+      </svg>
+      <button v-for="label in cityLabels" :key="label.id" type="button" class="city-map-label"
+        :class="{ 'label-highlighted': hover === label.id, 'label-muted': counts && !counts[label.id] }"
+        :style="{ left: `${label.x}px`, top: `${label.y}px`, width: `${label.width}px`, height: `${label.height}px` }"
+        :aria-label="`进入${label.name}文化展场`"
+        @pointerenter="highlightLabel(label.id)" @pointerleave="clearLabel(label.id)"
+        @focus="highlightLabel(label.id)" @blur="clearLabel(label.id)" @click.stop="choose(label.id, $event)">
+        {{ label.name }}
+      </button>
+    </div>
     <div v-if="debugOcean && !fallback" v-show="active && phase === 'overview' && !waterFocus" ref="oceanPanel" class="ocean-panel" data-atlas-scroll />
     <span v-if="!ready" class="map-loading" role="status">正在展开江苏山水…</span>
     <span v-if="waterTip && active && phase === 'overview'" class="water-tip" :style="{left:`${tipPosition.x}px`,top:`${tipPosition.y}px`}" role="tooltip">{{ waterStories[waterTip].title }}<small>点击读水岸故事 ↗</small></span>
@@ -32,12 +38,12 @@
 </template>
 
 <script setup>
-import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
+import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { waterStories } from '@/data/atlas/water-stories'
 import { regions, bounds, mapViewBox } from '@/data/atlas/geometry'
-import { createWater, makeShapes, waterBodies, dryLand, lakeIslands, waterPath, waterStyle, waterLines, linePath, landEdges, hasRelief, yangtzeFlow } from '@/data/atlas/water'
+import { layoutCityLabels } from '@/data/atlas/city-label-layout'
+import { createWater, makeShapes, waterBodies, dryLand, lakeIslands, waterPath, waterStyle, waterLines, linePath, landEdges, hasRelief } from '@/data/atlas/water'
 import oceanGeography from '@/data/atlas/ocean-geometry.json'
-import { createAtlasBoat } from './atlas/atlas-boat'
 const props = defineProps({ active: Boolean, selected: String, hover: String, phase: String, counts: Object, recent: String, reduced: Boolean, waterFocus: String })
 const emit = defineEmits(['select', 'hover', 'ready', 'water-select'])
 const waterTip=ref(null),tipPosition=ref({x:0,y:0})
@@ -49,96 +55,68 @@ function showWaterTip(id,event) {
   waterTip.value=id
   tipPosition.value={x:Math.max(8,Math.min(rect.width-166,event.clientX-rect.left+14)),y:Math.max(8,Math.min(rect.height-60,event.clientY-rect.top-60))}
 }
-const host = ref(null), canvas = ref(null), fallback = ref(false), ready = ref(false)
+const host = ref(null), canvas = ref(null), flatMap = ref(null), fallback = ref(false), ready = ref(false)
+const cityLabels = shallowRef([])
+const labelsVisible = computed(() => ready.value && props.active && props.phase === 'overview' && !props.waterFocus)
 const debugOcean = import.meta.env.DEV && new URLSearchParams(window.location.search).get('waterDebug') === '1'
 const oceanPanel = ref(null)
-const launchControl = ref(null), boatLaunched = ref(false)
 let T, renderer, scene, camera, observer, frame = 0, disposed = false, previous = 0, meshes = [], raycaster, pointer, target, started = false
 let grainTexture = null
 let water = null, elapsed = 0, lastDraw = 0, pickMeshes = [], landMeshes = [], scratchColor
 let ocean, stage, unmountOceanControls, oceanOpacity = 1
-let boat, boatDrag, boatPoint, boatPlane, boatDock, boatHighlighted = false, ignoreBoatClick = false
 let width = 1, height = 1, homeX = 0, homeY = 0, viewHeight = 500, zoom = 1
+let labelPoint, layoutKey = ''
 const midX = (bounds.minX + bounds.maxX) / 2, midY = (bounds.minY + bounds.maxY) / 2
 function choose(id,event) {
   if (props.phase !== 'overview' || !props.active || props.waterFocus) return
   const rect = host.value.getBoundingClientRect()
   emit('select', { id, x: event ? event.clientX-rect.left : width/2, y: event ? event.clientY-rect.top : height/2 })
 }
-function pointerRay(event) {
-  const rect = canvas.value.getBoundingClientRect()
-  pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, -(event.clientY - rect.top) / rect.height * 2 + 1)
-  raycaster.setFromCamera(pointer, camera)
-}
-function highlightBoat(value) { boatHighlighted = value; schedule() }
-function prepareBoat(event) {
-  ignoreBoatClick = false
-  if (!boat || boatLaunched.value || !event.isPrimary || event.button !== 0) return
-  boatDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, moved: false, control: event.currentTarget }
-  event.currentTarget.setPointerCapture(event.pointerId)
-}
-function boatDropPoint(event) {
-  pointerRay(event)
-  boatPlane.constant = -waterStyle.level
-  return raycaster.ray.intersectPlane(boatPlane, boatPoint)
-}
-function dragBoat(event) {
-  if (boatDrag?.id !== event.pointerId) return
-  if (!boatDrag.moved) {
-    if (Math.hypot(event.clientX - boatDrag.x, event.clientY - boatDrag.y) < 6) return
-    boatDrag.moved = true
-    boat.beginDrag()
-    clearHover()
-  }
-  const point = boatDropPoint(event)
-  if (point) boat.drag(point, boat.snap(point, viewHeight / height / zoom * 13))
+function highlightLabel(id) {
+  waterTip.value = null
+  water?.hover(null)
+  ocean?.clearPointer()
+  emit('hover', id)
   schedule()
 }
-function launchBoat(start) {
-  boat.launch(start, props.reduced)
-  boatLaunched.value = true
-  schedule()
+function clearLabel(id) {
+  if (props.hover === id) clearHover()
 }
-function dropBoat(event) {
-  if (boatDrag?.id !== event.pointerId) return
-  const { moved, control } = boatDrag
-  boatDrag = null
-  if (control.hasPointerCapture(event.pointerId)) control.releasePointerCapture(event.pointerId)
-  if (!moved) return
-  ignoreBoatClick = true
-  const point = boatDropPoint(event)
-  const snapped = point && boat.snap(point, viewHeight / height / zoom * 13)
-  if (snapped !== null) launchBoat(snapped)
-  else resetBoat()
+function placeLabels(projectPoint) {
+  const rect = host.value.getBoundingClientRect()
+  const obstacles = [...host.value.parentElement.querySelectorAll('.atlas-heading, .discovery-card, .theme-stories, .atlas-bottom, .roam-entry, .water-entries, .city-index-panel')]
+    .filter(element => element.getClientRects().length)
+    .map(element => {
+      const box = element.getBoundingClientRect()
+      return { left: box.left - rect.left, right: box.right - rect.left, top: box.top - rect.top, bottom: box.bottom - rect.top }
+    })
+  const fontSize = width <= 720 ? 13 : 14
+  const anchors = regions.map(region => ({
+    id: region.id, name: region.name, ...projectPoint(region.center),
+    width: Math.max(44, Math.ceil(region.name.length * fontSize * 1.08) + 10),
+    height: width <= 360 ? 26 : 30,
+  }))
+  cityLabels.value = layoutCityLabels(anchors, width, height, obstacles)
 }
-function cancelBoatDrag(event) {
-  if (boatDrag && (!event || boatDrag.id === event.pointerId)) resetBoat()
-}
-function resetBoat() {
-  const drag = boatDrag
-  boatDrag = null
-  if (drag?.control.hasPointerCapture(drag.id)) drag.control.releasePointerCapture(drag.id)
-  boat?.reset()
-  boatLaunched.value = false
-  schedule()
-}
-function clickBoat(event) {
-  if (!boat || (ignoreBoatClick && event.detail > 0)) return
-  if (boatLaunched.value) resetBoat()
-  else launchBoat(0)
+function placeFlatLabels() {
+  const matrix = flatMap.value?.getScreenCTM()
+  if (!matrix || !labelsVisible.value) return
+  const rect = host.value.getBoundingClientRect()
+  placeLabels(([x, y]) => ({ x: matrix.a * x - matrix.c * y + matrix.e - rect.left,
+    y: matrix.b * x - matrix.d * y + matrix.f - rect.top }))
 }
 function pick(event, click = false) {
   if (!renderer || props.phase !== 'overview' || !props.active) return
-  pointerRay(event)
+  const rect = canvas.value.getBoundingClientRect()
+  pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
+  raycaster.setFromCamera(pointer, camera)
   const waterHit=raycaster.intersectObjects(water?.meshes || [])[0]
-  const wantsOcean = click ? boat?.atSea : !props.reduced && (event.pointerType !== 'touch' || (boat?.atSea && event.buttons > 0))
-  const oceanHit = wantsOcean && ocean?.mesh.visible && !props.waterFocus
+  const oceanHit = ocean?.mesh.visible && !props.waterFocus && !props.reduced && !click && event.pointerType !== 'touch'
     ? raycaster.intersectObject(ocean.mesh)[0] : null
   const landHit=waterHit || oceanHit ? raycaster.intersectObjects(landMeshes)[0] : null
   const onWater=waterHit && (!landHit || waterHit.distance<landHit.distance)
   const onOcean = oceanHit && !onWater && (!landHit || oceanHit.distance < landHit.distance)
-  if (onOcean && click && boat.steer(oceanHit.point, props.reduced)) { schedule(); return }
-  if (onOcean && !click) ocean.sample(oceanHit.point, elapsed)
+  if (onOcean) ocean.sample(oceanHit.point, elapsed)
   else if (!click) ocean?.clearPointer()
   water?.hover(onWater ? waterHit : null)
   if(onWater)showWaterTip(waterHit.object.userData.water,event)
@@ -154,7 +132,8 @@ function resize() {
   if (!host.value || disposed) return
   width = host.value.clientWidth; height = host.value.clientHeight
   if (!width || !height) return
-  if (fallback.value) return
+  layoutKey = ''
+  if (fallback.value) { placeFlatLabels(); return }
   if (!renderer) return
   viewHeight = Math.max((bounds.maxY-bounds.minY)/.87, (bounds.maxX-bounds.minX)/(width/height * (width < 720 ? .91 : .66)))
   homeX = midX - (width < 720 ? 0 : viewHeight * width/height * .12); homeY = midY
@@ -190,18 +169,6 @@ function draw(now) {
   target.x += (tx-target.x)*speed; target.y += (ty-target.y)*speed; zoom += (tz-zoom)*speed
   let moving = Math.abs(tx-target.x)+Math.abs(ty-target.y)+Math.abs(tz-zoom)+Math.abs(oceanTarget-oceanOpacity) > .01
   camera.position.set(target.x, target.y - 225, 750); camera.lookAt(target); camera.zoom = zoom; camera.updateProjectionMatrix(); camera.updateMatrixWorld()
-  if (boat) {
-    let dock = null
-    if (launchControl.value && !boatLaunched.value && !boatDrag?.moved) {
-      const control = launchControl.value
-      pointer.set(control.offsetLeft / width * 2 - 1, 1 - control.offsetTop / height * 2)
-      raycaster.setFromCamera(pointer, camera)
-      boatPlane.constant = -18
-      dock = raycaster.ray.intersectPlane(boatPlane, boatDock)
-    }
-    boat.update({ active: props.phase === 'overview' && !focus, dock, dt, time: elapsed,
-      reduced: props.reduced, worldPerPixel: viewHeight / height / zoom, highlighted: boatHighlighted })
-  }
   for (const m of meshes) {
     const elevated = m.id === props.hover || m.id === props.selected
     const z = elevated && props.phase !== 'retreating' ? 7 : 0, dimmed = (close && m.id !== props.selected) || (props.counts && !props.counts[m.id])
@@ -219,6 +186,16 @@ function draw(now) {
     renderer.render(scene, camera)
   }
   if (!ready.value) { ready.value = true; emit('ready') }
+  if (labelsVisible.value) {
+    const key = `${width}:${height}:${Math.round(target.x * 2)}:${Math.round(target.y * 2)}:${Math.round(zoom * 500)}`
+    if (key !== layoutKey) {
+      layoutKey = key
+      placeLabels(([x, y]) => {
+        const point = labelPoint.set(x, y, 7).project(camera)
+        return { x: (point.x + 1) * width / 2, y: (1 - point.y) * height / 2 }
+      })
+    }
+  }
   if (moving || (waterVisible && !props.reduced)) schedule()
 }
 // Project the actual selected-region boundary into the exhibition viewport.
@@ -245,8 +222,7 @@ function getPortal(id, panelRect) {
   const css=pts=>`polygon(${pts.map(p=>`${p[0].toFixed(2)}px ${p[1].toFixed(2)}px`).join(',')})`
   return {closed:css(ordered),open:css(ordered.map((_,i)=>perimeter(i/ordered.length)))}
 }
-function focusCity(id){emit('hover',id);host.value?.focus({preventScroll:true});schedule()}
-defineExpose({getPortal,focusCity})
+defineExpose({getPortal})
 function visibility() { previous=0; if (document.hidden) { cancelAnimationFrame(frame); frame = 0 } else schedule() }
 function enableFallback() {
   cancelAnimationFrame(frame);frame=0;releaseScene()
@@ -265,7 +241,7 @@ onMounted(async () => {
     scene = new T.Scene(); camera = new T.OrthographicCamera(-300,300,250,-250,1,2000)
     camera.manual = true
     target = new T.Vector3(); raycaster = new T.Raycaster(); pointer = new T.Vector2()
-    scratchColor=new T.Color()
+    scratchColor=new T.Color(); labelPoint=new T.Vector3()
     scene.add(new T.HemisphereLight(0xf3ebcc, 0x737569, 1.9))
     const light = new T.DirectionalLight(0xfff7e5, 2.1); light.position.set(-240,120,400); scene.add(light)
     // Deterministic fine mineral grain shared by all regions; no remote texture.
@@ -302,10 +278,6 @@ onMounted(async () => {
     for(const city of meshes)water.attachCity(city.id,city.group)
     ocean = createOcean(schedule)
     scene.add(ocean.mesh)
-    boat = createAtlasBoat(T, yangtzeFlow, waterStyle.level, ocean)
-    boatPoint = new T.Vector3(); boatDock = new T.Vector3()
-    boatPlane = new T.Plane(new T.Vector3(0, 0, 1))
-    scene.add(boat.object)
     canvas.value.addEventListener('webglcontextlost', contextLost)
     resize()
 
@@ -320,15 +292,19 @@ onMounted(async () => {
   } catch { if (!disposed) enableFallback() }
 })
 function contextLost(event) { event.preventDefault(); enableFallback() }
-watch(launchControl, schedule)
-watch(() => props.waterFocus, () => { cancelBoatDrag(); clearHover() })
+watch(() => props.waterFocus, clearHover)
+watch([labelsVisible, fallback, () => props.counts], ([visible]) => {
+  layoutKey = ''
+  if (!visible) return
+  if (fallback.value) placeFlatLabels()
+  else schedule()
+}, { flush: 'post' })
 watch(() => [props.active, props.selected, props.hover, props.phase, props.counts, props.reduced], () => {
-  if(!props.active || props.phase!=='overview'){waterTip.value=null;cancelBoatDrag()}
+  if(!props.active || props.phase!=='overview'){waterTip.value=null}
   if (!props.active) { cancelAnimationFrame(frame); frame = 0; previous=0 }
   else schedule()
 })
 function releaseScene() {
-  cancelBoatDrag()
   unmountOceanControls?.();unmountOceanControls=null
   stage?.dispose();stage=null
   ocean?.dispose();ocean=null
@@ -336,7 +312,7 @@ function releaseScene() {
   scene?.traverse(object => { if(object.geometry)geometries.add(object.geometry);if(object.material)for(const m of [].concat(object.material))materials.add(m) })
   for(const g of geometries)g.dispose()
   for(const m of materials)m.dispose()
-  grainTexture?.dispose();grainTexture=null;scene=null;water=null;boat=null;meshes=[];pickMeshes=[];landMeshes=[]
+  grainTexture?.dispose();grainTexture=null;scene=null;water=null;meshes=[];pickMeshes=[];landMeshes=[]
 }
 onBeforeUnmount(() => {
   disposed = true; cancelAnimationFrame(frame); observer?.disconnect(); document.removeEventListener('visibilitychange', visibility)
@@ -347,14 +323,34 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
+@font-face{font-family:"Atlas Annotation";src:url('/fonts/atlas-annotation.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
 .atlas-map{position:absolute;inset:80px 0 100px;isolation:isolate}
 .atlas-map canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity 1s}
 .map-ready canvas{opacity:1}
-.boat-launch{position:absolute;z-index:3;left:37%;top:45%;width:96px;height:72px;transform:translate(-50%,-50%);padding:0;border:0;background:none;color:#37594b;cursor:grab;touch-action:none}
-.boat-launch:active{cursor:grabbing}
-.boat-launch:focus-visible{outline:1px solid var(--brand-deep-green);outline-offset:-7px;border-radius:50%}
-.boat-underway{width:35px;height:35px;display:grid;place-items:center;border:1px solid #78917a90;border-radius:50%;font:22px/1 var(--brand-serif);cursor:pointer;background:#e9eee680}
-@media(max-width:720px){.boat-launch{left:13%;top:58%}.boat-launch:not(.boat-underway){width:72px;height:53px}}
+.city-labels,.city-label-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.city-labels{
+  --city-annotation-color:#dce2cd;
+  --city-annotation-shadow:0 1px 1.25px #283c31,0 0 2px #293f33b5;
+  --city-annotation-ink:#213d31;
+  --city-annotation-ink-shadow:0 0 1.5px #dde2ce,0 0 3px #d4dec2a0;
+  z-index:2;
+}
+.city-label-leaders{overflow:visible;color:var(--city-annotation-color)}
+.city-label-leaders line{stroke:currentColor;stroke-width:.75;opacity:.8}
+.city-label-leaders circle{fill:currentColor;opacity:.85}
+.city-map-label{
+  position:absolute;pointer-events:auto;box-sizing:border-box;display:grid;place-items:center;
+  transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer;
+  color:var(--city-annotation-color);font:500 14px/1 "Atlas Annotation",var(--brand-sans);
+  letter-spacing:.08em;white-space:nowrap;
+  text-shadow:var(--city-annotation-shadow);
+  text-underline-offset:4px;transition:color .18s;
+}
+.city-map-label:is(.label-muted,.label-highlighted,:focus-visible){
+  color:var(--city-annotation-ink);text-shadow:var(--city-annotation-ink-shadow);
+}
+.city-map-label.label-muted:not(.label-highlighted,:focus-visible){color:#536457}
+.city-map-label:focus-visible{outline:none;text-decoration:underline;text-decoration-thickness:2px}
 .flat-ocean{fill:#88aeb1;pointer-events:none}
 .ocean-panel{position:absolute;z-index:10;left:6%;top:62px;width:min(270px,88%)}
 .flat-map{position:absolute;inset:4%;width:92%;height:92%;filter:drop-shadow(3px 6px 0 #66705d55)}
@@ -373,12 +369,18 @@ onBeforeUnmount(() => {
 .water-tip{position:absolute;z-index:4;pointer-events:none;background:var(--brand-surface);border:1px solid var(--brand-line);border-left:2px solid var(--brand-red);padding:9px 12px;font:16px var(--brand-serif);color:var(--brand-deep-green)}
 .water-tip small{display:block;margin-top:4px;font:10px var(--brand-sans);color:var(--brand-muted)}
 .map-loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#7f7157;letter-spacing:.2em;font-size:13px}
-@media(max-width:720px){.atlas-map{inset:165px 0 168px}
+@media(max-width:720px){.atlas-map{inset:165px 0 168px}.city-map-label{font-size:13px}
 
 }
-@media(prefers-reduced-motion:reduce){.atlas-map canvas{transition:none!important}
+@media(prefers-reduced-motion:reduce){.atlas-map canvas,.city-map-label{transition:none!important}
 }
 
 
-@media(max-width:720px) and (max-height:780px){.atlas-map{inset:210px 0 275px}}
+@media(max-width:720px) and (max-height:780px){
+  .atlas-map{inset:210px 0 275px}
+  .city-labels{
+    --city-annotation-color:var(--city-annotation-ink);
+    --city-annotation-shadow:var(--city-annotation-ink-shadow);
+  }
+}
 </style>

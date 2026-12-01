@@ -1,89 +1,16 @@
 <template>
   <div class="home-container fullpage-mode" ref="homeContainerRef" @touchstart="handleTouchStart" @touchend="handleTouchEnd">
     <div class="fullpage-track" :style="fullpageTrackStyle">
-    <!-- 轮播图 -->
-    <section class="carousel-section home-page" ref="carouselSectionRef" :class="{ 'page-active': activeSection === 0 }" :aria-hidden="activeSection !== 0" :inert="activeSection !== 0">
-      <el-carousel 
-        ref="carouselRef"
-        :interval="5000" :autoplay="activeSection === 0"
-        height="100vh" 
-        arrow="always"
-        :pause-on-hover="true"
-        @change="handleCarouselChange"
-      >
-        <template #prev>
-          <div class="carousel-arrow prev">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M15 18L9 12L15 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-        </template>
-        <template #next>
-          <div class="carousel-arrow next">
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <path d="M9 18L15 12L9 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-            </svg>
-          </div>
-        </template>
-        <!-- 轮播项 -->
-        <el-carousel-item v-for="(item, index) in carouselItems" :key="index">
-          <div class="carousel-bg">
-            <!-- 视频背景 -->
-            <div v-if="item.type === 'video'" class="carousel-bg-video-container">
-              <video 
-                class="carousel-bg-video" 
-                autoplay 
-                muted 
-                loop 
-                playsinline 
-                preload="auto"
-              >
-                <source :src="item.src" type="video/mp4">
-                您的浏览器不支持视频播放。
-              </video>
-            </div>
-            <!-- 图片背景 -->
-            <div v-else-if="item.type === 'image'" class="carousel-bg-image-container">
-              <img 
-                class="carousel-bg-image" 
-                :src="item.src" 
-                :alt="item.title"
-              >
-            </div>
-          </div>
-          <!-- 渐变遮罩 -->
-          <div class="carousel-overlay"></div>
-          <!-- 轮播图内容 -->
-          <div class="carousel-content">
-            <h2 class="carousel-title">{{ item.title }}</h2>
-            <p class="carousel-description">{{ item.description }}</p>
-          </div>
-        </el-carousel-item>
-      </el-carousel>
-      <!-- 自定义指示器 -->
-      <div class="carousel-custom-indicators">
-        <button 
-          v-for="(item, index) in carouselItems" 
-          :key="index"
-          class="custom-indicator"
-          :class="{ 'active': currentSlide === index }"
-          @click="goToSlide(index)"
-          :aria-label="`切换到第${index + 1}张幻灯片`"
-        >
-          <span class="indicator-dot"></span>
-          <span class="indicator-line"></span>
-        </button>
-      </div>
+    <section class="carousel-section home-page" :aria-hidden="activeSection !== 0" :inert="activeSection !== 0">
+      <HomeVideoCarousel :active="activeSection === 0" @enter-map="goToSection(1)" />
     </section>
-
-
 
     <section class="atlas-page home-page" :aria-hidden="activeSection !== 1" :inert="activeSection !== 1">
       <CulturalAtlas v-if="featuresVisible" :active="activeSection === 1" @navigation-lock="atlasLocked = $event" />
     </section>
     </div>
 
-    <nav class="fullpage-nav" aria-label="首页模块导航">
+    <nav v-show="activeSection === 1" class="fullpage-nav" aria-label="首页模块导航">
       <button
         v-for="(section, index) in homeSections"
         :key="section.id"
@@ -101,15 +28,16 @@
       </button>
     </nav>
 
-    <div class="fullpage-progress" aria-hidden="true">
+    <div v-show="activeSection === 1" class="fullpage-progress" aria-hidden="true">
       <span :style="{ height: `${((activeSection + 1) / homeSections.length) * 100}%` }"></span>
     </div>
   </div>
 </template>
 
 <script setup>
+import HomeVideoCarousel from '@/components/HomeVideoCarousel.vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ref, onMounted, onUnmounted, computed, defineAsyncComponent, watch, nextTick } from 'vue'
+import { ref, onMounted, onUnmounted, computed, defineAsyncComponent, watch } from 'vue'
 
 
 const route=useRoute(),router=useRouter()
@@ -117,10 +45,6 @@ const isAtlasRoute=()=>route.query.atlas==='1'||!!route.query.city||!!route.quer
 const CulturalAtlas = defineAsyncComponent(() => import('@/components/CulturalAtlas.vue'))
 const atlasLocked = ref(false)
 const homeContainerRef = ref(null)
-const carouselSectionRef = ref(null)
-const featuresSectionRef = ref(null)
-
-
 const homeSections = [
   { id: 'hero', label: '首页影像' },
   { id: 'atlas', label: '文化地图' }
@@ -134,22 +58,6 @@ let sectionUnlockTimer = null
 let touchStartY = 0
 let touchedPage = null
 
-// 轮播图相关
-const currentSlide = ref(0)
-const carouselRef = ref(null)
-
-function handleCarouselChange(index) {
-  currentSlide.value = index
-}
-
-function goToSlide(index) {
-  currentSlide.value = index
-  if (carouselRef.value) {
-    carouselRef.value.setActiveItem(index)
-  }
-}
-
-// 内容区域的动画状态
 const featuresVisible = ref(isAtlasRoute())
 
 
@@ -239,74 +147,9 @@ function handleTouchEnd(event) {
   goToSection(activeSection.value + direction)
 }
 
-// 轮播图数据
-const baseUrl = import.meta.env.BASE_URL
-const carouselItems = ref([
-  {
-    type: 'video',
-    src: `${baseUrl}Homepagebackgroundvideo1.mp4`,
-    title: '江苏文化传承与创新',
-    description: '探索江苏丰富的文化遗产，感受传统文化与现代科技的完美融合'
-  },
-  {
-    type: 'video',
-    src: `${baseUrl}backgroundvideo3.mp4`,
-    title: '江苏非物质文化遗产',
-    description: '品味江苏独特的非遗文化，体验传统工艺的魅力'
-  },
-  {
-    type: 'video',
-    src: `${baseUrl}backgroundvideo2.mp4`,
-    title: '江苏文化地图',
-    description: '跟随地图探索江苏各地的文化特色，感受地域文化的多样性'
-  },
-  {
-    type: 'video',
-    src: `${baseUrl}backgroundvideo4.mp4`,
-    title: 'AI 助力文化创新',
-    description: '利用人工智能技术，为传统文化注入新的活力'
-  }
-])
-
-
-
-// 波浪动画效果 - 暂时禁用，因为footerRef在模板中未定义
-function handleMouseMove(event) {
-  if (!carouselSectionRef.value) return
-
-  const section = carouselSectionRef.value
-  const rect = section.getBoundingClientRect()
-  const x = (event.clientX - rect.left) / rect.width - 0.5
-  const y = (event.clientY - rect.top) / rect.height - 0.5
-
-  section.style.setProperty('--hero-parallax-x', `${x * 8}px`)
-  section.style.setProperty('--hero-parallax-y', `${y * 8}px`)
-}
-
-// 重置波浪位置 - 暂时禁用，因为footerRef在模板中未定义
-function resetWaves() {
-  if (!carouselSectionRef.value) return
-
-  carouselSectionRef.value.style.setProperty('--hero-parallax-x', '0px')
-  carouselSectionRef.value.style.setProperty('--hero-parallax-y', '0px')
-}
-
-function syncHeroVideos() {
-  const videos = homeContainerRef.value?.querySelectorAll('video') || []
-  videos.forEach((video, index) => {
-    if (activeSection.value === 0 && index === currentSlide.value && !document.hidden) video.play().catch(() => {})
-    else video.pause()
-  })
-}
-watch([activeSection, currentSlide], async () => { await nextTick(); syncHeroVideos() })
-// 生命周期钩子
 onMounted(() => {
   document.body.classList.add('atlas-home-open')
-  document.addEventListener('visibilitychange', syncHeroVideos)
-  syncHeroVideos()
   window.scrollTo(0, 0)
-  document.addEventListener('mousemove', handleMouseMove)
-  document.addEventListener('mouseleave', resetWaves)
   window.addEventListener('keydown', handleSectionKeydown)
   homeContainerRef.value?.addEventListener('wheel', handleSectionWheel, { passive: false })
   notifyHomeSectionChange(activeSection.value)
@@ -314,9 +157,6 @@ onMounted(() => {
 
 onUnmounted(() => {
   document.body.classList.remove('atlas-home-open')
-  document.removeEventListener('visibilitychange', syncHeroVideos)
-  document.removeEventListener('mousemove', handleMouseMove)
-  document.removeEventListener('mouseleave', resetWaves)
   window.removeEventListener('keydown', handleSectionKeydown)
   homeContainerRef.value?.removeEventListener('wheel', handleSectionWheel)
   window.clearTimeout(sectionUnlockTimer)
@@ -352,381 +192,6 @@ onUnmounted(() => {
     linear-gradient(180deg, #fbfaf7 0%, #f6f2eb 100%);
   color: var(--text-color);
   font-family: 'Source Han Serif SC', 'Noto Serif SC', '思源宋体', '微软雅黑', serif;
-}
-
-/* 轮播图样式 - 参考中国非物质文化遗产网风格 */
-.carousel-section {
-  width: 100%;
-  height: 100vh;
-  overflow: hidden;
-  position: relative;
-  transition: all 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94); /* 更平滑的缓动函数 */
-  will-change: transform, opacity;
-  --hero-parallax-x: 0px;
-  --hero-parallax-y: 0px;
-}
-
-/* 确保轮播图容器正确显示 */
-.el-carousel {
-  width: 100%;
-  height: 100%;
-}
-
-/* 确保轮播项正确显示 */
-.el-carousel__item {
-  position: absolute;
-  inset: 0;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  height: 100%;
-  width: 100%;
-  overflow: hidden;
-}
-
-/* 轮播图背景 */
-.carousel-bg {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 0;
-}
-
-/* 视频背景容器 */
-.carousel-bg-video-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  z-index: 0;
-  overflow: hidden;
-}
-
-/* 视频背景 */
-.carousel-bg-video {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-}
-
-/* 图片背景容器 */
-.carousel-bg-image-container {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  overflow: hidden;
-  z-index: 0;
-}
-
-/* 图片背景 */
-.carousel-bg-image {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  object-position: center;
-  transition: transform 8s ease-out;
-}
-
-.el-carousel__item:hover .carousel-bg-image {
-  transform: scale(1.05);
-}
-
-/* 视频悬停效果 */
-.el-carousel__item:hover .carousel-bg-video {
-  transform: scale(1.05);
-}
-
-.carousel-bg-video {
-  transition: transform 8s ease-out;
-}
-
-/* 渐变遮罩 */
-.carousel-overlay {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(180deg, rgba(20, 12, 14, 0.06) 0%, rgba(20, 12, 14, 0.14) 55%, rgba(20, 12, 14, 0.34) 100%),
-    radial-gradient(circle at top, rgba(201, 169, 98, 0.04), transparent 44%);
-  z-index: 2;
-}
-
-/* 轮播图箭头样式 */
-.carousel-arrow {
-  position: absolute;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: rgba(255, 255, 255, 0.10);
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  border-radius: 50%;
-  cursor: pointer;
-  transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  z-index: 10;
-  color: white;
-}
-
-.carousel-arrow:hover {
-  background: rgba(255, 255, 255, 0.3);
-  border-color: rgba(255, 255, 255, 0.4);
-  transform: translateY(-50%) scale(1.1);
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.2);
-}
-
-.carousel-arrow.prev {
-  left: 40px;
-}
-
-.carousel-arrow.next {
-  right: 40px;
-}
-
-/* 轮播图默认指示器样式修改 */
-:deep(.el-carousel__indicators) {
-  display: none;
-}
-
-/* 自定义指示器 */
-.carousel-custom-indicators {
-  position: absolute;
-  bottom: 42px;
-  left: 50%;
-  transform: translateX(-50%);
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  z-index: 10;
-  padding: 10px 18px;
-  background: rgba(0, 0, 0, 0.12);
-  border-radius: 999px;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.custom-indicator {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 40px;
-  height: 40px;
-  padding: 0;
-  background: transparent;
-  border: none;
-  cursor: pointer;
-  transition: all 0.35s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-  border-radius: 50%;
-}
-
-.custom-indicator::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.2);
-  transition: all 0.4s ease;
-}
-
-.custom-indicator:hover::before {
-  border-color: rgba(255, 255, 255, 0.5);
-  transform: scale(1.1);
-}
-
-.custom-indicator.active::before {
-  border-color: rgba(255, 255, 255, 0.8);
-  box-shadow: 0 0 20px rgba(255, 255, 255, 0.2);
-}
-
-/* 指示器圆点 */
-.indicator-dot {
-  position: absolute;
-  width: 8px;
-  height: 8px;
-  background: rgba(255, 255, 255, 0.4);
-  border-radius: 50%;
-  transition: all 0.4s ease;
-}
-
-.custom-indicator:hover .indicator-dot {
-  background: rgba(255, 255, 255, 0.7);
-  transform: scale(1.2);
-}
-
-.custom-indicator.active .indicator-dot {
-  background: white;
-  width: 10px;
-  height: 10px;
-  box-shadow: 0 0 12px rgba(255, 255, 255, 0.6);
-}
-
-/* 指示器线条 */
-.indicator-line {
-  position: absolute;
-  bottom: 8px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 0;
-  height: 2px;
-  background: linear-gradient(90deg, transparent, white, transparent);
-  border-radius: 1px;
-  transition: width 0.4s ease;
-}
-
-.custom-indicator.active .indicator-line {
-  width: 20px;
-  animation: lineGlow 5s ease-in-out infinite;
-}
-
-@keyframes lineGlow {
-  0%, 100% {
-    opacity: 1;
-  }
-  50% {
-    opacity: 0.6;
-  }
-}
-
-/* 激活状态的外圈动画 */
-.custom-indicator.active::after {
-  content: '';
-  position: absolute;
-  inset: -4px;
-  border-radius: 50%;
-  border: 1px solid rgba(255, 255, 255, 0.3);
-  animation: ringPulse 2s ease-out infinite;
-}
-
-@keyframes ringPulse {
-  0% {
-    transform: scale(1);
-    opacity: 0.5;
-  }
-  100% {
-    transform: scale(1.4);
-    opacity: 0;
-  }
-}
-
-/* 轮播内容 */
-.carousel-content {
-  text-align: center;
-  padding: 80px 20px;
-  max-width: 760px;
-  position: relative;
-  z-index: 3;
-  height: 100%;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  align-items: center;
-}
-
-.carousel-content::before {
-  content: '';
-  position: absolute;
-  inset: 50% auto auto 50%;
-  width: min(700px, calc(100vw - 56px));
-  height: 240px;
-  transform: translate(-50%, -50%) translate3d(var(--hero-parallax-x), var(--hero-parallax-y), 0);
-  border-radius: 28px;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.01));
-  border: 1px solid rgba(255, 255, 255, 0.04);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.05);
-  pointer-events: none;
-}
-
-.carousel-content > * {
-  position: relative;
-  z-index: 1;
-}
-
-.carousel-title {
-  font-size: 56px;
-  font-weight: 650;
-  margin: 0 0 18px 0;
-  color: white;
-  text-align: center;
-  letter-spacing: 0.8px;
-  line-height: 1.12;
-  text-shadow: 0 8px 24px rgba(0, 0, 0, 0.24);
-  animation: fadeInUp 0.8s ease 0.1s forwards;
-  opacity: 0;
-}
-
-.carousel-description {
-  font-size: 16px;
-  margin: 0;
-  line-height: 1.8;
-  color: rgba(255, 255, 255, 0.82);
-  text-align: center;
-  max-width: 560px;
-  letter-spacing: 0.1px;
-  animation: fadeInUp 0.8s ease 0.2s forwards;
-  opacity: 0;
-}
-
-@keyframes fadeInUp {
-  from {
-    opacity: 0;
-    transform: translateY(30px);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0);
-  }
-}
-
-/* 响应式设计 */
-@media (max-width: 767px) {
-  .carousel-title {
-    font-size: 28px;
-    letter-spacing: 2px;
-  }
-  
-  .carousel-description {
-    font-size: 15px;
-  }
-  
-  .carousel-custom-indicators {
-    bottom: 30px;
-    padding: 10px 20px;
-    gap: 12px;
-  }
-  
-  .custom-indicator {
-    width: 40px;
-    height: 40px;
-  }
-  
-  .indicator-dot {
-    width: 6px;
-    height: 6px;
-  }
-  
-  .custom-indicator.active .indicator-dot {
-    width: 8px;
-    height: 8px;
-  }
-  
-  .indicator-line {
-    bottom: 6px;
-  }
-  
-  .custom-indicator.active .indicator-line {
-    width: 16px;
-  }
-  
-  .el-carousel {
-    height: 300px !important;
-  }
 }
 
 /* 首页横幅 */

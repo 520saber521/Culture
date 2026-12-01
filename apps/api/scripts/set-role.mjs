@@ -2,8 +2,8 @@ import 'dotenv/config'
 import { createClient } from '@supabase/supabase-js'
 
 const [username, role] = process.argv.slice(2)
-if (!username || !['user', 'admin'].includes(role)) {
-  console.error('用法：node scripts/set-role.mjs <用户名> <user|admin>')
+if (!username || !['user', 'admin', 'editor', 'reviewer'].includes(role)) {
+  console.error('用法：npm run set-role -- <用户名> <user|admin|editor|reviewer>')
   process.exit(2)
 }
 
@@ -15,7 +15,8 @@ if (!url || !key) {
 }
 
 const admin = createClient(url, key, { auth: { persistSession: false, autoRefreshToken: false } })
-const result = await admin.from('profiles').update({ role }).eq('username', username).eq('deleted', false).select('id').maybeSingle()
+const result = await admin.from('profiles').update({ role }).eq('username', username).eq('deleted', false)
+  .neq('role', 'exhibition').select('id').maybeSingle()
 if (result.error || !result.data) {
   console.error(result.error?.message || '用户不存在')
   process.exit(1)
