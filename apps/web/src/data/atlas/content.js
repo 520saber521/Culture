@@ -22,6 +22,11 @@ const references = {
   suqian: { title: '宿迁学院 · 皂河庙会与柳琴戏', url: 'https://kyy.squ.edu.cn/info/1072/1710.htm' },
   canal: { title: '联合国教科文组织 · 中国大运河', url: 'https://whc.unesco.org/en/list/1443/' },
   gardens: { title: '联合国教科文组织 · 苏州古典园林', url: 'https://whc.unesco.org/en/list/813/' },
+  'changzhou-bamboo': { title: '中国非遗网 · 常州留青竹刻', url: 'https://www.ihchina.cn/project_details/14034.html' },
+  'lianyungang-gongdiao': { title: '连云港师范学院 ·「海韵悠扬」专场音乐会', url: 'https://xxgk.lygsf.edu.cn/2024/1225/c13a28925/page.htm' },
+  'yancheng-hair-embroidery': { title: '新华网 · 东台发绣工序图集', url: 'https://www.xinhuanet.com/shuhua/20250612/975cc4a934af4ceaadcc7a3a4e0c6f42/c.html' },
+  'suqian-palace': { title: '现代快报 · 龙王庙行宫图文与影像', url: 'https://www.cac.gov.cn/2024-06/20/c_1720562096341063.htm' },
+  longwangTimber: { title: '建筑研究 · 龙王庙行宫梁架与歇山木构', url: 'https://ebooks.iospress.nl/doi/10.3233/ATDE220875' },
 }
 const definitions = [
   ['nanjing','南京','金陵文脉，山水城林','六朝古都 / 秦淮灯影 / 金陵手艺','沿城墙读一座城的尺度，沿秦淮听街巷的回声。南京的文化藏在织机的经纬、灯彩的骨架，也藏在书院、博物馆与日常餐桌之间。', `
@@ -159,13 +164,16 @@ pastry|乾隆贡酥|folk|乾隆贡酥是宿迁地方糕点的一种。名称承�
 export const cities = definitions.map(([id,name,tagline,keywords,intro,rows], index) => ({ id,name,tagline,keywords: keywords.split(' / '),intro,order:index+1, image:null, imageCredit:null,
   items: rows.trim().split('\n').map((row,i) => {
     const [slug,title,tags,description,details] = row.split('|')
+    const itemId = `${id}-${slug}`
     const observations = details.split('；')
     const category = categories[Math.floor(i/2)]
     const sourceKeys = ['heritage']
     if (i < 2 || ['huaian','suzhou'].includes(id)) sourceKeys.push(id)
     if (tags.includes('canal')) sourceKeys.push('canal')
     if (id === 'suzhou' && i >=4 && i <=5) sourceKeys.push('gardens')
-    return { id:`${id}-${slug}`,cityId:id,title,category,themes:tags.split(','),summary:description.split('。')[0]+'。',
+    if (itemId === 'suqian-palace') sourceKeys.push('longwangTimber')
+    if (references[itemId]) sourceKeys.unshift(itemId)
+    return { id:itemId,cityId:id,title,category,themes:tags.split(','),summary:description.split('。')[0]+'。',
       body:[description, `细读这项文化，可以从三个角度开始：${observations.join('；')}。这些观察线索适合结合实物、展陈或现场演出使用，在细节之间建立自己的理解。`],
       observations, image:null, imageCredit:null, sources:[...new Set(sourceKeys)].map(key => references[key]) }
   })

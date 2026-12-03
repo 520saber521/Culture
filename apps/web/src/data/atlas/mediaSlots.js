@@ -26,3 +26,9 @@ export const entryMediaSlots = Object.fromEntries(priorityMedia.flatMap(entry =>
     ...mediaAssets[`${entry.entryId}:${kind}`],
   }])
 ))
+
+for (const [slot, asset] of Object.entries(mediaAssets)) {
+  if (entryMediaSlots[slot]) continue
+  const [entryId, kind] = slot.split(':')
+  entryMediaSlots[slot] = { entryId, kind, ...asset }
+}

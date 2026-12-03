@@ -1,7 +1,7 @@
 <template>
   <nav class="chapter-directory" aria-label="江苏文化主题">
     <RouterLink
-      v-for="chapter in chapters"
+      v-for="chapter in cultureChapters"
       :key="chapter.to"
       :to="chapter.to"
       :class="{ 'is-current': chapter.key === current }"
@@ -10,15 +10,9 @@
 </template>
 
 <script setup>
-defineProps({ current: { type: String, required: true } })
+import { cultureChapters } from '@/data/cultureChapters'
 
-const chapters = [
-  { key: 'city', title: '城市风物', to: '/culture' },
-  { key: 'heritage', title: '非遗技艺', to: '/feiyi' },
-  { key: 'people', title: '历史人物', to: '/celebrities' },
-  { key: 'arts', title: '传统艺术', to: '/traditional-arts' },
-  { key: 'works', title: '影像作品', to: '/gallery' },
-]
+defineProps({ current: { type: String, required: true } })
 </script>
 
 <style scoped>

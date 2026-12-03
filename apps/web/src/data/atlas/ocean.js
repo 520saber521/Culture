@@ -51,12 +51,19 @@ const fragmentShader = /* glsl */`
     return amplitude * vec3(sin(angle), cos(angle) * k);
   }
 
+  float latticeValue(vec2 cell) {
+    // Both tiles must hash their common corner with identical arithmetic.
+    vec3 h = fract(vec3(cell.xyx) * vec3(.1031, .1030, .0973));
+    h += dot(h, h.yzx + 33.33);
+    return fract((h.x + h.y) * h.z);
+  }
+
   float noise(vec2 p) {
     vec2 i = floor(p);
     vec2 f = fract(p);
     f = f * f * (3.0 - 2.0 * f);
-    vec4 seeds = dot(i, vec2(127.1, 311.7)) + vec4(0.0, 127.1, 311.7, 438.8);
-    vec4 n = fract(sin(seeds) * 43758.5453);
+    vec4 n = vec4(latticeValue(i), latticeValue(i + vec2(1, 0)),
+                  latticeValue(i + vec2(0, 1)), latticeValue(i + vec2(1, 1)));
     return mix(mix(n.x, n.y, f.x), mix(n.z, n.w, f.x), f.y);
   }
 

@@ -72,7 +72,14 @@ async function submit() {
 h1 { margin: 0 0 20px; font-family: var(--brand-serif); font-weight: 600; }
 p { line-height: 1.6; margin: 0 0 16px; }
 label { display: grid; gap: 8px; margin-bottom: 16px; }
-input { min-width: 0; background: var(--brand-surface); border: 1px solid var(--brand-line); padding: 10px; font: inherit; }
+input {
+  box-sizing: border-box; width: 100%; min-width: 0; height: 48px; padding: 0 12px;
+  border: 1px solid var(--brand-line); border-radius: 4px; background: var(--brand-paper);
+  color: var(--brand-ink); font: 14px var(--brand-sans);
+}
+input:hover { border-color: var(--brand-deep-green); }
+input:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 1px; }
+.recovery-panel .brand-button { width: 100%; min-height: 50px; }
 .recovery-panel :deep(.brand-button__label) { font-family: var(--brand-serif); }
 a { display: inline-block; margin-top: 16px; color: var(--brand-red); }
 </style>

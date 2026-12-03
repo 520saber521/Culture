@@ -1,9 +1,15 @@
-条目实物照片和实景登记在 `src/data/atlas/mediaAssets.json`，素材清单见 `docs/content/江苏十三市首批图片素材清单.md`。
+条目实拍、历史图档和示意插画登记在 `src/data/atlas/mediaAssets.json`，素材清单见 `docs/content/江苏十三市首批图片素材清单.md`。
 
+- 「花果山与西游文化」使用 TNLHK 的花果山石阶猴群和 Jason M. C., Han 的景区西游雕塑照片。网页图沿用 CC BY-SA 4.0。[石阶照片](https://commons.wikimedia.org/wiki/File:Monkeys_at_Huaguo_Mountain_(2026.06)_(51408).jpg) · [雕塑照片](https://commons.wikimedia.org/wiki/File:Monkey_King%27s_Homeland_-_Mount_Huaguo.jpg)
+- 「海盐文明」使用英国图书馆藏清代《江苏盐河图》，编号 Add. 16359 (l)。卡片展示局部，详情展示全幅。[公有领域图档](https://commons.wikimedia.org/wiki/File:BL_Add_16359_(L)_Map_of_the_Salt-transport_Canals_in_Jiangsu_Province.png)
+- 「宿迁运河生活」使用 Muneakira82 拍摄的泗阳中运河和泗阳运河货船，货船图裁切取景。网页图沿用 CC BY-SA 4.0。[沿岸照片](https://commons.wikimedia.org/wiki/File:泗阳县_中运河北岸的众兴_2021-02.jpg) · [货船照片](https://commons.wikimedia.org/wiki/File:泗阳县_京杭大运河上的货船_2021-01.jpg)
+
+- 文件名以 `-illustration.webp` 结尾的六张图用于连云港海州五大宫调、盐城东台发绣和宿迁龙王庙行宫。图像由项目使用 ImageGen 绘制，分别展示演唱与伴奏、墨绣与针脚、院落与檐下木构。页面标注「示意插画 · 江苏文创 · AI 绘制」。三个条目的延伸阅读保留正式资料入口。
 - `nanjing-cloud-brocade-overview.webp` 和 `nanjing-cloud-brocade-detail.webp` 取自 N509FZ 拍摄的辟邪云锦。同一原图裁切成两种大小，并转为 WebP。两张衍生图沿用 [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)。[原图与作者](https://commons.wikimedia.org/wiki/File:Yunjin_brocade_of_Bixie_on_CR400BF-AS-3269_(20260623105816).jpg)
 - `wuxi-zisha-overview.webp` 和 `wuxi-zisha-detail.webp` 取自大都会艺术博物馆开放藏品 Square Teapot，编号 1993.480.1a, b。细节图裁切了壶身和壶盖，均转为 WebP。[藏品与照片](https://www.metmuseum.org/art/collection/search/50500) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 - `xuzhou-han-stone-overview.webp` 为 Augustohai 拍摄的徐州汉画像石《车马出行》。保留下载图全幅，缩放并转为 WebP。[照片与作者](https://commons.wikimedia.org/wiki/File:%E8%BD%A6%E9%A9%AC%E5%87%BA%E8%A1%8C00228.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `xuzhou-han-stone-detail.webp` 为三猎拍摄的徐州汉画像石艺术馆藏东汉《六博》，供对照人物浮雕。保留下载图全幅，缩放并转为 WebP。 [照片与作者](https://commons.wikimedia.org/wiki/File:%E6%B1%89%E7%94%BB%E5%83%8F%E7%9F%B3_%E5%85%AD%E5%8D%9A1.jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
+- `changzhou-bamboo-overview.webp` 和 `changzhou-bamboo-detail.webp` 取自大都会艺术博物馆馆藏张希黄《醉翁亭记》图笔筒的两张独立原片。全貌保留完整器形，细节取自背面刻字与山水纹。页面标注为技法参考。 [藏品 1994.208](https://www.metmuseum.org/art/collection/search/39625) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)
 - `suzhou-humble-garden-overview.webp` 为 ScareCriterion12 拍摄的拙政园见山楼，缩放并转为 WebP。[照片与作者](https://commons.wikimedia.org/wiki/File:%E6%8B%99%E6%94%BF%E5%9B%AD%E8%A7%81%E5%B1%B1%E6%A5%BC2024.11_(1).jpg) · [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/)
 - `suzhou-humble-garden-detail.webp` 为 Wynn zheng 独立拍摄的拙政园廊檐，提亮、缩放并转为 WebP。[照片与作者](https://commons.wikimedia.org/wiki/File:07.%E6%8B%99%E6%94%BF%E5%9B%AD%E5%BB%8A%E6%AA%90.jpg) · [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/)
 - `nantong-indigo-overview.webp` 和 `nantong-indigo-detail.webp` 来自 iGEM 2023 Nanjing-China 团队访问南通蓝印花布博物馆时的两张照片，分别展示花布与人物纹样方布，均保留发布尺寸并转为 WebP。 [照片与作者](https://2023.igem.wiki/nanjing-china/hp-art) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)

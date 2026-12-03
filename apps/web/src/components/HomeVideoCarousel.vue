@@ -116,7 +116,7 @@ onBeforeUnmount(() => {
 .film-tools button:focus-visible { outline: 2px solid white; outline-offset: 2px; }
 @media (max-width: 600px) {
   .film-tools { inset-inline: 14px; bottom: max(18px, env(safe-area-inset-bottom)); }
-  .film-selector { width: 28px; }
+  .film-selector { width: clamp(24px, calc(10vw - 8px), 28px); }
   .film-selector[aria-current] span { width: 24px; }
   .film-toggle { width: 32px; }
   .map-entry { padding-inline: 10px; gap: 6px; }

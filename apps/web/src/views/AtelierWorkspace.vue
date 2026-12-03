@@ -184,6 +184,8 @@ async function generate(turn) {
       prompt: turn.prompt,
       image: turn.source || undefined,
       referenceSize: sourceTurn?.plan?.size ?? (sourceTurn && !sourceTurn.agent ? '2048x2048' : undefined),
+      memory: turn.agent ? sourceTurn?.plan?.memory : undefined,
+      previousInstruction: turn.agent && !sourceTurn?.plan?.memory ? sourceTurn?.prompt : undefined,
       agent: turn.agent === true,
     })
     if (result.code !== 200 || !result.data?.url) throw new Error(result.message || '图片生成失败')

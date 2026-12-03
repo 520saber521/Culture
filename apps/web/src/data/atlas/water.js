@@ -176,7 +176,7 @@ export function createWater(T, options={}) {
   // Shared materials and merged city geometry keep tens of thousands of paths
   // to at most three draw calls per city. Seasonal channels remain static/muted.
   for(const family of ['major','minor','seasonal']) {
-    const material=new T.LineBasicMaterial({color:config[family==='seasonal'?'seasonal':'channel'],transparent:true,opacity:family==='major'?.72:.36,depthWrite:false})
+    const material=new T.LineBasicMaterial({color:config[family==='seasonal'?'seasonal':'channel'],transparent:true,depthWrite:false})
     lineMaterials.push({family,material})
     for(const [city,families] of Object.entries(waterLines)) {
       const vertices=[]
@@ -196,7 +196,10 @@ export function createWater(T, options={}) {
       if(hit) hovered.material.uniforms.uPointer.value.copy(hit.point)
     },
     update(time,dt,reduced,zoom=1) {
-      for(const {family,material} of lineMaterials)material.opacity=family==='major'?.72:family==='seasonal'?.3:Math.min(.6,.36+(zoom-1)*.06)
+      const detail = Math.max(0, Math.min(1, (zoom - 1) / 1.25))
+      for(const {family,material} of lineMaterials) {
+        material.opacity = family === 'major' ? .32 + detail * .40 : family === 'seasonal' ? .08 + detail * .22 : .10 + detail * .30
+      }
       for(const mesh of meshes) {
         const u=mesh.material.uniforms
         u.uTime.value=mesh.userData.seasonal?0:time

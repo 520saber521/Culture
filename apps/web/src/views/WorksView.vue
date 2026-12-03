@@ -1,7 +1,7 @@
 <template>
   <main class="works-page">
     <header><p>JIANGSU · CREATIVE ARCHIVE</p><h1>我的文化作品</h1><span>把一份灵感，留在江苏文化的长卷里。</span></header>
-    <section v-if="!loggedIn" class="notice"><h2>登录后开始收藏你的创作</h2><button @click="router.push('/login?redirect=/works')">前往登录</button></section>
+    <section v-if="!loggedIn" class="notice"><h2>登录后开始收藏你的创作</h2><BrandButton @click="router.push('/login?redirect=/works')">前往登录</BrandButton></section>
     <template v-else>
       <section class="create">
         <div><small>01 / 新建作品</small><h2>上传一幅作品</h2><p>支持 JPG、PNG、WebP，单张不超过 5 MB。作品将保存到你的账户。</p></div>
@@ -10,7 +10,7 @@
           <label>创作说明<textarea v-model.trim="form.description" maxlength="1000" rows="3" placeholder="说说你使用的文化元素与创作想法" /></label>
           <label>作品图片<input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" required @change="onFileChange" /></label>
           <img v-if="preview" :src="preview" alt="作品预览" class="preview" />
-          <div class="actions"><span>{{ message }}</span><button type="submit" :disabled="busy">{{ busy ? '正在保存…' : '发布作品' }}</button></div>
+          <div class="actions"><span>{{ message }}</span><BrandButton type="submit" :loading="busy">{{ busy ? '正在保存…' : '发布作品' }}</BrandButton></div>
         </form>
       </section>
       <section class="gallery"><div class="gallery-heading"><h2>已保存的作品</h2><input v-model="search" placeholder="搜索作品名称" aria-label="搜索作品名称" /></div>
@@ -23,6 +23,7 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, reactive, ref } from 'vue'
+import BrandButton from '@/components/BrandButton.vue'
 import { useRouter } from 'vue-router'
 import { del, get, getToken, post, upload } from '@/utils/api/request'
 
@@ -83,14 +84,44 @@ onBeforeUnmount(() => { if (preview.value) URL.revokeObjectURL(preview.value) })
 </script>
 
 <style scoped>
-.works-page { min-height:100vh; padding:100px max(24px,calc((100vw - 1160px)/2)) 90px; background:#f7f3eb; color:#27352f; }
-header { border-bottom:1px solid #b9a77e; padding-bottom:35px; margin-bottom:36px; } header>p,small { color:#94653b; letter-spacing:3px; font-size:12px; }
-h1,h2,h3 { font-family:Georgia,'Noto Serif SC',serif; font-weight:500; } h1 { font-size:clamp(36px,5vw,64px); margin:13px 0; } header>span { color:#667068; }
-.create { display:grid; grid-template-columns:minmax(220px,1fr) minmax(300px,1.5fr); gap:50px; padding:35px; background:#fffdf8; border:1px solid #e6dcc9; border-radius:18px; }
-.create h2 { font-size:32px; }.create p { line-height:1.8; color:#73776c; } form { display:grid; gap:18px; } label { display:grid; gap:8px; font-size:13px; color:#546056; }
-input,textarea { font:inherit; width:100%; box-sizing:border-box; border:1px solid #d8d2c5; border-radius:8px; background:white; padding:11px 13px; }.preview { max-width:100%; max-height:240px; object-fit:contain; border-radius:8px; }
-.actions { display:flex; align-items:center; justify-content:space-between; gap:15px; color:#9a4a3d; font-size:13px; } button { background:#7e313c; color:white; border:0; border-radius:999px; padding:11px 23px; cursor:pointer; } button:disabled { opacity:.55; cursor:wait; }
-.gallery { margin-top:58px; }.gallery-heading { display:flex; align-items:center; justify-content:space-between; gap:20px; }.gallery-heading input { max-width:260px; }.work-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:20px; margin-top:20px; }
-.work-card { overflow:hidden; background:white; border-radius:14px; box-shadow:0 8px 25px #32221811; }.work-card img { width:100%; height:210px; object-fit:cover; }.work-card div { padding:15px; }.work-card p { color:#6c746d; line-height:1.6; }.notice { padding:60px 20px; text-align:center; background:white; border-radius:18px; }
-@media(max-width:760px) { .create { grid-template-columns:1fr; padding:22px; gap:10px; }.work-grid { grid-template-columns:1fr; }.gallery-heading { align-items:flex-start; flex-direction:column; } }
+.works-page {
+  min-height: 100svh;
+  padding: calc(var(--brand-nav-height) + 32px) max(var(--brand-gutter), calc((100% - 1160px) / 2)) 90px;
+  background: var(--brand-paper) url('/paper-grain.svg');
+  color: var(--brand-ink);
+  font-family: var(--brand-sans);
+}
+header { border-bottom: 1px solid var(--brand-line); padding-bottom: 32px; margin-bottom: 32px; }
+header > p, small { color: var(--brand-deep-green); letter-spacing: 2px; font-size: 12px; }
+h1, h2, h3 { font-family: var(--brand-serif); font-weight: 500; }
+h1 { font-size: clamp(36px, 5vw, 64px); margin: 13px 0; }
+header > span, .work-card p, .create p { color: var(--brand-muted); line-height: 1.7; }
+.notice, .create { background: var(--brand-overlay); border-block: 1px solid var(--brand-line); }
+.notice { padding: clamp(28px, 5vw, 60px) 20px; text-align: center; }
+.create { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.5fr); gap: 48px; padding: 32px; }
+.create h2 { font-size: 32px; }
+form, label { display: grid; min-width: 0; }
+form { gap: 18px; }
+label { gap: 8px; font-size: 14px; }
+input, textarea {
+  font: inherit; width: 100%; box-sizing: border-box; min-width: 0; padding: 11px 13px;
+  border: 1px solid var(--brand-line); border-radius: 3px; background: var(--brand-surface);
+}
+input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 1px; }
+.preview { max-width: 100%; max-height: 240px; object-fit: contain; }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--brand-red); }
+.brand-button { min-height: 46px; }
+:deep(.brand-button__label) { font-family: var(--brand-serif); font-size: 19px; }
+.gallery { margin-top: 56px; }
+.gallery-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
+.gallery-heading input { max-width: 260px; }
+.work-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
+.work-card { border-block: 1px solid var(--brand-line); overflow-wrap: anywhere; }
+.work-card img { display: block; width: 100%; height: 210px; object-fit: contain; background: var(--brand-overlay); }
+.work-card div { padding: 0 4px; }
+@media (max-width: 760px) {
+  .create { grid-template-columns: minmax(0, 1fr); padding: 20px; gap: 10px; }
+  .work-grid { grid-template-columns: minmax(0, 1fr); }
+  .gallery-heading { align-items: flex-start; flex-direction: column; }
+}
 </style>

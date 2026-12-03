@@ -75,6 +75,11 @@
 .group-heading h3 { margin: 0; font: 400 30px/1.2 "Jiangnan Chapters", var(--brand-display); }
 .group-heading span { color: #705c49; font-size: 12px; }
 .feature-grid { display: grid; gap: 18px; padding-top: 16px; }
+.city-atlas .feature-grid { grid-template-columns: repeat(auto-fit, minmax(min(100%, 260px), 1fr)); }
+.city-atlas .feature-card { text-decoration: none; }
+.city-atlas figure { margin: 0; }
+.city-atlas figure img { width: 100%; height: clamp(180px, 21vw, 280px); display: block; object-fit: cover; background: var(--brand-paper); }
+.city-atlas figcaption { margin-top: 5px; color: var(--brand-muted); font-size: 12px; }
 .feature-card { min-width: 0; padding: 0; text-align: left; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .feature-card:hover h4 { color: var(--brand-red); }
 .feature-media { aspect-ratio: 3 / 2; }

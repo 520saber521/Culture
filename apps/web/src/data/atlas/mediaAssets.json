@@ -50,6 +50,25 @@
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
     "fit": "contain"
   },
+  "changzhou-bamboo:overview": {
+    "src": "/images/atlas/entries/changzhou-bamboo-overview.webp",
+    "alt": "明代张希黄的留青竹刻《醉翁亭记》图笔筒，浅色竹皮上刻有山石、亭阁和人物",
+    "credit": "大都会艺术博物馆",
+    "caption": "技法参考 · 明代张希黄",
+    "sourceUrl": "https://www.metmuseum.org/art/collection/search/39625",
+    "license": "CC0 1.0 · 裁去部分背景、缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "fit": "contain"
+  },
+  "changzhou-bamboo:detail": {
+    "src": "/images/atlas/entries/changzhou-bamboo-detail.webp",
+    "alt": "张希黄留青竹刻笔筒背面的刻字和浅色山水纹，与深色竹肌形成对比",
+    "credit": "大都会艺术博物馆",
+    "caption": "技法参考 · 笔筒背面",
+    "sourceUrl": "https://www.metmuseum.org/art/collection/search/39625",
+    "license": "CC0 1.0 · 裁切并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+  },
   "suzhou-humble-garden:overview": {
     "src": "/images/atlas/entries/suzhou-humble-garden-overview.webp",
     "alt": "苏州拙政园见山楼、临水廊道和池中倒影",
@@ -150,5 +169,109 @@
     "license": "CC BY 2.5 · 局部裁切、缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
     "caption": "北京梅兰芳大剧院 · 2022"
+  },
+  "lianyungang-gongdiao:overview": {
+    "src": "/images/atlas/entries/lianyungang-gongdiao-overview-illustration.webp",
+    "alt": "海州五大宫调示意插画，坐唱的艺人与弹拨乐器的伴奏者同框",
+    "caption": "示意插画",
+    "credit": "江苏文创 · AI 绘制",
+    "position": "50% 48%"
+  },
+  "lianyungang-gongdiao:detail": {
+    "src": "/images/atlas/entries/lianyungang-gongdiao-detail-illustration.webp",
+    "alt": "伴奏示意插画，手指拨动无品长柄乐器的琴弦",
+    "caption": "示意插画",
+    "credit": "江苏文创 · AI 绘制",
+    "position": "50% 72%"
+  },
+  "yancheng-hair-embroidery:overview": {
+    "src": "/images/atlas/entries/yancheng-hair-embroidery-overview-illustration.webp",
+    "alt": "东台发绣示意插画，木绷架上的浅色绣底呈现墨色鹤纹与芦苇",
+    "caption": "示意插画",
+    "credit": "江苏文创 · AI 绘制",
+    "position": "50% 50%"
+  },
+  "yancheng-hair-embroidery:detail": {
+    "src": "/images/atlas/entries/yancheng-hair-embroidery-detail-illustration.webp",
+    "alt": "发绣纹理示意插画，细丝沿鹤羽排列，绣底边缘留有针与细丝",
+    "caption": "示意插画",
+    "credit": "江苏文创 · AI 绘制",
+    "position": "50% 50%",
+    "fit": "contain"
+  },
+  "suqian-palace:overview": {
+    "src": "/images/atlas/entries/suqian-palace-overview-illustration.webp",
+    "alt": "龙王庙行宫主题示意插画，以石径串联红墙、黄瓦与层叠院落",
+    "caption": "示意插画",
+    "credit": "江苏文创 · AI 绘制",
+    "position": "50% 58%"
+  },
+  "suqian-palace:detail": {
+    "src": "/images/atlas/entries/suqian-palace-detail-illustration.webp",
+    "alt": "古建筑檐下木构示意插画，红色椽子、木梁和格窗相接",
+    "caption": "示意插画",
+    "credit": "江苏文创 · AI 绘制",
+    "position": "50% 41%"
+  },
+  "lianyungang-journey-west:overview": {
+    "src": "/images/atlas/entries/lianyungang-journey-west-overview.webp",
+    "alt": "连云港花果山的石阶上有多只猴子，阶梯两侧是林木和石栏",
+    "caption": "花果山石阶 · 2026",
+    "credit": "TNLHK",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Monkeys_at_Huaguo_Mountain_(2026.06)_(51408).jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "position": "50% 62%"
+  },
+  "lianyungang-journey-west:detail": {
+    "src": "/images/atlas/entries/lianyungang-journey-west-detail.webp",
+    "alt": "连云港花果山景区的西游主题雕塑，孙悟空及群猴立于题刻前",
+    "caption": "花果山景区西游雕塑 · 2018",
+    "credit": "Jason M. C., Han",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Monkey_King%27s_Homeland_-_Mount_Huaguo.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "position": "50% 49%"
+  },
+  "yancheng-sea-salt:overview": {
+    "src": "/images/atlas/entries/yancheng-sea-salt-overview.webp",
+    "alt": "清代《江苏盐河图》局部，可见手绘河道、聚落符号与文字注记",
+    "caption": "清代《江苏盐河图》局部",
+    "credit": "英国图书馆藏 · Add. 16359 (l)",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BL_Add_16359_(L)_Map_of_the_Salt-transport_Canals_in_Jiangsu_Province.png",
+    "license": "公有领域 · 局部裁切、缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "position": "50% 50%"
+  },
+  "yancheng-sea-salt:detail": {
+    "src": "/images/atlas/entries/yancheng-sea-salt-detail.webp",
+    "alt": "清代《江苏盐河图》全幅，绘有淮安至泰州之间的河渠、聚落和盐运设施",
+    "caption": "清代《江苏盐河图》全幅",
+    "credit": "英国图书馆藏 · Add. 16359 (l)",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:BL_Add_16359_(L)_Map_of_the_Salt-transport_Canals_in_Jiangsu_Province.png",
+    "license": "公有领域 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "position": "50% 50%",
+    "fit": "contain"
+  },
+  "suqian-canal:overview": {
+    "src": "/images/atlas/entries/suqian-canal-overview.webp",
+    "alt": "从泗阳大桥向西望中运河，右侧为宿迁泗阳县众兴街道沿河建筑",
+    "caption": "泗阳中运河 · 2021",
+    "credit": "Muneakira82",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B3%97%E9%98%B3%E5%8E%BF_%E4%B8%AD%E8%BF%90%E6%B2%B3%E5%8C%97%E5%B2%B8%E7%9A%84%E4%BC%97%E5%85%B4_2021-02.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "position": "50% 57%"
+  },
+  "suqian-canal:detail": {
+    "src": "/images/atlas/entries/suqian-canal-detail.webp",
+    "alt": "宿迁泗阳县城段京杭大运河上的货船，远处可见对岸高楼",
+    "caption": "泗阳运河货船 · 2021",
+    "credit": "Muneakira82",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B3%97%E9%98%B3%E5%8E%BF_%E4%BA%AC%E6%9D%AD%E5%A4%A7%E8%BF%90%E6%B2%B3%E4%B8%8A%E7%9A%84%E8%B4%A7%E8%88%B9_2021-01.jpg",
+    "license": "CC BY-SA 4.0 · 局部裁切、缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "position": "50% 57%"
   }
 }

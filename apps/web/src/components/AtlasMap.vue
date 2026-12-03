@@ -41,9 +41,11 @@
 import { computed, onMounted, onBeforeUnmount, ref, shallowRef, watch } from 'vue'
 import { waterStories } from '@/data/atlas/water-stories'
 import { regions, bounds, mapViewBox } from '@/data/atlas/geometry'
+import { landmarks } from '@/data/atlas/landmarks'
 import { layoutCityLabels } from '@/data/atlas/city-label-layout'
 import { createWater, makeShapes, waterBodies, dryLand, lakeIslands, waterPath, waterStyle, waterLines, linePath, landEdges, hasRelief } from '@/data/atlas/water'
 import oceanGeography from '@/data/atlas/ocean-geometry.json'
+import { landmarkModels } from './atlas/landmark-models'
 const props = defineProps({ active: Boolean, selected: String, hover: String, phase: String, counts: Object, recent: String, reduced: Boolean, waterFocus: String })
 const emit = defineEmits(['select', 'hover', 'ready', 'water-select'])
 const waterTip=ref(null),tipPosition=ref({x:0,y:0})
@@ -63,8 +65,11 @@ const oceanPanel = ref(null)
 let T, renderer, scene, camera, observer, frame = 0, disposed = false, previous = 0, meshes = [], raycaster, pointer, target, started = false
 let grainTexture = null
 let water = null, elapsed = 0, lastDraw = 0, pickMeshes = [], landMeshes = [], scratchColor
-let ocean, stage, unmountOceanControls, oceanOpacity = 1
+let ocean, stage, miniatures = [], unmountOceanControls, oceanOpacity = 1
 let width = 1, height = 1, homeX = 0, homeY = 0, viewHeight = 500, zoom = 1
+let cameraSouth = 225
+const cameraElevation = 750
+const overviewCameraSouth = () => width <= 720 ? 405 : 540
 let labelPoint, layoutKey = ''
 const midX = (bounds.minX + bounds.maxX) / 2, midY = (bounds.minY + bounds.maxY) / 2
 function choose(id,event) {
@@ -82,7 +87,7 @@ function highlightLabel(id) {
 function clearLabel(id) {
   if (props.hover === id) clearHover()
 }
-function placeLabels(projectPoint) {
+function placeLabels(projectPoint, landmarkBounds = []) {
   const rect = host.value.getBoundingClientRect()
   const obstacles = [...host.value.parentElement.querySelectorAll('.atlas-heading, .discovery-card, .theme-stories, .atlas-bottom, .roam-entry, .water-entries, .city-index-panel')]
     .filter(element => element.getClientRects().length)
@@ -90,12 +95,23 @@ function placeLabels(projectPoint) {
       const box = element.getBoundingClientRect()
       return { left: box.left - rect.left, right: box.right - rect.left, top: box.top - rect.top, bottom: box.bottom - rect.top }
     })
-  const fontSize = width <= 720 ? 13 : 14
-  const anchors = regions.map(region => ({
-    id: region.id, name: region.name, ...projectPoint(region.center),
-    width: Math.max(44, Math.ceil(region.name.length * fontSize * 1.08) + 10),
-    height: width <= 360 ? 26 : 30,
-  }))
+  obstacles.push(...landmarkBounds)
+  const fontSize = width <= 720 ? 14 : 16
+  const anchors = regions.map(region => {
+    const footprint = landmarkBounds.find(box => box.id === region.id)
+    const height = width <= 360 ? 26 : 30
+    const labelWidth = Math.max(44, Math.ceil(region.name.length * fontSize * 1.12) + 4)
+    const point = projectPoint(region.center)
+    const side = landmarkModels[region.id]?.labelSide
+    if (footprint && side === 'below') {
+      point.x = (footprint.left + footprint.right) / 2
+      point.y = footprint.bottom + height / 2 + 5
+    } else if (footprint && side === 'right') {
+      point.x = footprint.right + labelWidth / 2 + 5
+      point.y = (footprint.top + footprint.bottom) / 2
+    }
+    return { id: region.id, name: region.name, ...point, footprint, width: labelWidth, height }
+  })
   cityLabels.value = layoutCityLabels(anchors, width, height, obstacles)
 }
 function placeFlatLabels() {
@@ -105,11 +121,45 @@ function placeFlatLabels() {
   placeLabels(([x, y]) => ({ x: matrix.a * x - matrix.c * y + matrix.e - rect.left,
     y: matrix.b * x - matrix.d * y + matrix.f - rect.top }))
 }
+function miniatureLabelObstacle({ mesh, id, body, profile, profilePitch }) {
+  if (profile && Math.abs(profilePitch - Math.atan2(cameraSouth, cameraElevation)) < .0001) {
+    const origin = labelPoint.setFromMatrixPosition(mesh.matrixWorld).project(camera)
+    const x = (origin.x + 1) * width / 2, y = (1 - origin.y) * height / 2
+    const scale = height / viewHeight * camera.zoom * body.scale.x
+    const horizontal = profile[0], vertical = profile[silhouetteAxes.length / 2]
+    return { id, left: x + horizontal.min * scale, right: x + horizontal.max * scale,
+      top: y - vertical.max * scale, bottom: y - vertical.min * scale }
+  }
+  const { min, max } = mesh.geometry.boundingBox
+  const box = { left: Infinity, right: -Infinity, top: Infinity, bottom: -Infinity }
+  for (const x of [min.x, max.x]) {
+    for (const y of [min.y, max.y]) {
+      for (const z of [min.z, max.z]) {
+        const point = labelPoint.set(x, y, z).applyMatrix4(mesh.matrixWorld).project(camera)
+        const screenX = (point.x + 1) * width / 2
+        const screenY = (1 - point.y) * height / 2
+        box.left = Math.min(box.left, screenX)
+        box.right = Math.max(box.right, screenX)
+        box.top = Math.min(box.top, screenY)
+        box.bottom = Math.max(box.bottom, screenY)
+      }
+    }
+  }
+  return { ...box, id }
+}
 function pick(event, click = false) {
   if (!renderer || props.phase !== 'overview' || !props.active) return
   const rect = canvas.value.getBoundingClientRect()
   pointer.set((event.clientX - rect.left) / rect.width * 2 - 1, 1 - (event.clientY - rect.top) / rect.height * 2)
   raycaster.setFromCamera(pointer, camera)
+  const hitLandmark = raycaster.intersectObjects(miniatures
+    .filter(model => model.group.visible).map(model => model.mesh), false)[0]
+  if (hitLandmark) {
+    const city = hitLandmark.object.userData.id
+    highlightLabel(city)
+    if (click) choose(city, event)
+    return
+  }
   const waterHit=raycaster.intersectObjects(water?.meshes || [])[0]
   const oceanHit = ocean?.mesh.visible && !props.waterFocus && !props.reduced && !click && event.pointerType !== 'touch'
     ? raycaster.intersectObject(ocean.mesh)[0] : null
@@ -128,6 +178,94 @@ function pick(event, click = false) {
   else if (click && id) choose(id,event)
 }
 function clearHover() { waterTip.value=null;water?.hover(null);ocean?.clearPointer();emit('hover', null); schedule() }
+// Check the space between sloping roofs as well as horizontal and vertical gaps.
+const silhouetteAxes = Array.from({ length: 8 }, (_, i) => [Math.cos(i * Math.PI / 8), Math.sin(i * Math.PI / 8)])
+function projectSilhouette(model, pitch) {
+  if (model.profilePitch === pitch) return model.profile
+  const positions = model.mesh.geometry.getAttribute('position')
+  const cos = Math.cos(pitch), sin = Math.sin(pitch)
+  const profile = silhouetteAxes.map(() => ({ min: Infinity, max: -Infinity }))
+  for (let i = 0; i < positions.count; i++) {
+    const x = positions.getX(i), y = positions.getY(i) * cos + positions.getZ(i) * sin
+    for (let j = 0; j < silhouetteAxes.length; j++) {
+      const [u, v] = silhouetteAxes[j]
+      const d = x * u + y * v
+      profile[j].min = Math.min(profile[j].min, d)
+      profile[j].max = Math.max(profile[j].max, d)
+    }
+  }
+  model.profilePitch = pitch
+  model.profile = profile
+  return profile
+}
+function sizeMiniatures(pitch) {
+  const unitsPerPixel = viewHeight / height
+  const sin = Math.sin(pitch)
+  const cos = Math.cos(pitch)
+  const sizes = miniatures.map(model => {
+    return {
+      body: model.body,
+      x: model.group.position.x + model.body.position.x,
+      y: (model.group.position.y + model.body.position.y) * cos,
+      profile: projectSilhouette(model, pitch),
+      scale: (width <= 720 ? model.mobileWidth : model.desktopWidth) * unitsPerPixel / model.modelWidth,
+    }
+  })
+  // Keep the geographic anchors fixed and leave room for a hovered city to rise.
+  const gap = 2 * unitsPerPixel
+  const hoverRise = 7 * sin
+  for (let i = 0; i < sizes.length; i++) {
+    const a = sizes[i]
+    for (let j = i + 1; j < sizes.length; j++) {
+      const b = sizes[j]
+      const dx = b.x - a.x
+      const dy = b.y - a.y
+      const fit = Math.max(...silhouetteAxes.map(([u, v], k) => {
+        const distance = dx * u + dy * v
+        const p = a.profile[k], q = b.profile[k]
+        const reach = distance >= 0 ? p.max * a.scale - q.min * b.scale : q.max * b.scale - p.min * a.scale
+        return (Math.abs(distance) - gap - hoverRise * Math.abs(v)) / reach
+      }))
+      if (fit >= 1) continue
+      const factor = Math.max(.15, fit)
+      a.scale *= factor
+      b.scale *= factor
+    }
+  }
+  for (const { body, scale } of sizes) body.scale.setScalar(scale)
+}
+function attachMiniature(region, cityGroup, landmark) {
+  const { group: body, mesh } = landmark.build(T)
+  // Present the entrance and one flank together. Bake the display transform so
+  // picking, scale limits and projected label obstacles use the same silhouette.
+  const bearing = -.40
+  mesh.geometry.rotateZ(bearing)
+  mesh.castShadow = true
+  mesh.receiveShadow = true
+  const box = mesh.geometry.boundingBox
+  const modelWidth = box.max.x - box.min.x
+  // Low gatehouses need extra height for the arch to read beneath the eaves.
+  mesh.geometry.scale(1, 1, box.max.z < modelWidth * .85 ? 1.48 : 1.22)
+  const shadow = body.children.find(child => child !== mesh)
+  shadow.rotation.z = bearing
+  shadow.position.applyAxisAngle(new T.Vector3(0, 0, 1), bearing)
+  const group = new T.Group()
+  group.name = body.name
+  group.position.set(...landmarks[region.id].point, 7.03)
+  mesh.userData.id = region.id
+  group.add(body)
+  if (landmark.offset) {
+    const [x, y] = landmark.offset
+    body.position.set(x, y, 0)
+    const geometry = new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0, .035), new T.Vector3(x, y, .035)])
+    const line = new T.Line(geometry, new T.LineBasicMaterial({ color: '#e9e5c8', transparent: true, opacity: .62 }))
+    const site = new T.Mesh(new T.CircleGeometry(1.15, 12), new T.MeshBasicMaterial({ color: '#e9e5c8' }))
+    site.position.z = .04
+    group.add(line, site)
+  }
+  cityGroup.add(group)
+  miniatures.push({ id: region.id, ...landmark, group, body, mesh, modelWidth })
+}
 function resize() {
   if (!host.value || disposed) return
   width = host.value.clientWidth; height = host.value.clientHeight
@@ -135,15 +273,19 @@ function resize() {
   layoutKey = ''
   if (fallback.value) { placeFlatLabels(); return }
   if (!renderer) return
-  viewHeight = Math.max((bounds.maxY-bounds.minY)/.87, (bounds.maxX-bounds.minX)/(width/height * (width < 720 ? .91 : .66)))
+  const pitch = Math.atan2(overviewCameraSouth(), cameraElevation)
+  renderer.shadowMap.needsUpdate = true
+  const verticalSpan = (bounds.maxY - bounds.minY) * Math.cos(pitch)
+  viewHeight = Math.max(verticalSpan / .84, (bounds.maxX-bounds.minX)/(width/height * (width < 720 ? .91 : .67)))
   homeX = midX - (width < 720 ? 0 : viewHeight * width/height * .12); homeY = midY
+  sizeMiniatures(pitch)
   camera.left = -viewHeight*width/height/2; camera.right = -camera.left
   camera.top = viewHeight/2; camera.bottom = -camera.top
   const dpr = Math.min(window.devicePixelRatio, width < 720 ? 1 : 1.5)
   renderer.setPixelRatio(dpr)
   renderer.setSize(width, height, false)
   stage?.resize(width, height, dpr)
-  if (!started) { target.set(homeX, homeY, 0); started = true }
+  if (!started) { target.set(homeX, homeY, 0); cameraSouth = overviewCameraSouth(); started = true }
   camera.updateProjectionMatrix(); schedule()
 }
 function schedule() { if (!frame && renderer && props.active && !document.hidden && !disposed) frame = requestAnimationFrame(draw) }
@@ -166,14 +308,16 @@ function draw(now) {
   const tx = close ? selected.center[0] : focus ? focus.center[0]-(width<720?0:focusHeight*width/height*.13) : homeX
   const ty = close ? selected.center[1] : focus ? focus.center[1] : homeY
   const tz = close ? 2.25 : focus ? viewHeight/focusHeight : 1
+  const south = close || focus ? 225 : overviewCameraSouth()
   target.x += (tx-target.x)*speed; target.y += (ty-target.y)*speed; zoom += (tz-zoom)*speed
-  let moving = Math.abs(tx-target.x)+Math.abs(ty-target.y)+Math.abs(tz-zoom)+Math.abs(oceanTarget-oceanOpacity) > .01
-  camera.position.set(target.x, target.y - 225, 750); camera.lookAt(target); camera.zoom = zoom; camera.updateProjectionMatrix(); camera.updateMatrixWorld()
+  cameraSouth += (south - cameraSouth) * speed
+  let moving = Math.abs(tx-target.x)+Math.abs(ty-target.y)+Math.abs(tz-zoom)+Math.abs(oceanTarget-oceanOpacity)+Math.abs(south-cameraSouth) > .01
+  camera.position.set(target.x, target.y - cameraSouth, cameraElevation); camera.lookAt(target); camera.zoom = zoom; camera.updateProjectionMatrix(); camera.updateMatrixWorld()
   for (const m of meshes) {
     const elevated = m.id === props.hover || m.id === props.selected
     const z = elevated && props.phase !== 'retreating' ? 7 : 0, dimmed = (close && m.id !== props.selected) || (props.counts && !props.counts[m.id])
-    m.group.position.z += (z-m.group.position.z)*speed
-    const color = scratchColor.set(elevated ? '#9aaf91' : dimmed ? '#cecdbf' : m.color)
+    m.group.position.z = Math.abs(z - m.group.position.z) < .01 ? z : m.group.position.z + (z - m.group.position.z) * speed
+    const color = scratchColor.set(elevated ? '#ced5b9' : dimmed ? '#ced1c5' : m.color)
     if (Math.abs(z-m.group.position.z) > .01) moving = true
     // Color changes are interpolated along with spatial emphasis.
     const old = m.mesh.material[0].color
@@ -181,19 +325,28 @@ function draw(now) {
     old.lerp(color, speed)
     m.edge.material.opacity = elevated ? .9 : dimmed ? .12 : .32
   }
+  for (const model of miniatures) {
+    const visible = props.phase === 'overview' && !focus && (!props.counts || !!props.counts[model.id])
+    const groundZ = model.group.parent.position.z
+    if (model.group.visible !== visible || (visible && groundZ !== model.lastGroundZ)) renderer.shadowMap.needsUpdate = true
+    model.lastGroundZ = groundZ
+    model.group.visible = visible
+  }
   if (!stage?.draw(now, elapsed, props.reduced, oceanOpacity)) {
     ocean?.update(elapsed, props.reduced, oceanOpacity, camera, scene.environment)
     renderer.render(scene, camera)
   }
   if (!ready.value) { ready.value = true; emit('ready') }
   if (labelsVisible.value) {
-    const key = `${width}:${height}:${Math.round(target.x * 2)}:${Math.round(target.y * 2)}:${Math.round(zoom * 500)}`
+    const visibleLandmarks = miniatures.filter(model => model.group.visible)
+    const landmarkLift = visibleLandmarks.map(model => `${model.id}:${Math.round(model.group.parent.position.z / 2)}`).join(',')
+    const key = `${width}:${height}:${Math.round(target.x * 2)}:${Math.round(target.y * 2)}:${Math.round(zoom * 500)}:${Math.round(cameraSouth)}:${landmarkLift}`
     if (key !== layoutKey) {
       layoutKey = key
       placeLabels(([x, y]) => {
         const point = labelPoint.set(x, y, 7).project(camera)
         return { x: (point.x + 1) * width / 2, y: (1 - point.y) * height / 2 }
-      })
+      }, visibleLandmarks.map(miniatureLabelObstacle))
     }
   }
   if (moving || (waterVisible && !props.reduced)) schedule()
@@ -238,28 +391,45 @@ onMounted(async () => {
     T = THREE
     renderer = new T.WebGLRenderer({ canvas: canvas.value, alpha: true, antialias: true, powerPreference: 'low-power' })
     renderer.setClearColor(0x000000, 0); renderer.outputColorSpace = T.SRGBColorSpace
+    renderer.shadowMap.enabled = true
+    renderer.shadowMap.type = T.PCFShadowMap
+    renderer.shadowMap.autoUpdate = false
     scene = new T.Scene(); camera = new T.OrthographicCamera(-300,300,250,-250,1,2000)
     camera.manual = true
     target = new T.Vector3(); raycaster = new T.Raycaster(); pointer = new T.Vector2()
     scratchColor=new T.Color(); labelPoint=new T.Vector3()
-    scene.add(new T.HemisphereLight(0xf3ebcc, 0x737569, 1.9))
-    const light = new T.DirectionalLight(0xfff7e5, 2.1); light.position.set(-240,120,400); scene.add(light)
+    const sky = new T.HemisphereLight(0xfffcf3, 0xc1c9bf, 1.7)
+    sky.position.set(0, 0, 1)
+    scene.add(sky)
+    const light = new T.DirectionalLight(0xfff7e9, 1.75)
+    light.position.set(-230, -265, 640)
+    light.castShadow = true
+    light.shadow.mapSize.set(1024, 1024)
+    Object.assign(light.shadow.camera, { left: -330, right: 330, top: 330, bottom: -330, far: 1200 })
+    light.shadow.camera.updateProjectionMatrix()
+    light.shadow.bias = -.0003
+    light.shadow.normalBias = .18
+    light.shadow.intensity = .60
+    scene.add(light)
     // Deterministic fine mineral grain shared by all regions; no remote texture.
     const grain = new Uint8Array(128*128*4)
     for(let i=0;i<128*128;i++) { const shade=205+((i*73^(i>>3)*151)%37);grain.set([shade,shade,shade,255],i*4) }
     grainTexture=new T.DataTexture(grain,128,128,T.RGBAFormat)
     grainTexture.wrapS=grainTexture.wrapT=T.RepeatWrapping
-    grainTexture.repeat.set(.065,.065);grainTexture.needsUpdate=true
+    grainTexture.repeat.set(.065,.065)
+    grainTexture.magFilter=T.LinearFilter;grainTexture.minFilter=T.LinearMipmapLinearFilter
+    grainTexture.generateMipmaps=true;grainTexture.needsUpdate=true
     regions.forEach((r,i) => {
       const shapes = makeShapes(T,dryLand[r.id].filter(hasRelief))
       const geometry = new T.ExtrudeGeometry(shapes, { depth: 7, bevelEnabled: false, curveSegments: 1, steps: 1 })
-      const color = ['#698977','#759582','#819d87','#8aa18a'][i%4]
-      const materials = [new T.MeshStandardMaterial({ color, roughness: .91, metalness: .03, map:grainTexture, bumpMap:grainTexture, bumpScale:.12 }), new T.MeshStandardMaterial({ color: '#52695a', roughness: .8 })]
+      const color = ['#b6c7b2','#becab5','#b2c4b4','#c4cdb7'][i%4]
+      const materials = [new T.MeshStandardMaterial({ color, roughness: 1, map:grainTexture }), new T.MeshStandardMaterial({ color: '#8b9d89', roughness: 1 })]
       const mesh = new T.Mesh(geometry, materials); mesh.userData.id = r.id
+      mesh.receiveShadow = true
       const group = new T.Group(); group.add(mesh)
       const thin=dryLand[r.id].filter(p=>!hasRelief(p))
       if(thin.length) {
-        const top=new T.Mesh(new T.ShapeGeometry(makeShapes(T,thin)),materials[0]);top.position.z=7;group.add(top);landMeshes.push(top)
+        const top=new T.Mesh(new T.ShapeGeometry(makeShapes(T,thin)),materials[0]);top.position.z=7;top.receiveShadow=true;group.add(top);landMeshes.push(top)
       }
       // Original administrative hit surface preserves city picking over waterways.
       const hit=new T.Mesh(new T.ShapeGeometry(makeShapes(T,r.polygons)),new T.MeshBasicMaterial({visible:false}))
@@ -270,9 +440,11 @@ onMounted(async () => {
       const edge = new T.LineSegments(lineGeometry, new T.LineBasicMaterial({ color: '#c9ad75', transparent: true, opacity: .48 })); group.add(edge)
       // Dark, offset lower silhouette gives the shallow relief a grounded edge.
       const base = new T.Mesh(new T.ShapeGeometry(shapes), new T.MeshBasicMaterial({ color: '#646650', transparent: true, opacity: .22 })); base.position.set(2,-4,-2); group.add(base)
+      const landmark = landmarkModels[r.id]
+      if (landmark) attachMiniature(r, group, landmark)
       scene.add(group); meshes.push({ id:r.id, group, mesh, edge, color })
     })
-    const islands=new T.Mesh(new T.ExtrudeGeometry(makeShapes(T,lakeIslands),{depth:7,bevelEnabled:false}),new T.MeshStandardMaterial({color:'#819d87',roughness:.91,map:grainTexture}))
+    const islands=new T.Mesh(new T.ExtrudeGeometry(makeShapes(T,lakeIslands),{depth:7,bevelEnabled:false}),new T.MeshStandardMaterial({color:'#b2c4b4',roughness:1,map:grainTexture}))
     scene.add(islands);landMeshes.push(islands)
     water=createWater(T);scene.add(water.group)
     for(const city of meshes)water.attachCity(city.id,city.group)
@@ -309,10 +481,11 @@ function releaseScene() {
   stage?.dispose();stage=null
   ocean?.dispose();ocean=null
   const geometries=new Set(),materials=new Set()
+  scene?.traverse(object => object.shadow?.dispose())
   scene?.traverse(object => { if(object.geometry)geometries.add(object.geometry);if(object.material)for(const m of [].concat(object.material))materials.add(m) })
   for(const g of geometries)g.dispose()
   for(const m of materials)m.dispose()
-  grainTexture?.dispose();grainTexture=null;scene=null;water=null;meshes=[];pickMeshes=[];landMeshes=[]
+  grainTexture?.dispose();grainTexture=null;scene=null;water=null;miniatures=[];meshes=[];pickMeshes=[];landMeshes=[]
 }
 onBeforeUnmount(() => {
   disposed = true; cancelAnimationFrame(frame); observer?.disconnect(); document.removeEventListener('visibilitychange', visibility)
@@ -323,38 +496,34 @@ onBeforeUnmount(() => {
 </script>
 
 <style scoped>
-@font-face{font-family:"Atlas Annotation";src:url('/fonts/atlas-annotation.woff2') format('woff2');font-weight:500;font-style:normal;font-display:swap}
+@font-face{font-family:"Atlas City Serif";src:url('/fonts/atlas-city-serif.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
 .atlas-map{position:absolute;inset:80px 0 100px;isolation:isolate}
 .atlas-map canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity 1s}
 .map-ready canvas{opacity:1}
 .city-labels,.city-label-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .city-labels{
-  --city-annotation-color:#dce2cd;
-  --city-annotation-shadow:0 1px 1.25px #283c31,0 0 2px #293f33b5;
-  --city-annotation-ink:#213d31;
-  --city-annotation-ink-shadow:0 0 1.5px #dde2ce,0 0 3px #d4dec2a0;
+  --city-annotation-color:#243d37;
   z-index:2;
 }
 .city-label-leaders{overflow:visible;color:var(--city-annotation-color)}
-.city-label-leaders line{stroke:currentColor;stroke-width:.75;opacity:.8}
-.city-label-leaders circle{fill:currentColor;opacity:.85}
+.city-label-leaders line{stroke:currentColor;stroke-width:.7;opacity:.55}
+.city-label-leaders circle{fill:currentColor;opacity:.6}
 .city-map-label{
   position:absolute;pointer-events:auto;box-sizing:border-box;display:grid;place-items:center;
   transform:translate(-50%,-50%);padding:0;border:0;background:none;cursor:pointer;
-  color:var(--city-annotation-color);font:500 14px/1 "Atlas Annotation",var(--brand-sans);
-  letter-spacing:.08em;white-space:nowrap;
-  text-shadow:var(--city-annotation-shadow);
+  color:var(--city-annotation-color);font:600 16px/1 "Atlas City Serif",var(--brand-serif);
+  letter-spacing:.12em;text-indent:.12em;white-space:nowrap;
   text-underline-offset:4px;transition:color .18s;
 }
 .city-map-label:is(.label-muted,.label-highlighted,:focus-visible){
-  color:var(--city-annotation-ink);text-shadow:var(--city-annotation-ink-shadow);
+  color:#792f38;
 }
 .city-map-label.label-muted:not(.label-highlighted,:focus-visible){color:#536457}
 .city-map-label:focus-visible{outline:none;text-decoration:underline;text-decoration-thickness:2px}
 .flat-ocean{fill:#88aeb1;pointer-events:none}
 .ocean-panel{position:absolute;z-index:10;left:6%;top:62px;width:min(270px,88%)}
 .flat-map{position:absolute;inset:4%;width:92%;height:92%;filter:drop-shadow(3px 6px 0 #66705d55)}
-.flat-map path{fill:#8b9f87;stroke:#bfa575;stroke-width:.45;cursor:pointer;transition:fill .18s}
+.flat-map path{fill:#bdcbb9;stroke:#879685;stroke-width:.45;cursor:pointer;transition:fill .18s}
 .flat-map path.highlighted{fill:#b2bea4}
 .flat-map path.muted{fill:#c1c4b6}
 .flat-map path.flat-water{stroke:none;cursor:default}
@@ -369,7 +538,7 @@ onBeforeUnmount(() => {
 .water-tip{position:absolute;z-index:4;pointer-events:none;background:var(--brand-surface);border:1px solid var(--brand-line);border-left:2px solid var(--brand-red);padding:9px 12px;font:16px var(--brand-serif);color:var(--brand-deep-green)}
 .water-tip small{display:block;margin-top:4px;font:10px var(--brand-sans);color:var(--brand-muted)}
 .map-loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#7f7157;letter-spacing:.2em;font-size:13px}
-@media(max-width:720px){.atlas-map{inset:165px 0 168px}.city-map-label{font-size:13px}
+@media(max-width:720px){.atlas-map{inset:165px 0 168px}.city-map-label{font-size:14px}
 
 }
 @media(prefers-reduced-motion:reduce){.atlas-map canvas,.city-map-label{transition:none!important}
@@ -377,10 +546,6 @@ onBeforeUnmount(() => {
 
 
 @media(max-width:720px) and (max-height:780px){
-  .atlas-map{inset:210px 0 275px}
-  .city-labels{
-    --city-annotation-color:var(--city-annotation-ink);
-    --city-annotation-shadow:var(--city-annotation-ink-shadow);
-  }
+  .atlas-map{inset:242px 0 259px}
 }
 </style>

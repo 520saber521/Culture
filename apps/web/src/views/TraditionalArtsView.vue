@@ -44,13 +44,18 @@
               <img :src="art.imageUrl" :alt="art.name" loading="lazy" @error="art.imageUrl = ''">
             </div>
             <div class="card-content">
-              <h4 class="art-name">{{ art.name }}</h4>
-              <div class="art-info">
-                <span class="info-item">{{ art.type }}</span>
-                <span class="info-item">{{ art.level }}</span>
+              <div class="art-title-block">
+                <div v-if="art.type || art.level || art.region" class="art-info">
+                  <span v-if="art.type" class="info-item">{{ art.type }}</span>
+                  <span v-if="art.level" class="info-item">{{ art.level }}</span>
+                  <span v-if="art.region" class="info-item">{{ art.region }}</span>
+                </div>
+                <h4 class="art-name">{{ art.name }}</h4>
               </div>
-              <p class="art-brief">{{ art.brief }}</p>
-              <span class="detail-link">赏析 ↗</span>
+              <div class="art-summary">
+                <p v-if="art.brief" class="art-brief">{{ art.brief }}</p>
+                <span class="detail-link">赏析 ↗</span>
+              </div>
             </div>
           </div>
         </div>

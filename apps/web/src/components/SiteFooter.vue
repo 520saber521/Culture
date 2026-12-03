@@ -1,25 +1,44 @@
 <script setup>
+import { computed } from 'vue'
+import { useRoute } from 'vue-router'
+import { cultureChapters } from '@/data/cultureChapters'
+
 defineProps({
   compact: Boolean,
 })
 
-const cultureLinks = [
-  { to: '/culture', label: '走进江苏' },
-  { to: '/feiyi', label: '非遗技艺' },
-  { to: '/gallery', label: '影像作品' },
-]
-
+const cultureLinks = cultureChapters.map(chapter =>
+  chapter.key === 'city' ? { ...chapter, title: '走进江苏' } : chapter
+)
+const myWorksLink = { to: '/works', title: '我的作品' }
 const creationLinks = [
-  { to: '/design', label: '参与创作' },
-  { to: '/works', label: '我的作品' },
+  { to: '/design', title: '参与创作' },
+  myWorksLink,
 ]
 
 const linkGroups = [
-  { title: '文化图鉴', links: cultureLinks },
-  { title: '创作空间', links: creationLinks },
+  { key: 'culture', title: '文化图鉴', links: cultureLinks },
+  { key: 'creation', title: '创作空间', links: creationLinks },
 ]
 
-const compactLinks = [cultureLinks[0], cultureLinks[2], creationLinks[1]]
+const compactLinks = [
+  ...cultureLinks.filter(chapter => chapter.key === 'city' || chapter.key === 'works'),
+  myWorksLink,
+]
+
+const exploreCulture = { to: '/culture', title: '走进江苏各地' }
+const exploreLinks = {
+  '/culture': { to: '/feiyi', title: '看看江苏的非遗技艺' },
+  '/feiyi': { to: '/traditional-arts', title: '浏览传统艺术' },
+  '/intangible-heritage': { to: '/traditional-arts', title: '浏览传统艺术' },
+  '/celebrities': { to: '/traditional-arts', title: '浏览传统艺术' },
+  '/traditional-arts': { to: '/gallery', title: '翻阅影像作品' },
+  '/gallery': { to: '/design', title: '打开创作台' },
+  '/works': { to: '/gallery', title: '看看影像作品' },
+}
+
+const route = useRoute()
+const exploreLink = computed(() => exploreLinks[route.matched[0]?.path] ?? exploreCulture)
 
 function returnToTop() {
   window.scrollTo({ top: 0, behavior: 'instant' })
@@ -37,28 +56,50 @@ function returnToTop() {
           </RouterLink>
           <p v-if="!compact" class="footer-tagline">AI 文化设计平台</p>
           <img
+            v-if="compact"
             class="footer-vignette"
             src="/images/culture/water-town-cover.webp"
             alt=""
-            width="156"
-            height="104"
+            width="180"
+            height="120"
             loading="lazy"
             decoding="async"
           >
+          <RouterLink v-else :to="exploreLink.to" class="footer-explore">
+            <img
+              class="footer-explore-art"
+              src="/images/culture/water-town-cover.webp"
+              alt=""
+              width="180"
+              height="120"
+              loading="lazy"
+              decoding="async"
+            >
+            <span class="footer-explore-copy">
+              <span class="footer-explore-label">继续探索</span>
+              <span class="footer-explore-title">{{ exploreLink.title }}</span>
+            </span>
+            <span class="footer-explore-arrow" aria-hidden="true">→</span>
+          </RouterLink>
         </div>
 
         <nav class="footer-nav" aria-label="页脚导航">
           <template v-if="compact">
             <RouterLink v-for="link in compactLinks" :key="link.to" :to="link.to">
-              {{ link.label }}
+              {{ link.title }}
             </RouterLink>
           </template>
           <template v-else>
-            <div v-for="group in linkGroups" :key="group.title" class="footer-group">
+            <div
+              v-for="group in linkGroups"
+              :key="group.key"
+              class="footer-group"
+              :class="{ 'footer-group--culture': group.key === 'culture' }"
+            >
               <h2>{{ group.title }}</h2>
               <ul>
                 <li v-for="link in group.links" :key="link.to">
-                  <RouterLink :to="link.to">{{ link.label }}</RouterLink>
+                  <RouterLink :to="link.to">{{ link.title }}</RouterLink>
                 </li>
               </ul>
             </div>
@@ -90,7 +131,6 @@ function returnToTop() {
   padding-inline: var(--brand-gutter);
 }
 
-.footer-main,
 .footer-colophon {
   display: flex;
   align-items: center;
@@ -106,24 +146,60 @@ function returnToTop() {
   padding-block: 32px 28px;
 }
 
-.footer-brand {
-  display: grid;
-  grid-template-columns: minmax(0, max-content) minmax(0, 156px);
-  grid-template-rows: auto 1fr;
-  align-items: start;
-  column-gap: clamp(16px, 3vw, 40px);
-}
-
 .footer-tagline {
-  grid-column: 1;
-  margin: 6px 0 0;
+  margin: 2px 0 14px;
   color: var(--brand-muted);
   font-size: 13px;
 }
 
+.footer-explore {
+  display: grid;
+  grid-template-columns: clamp(64px, 8vw, 108px) minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 12px;
+  max-width: 410px;
+  padding: 5px 12px 5px 5px;
+  border: 1px solid var(--brand-line);
+  background: color-mix(in srgb, var(--brand-gold) 7%, var(--brand-overlay));
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer-explore:hover,
+.footer-explore:focus-visible {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+
+.footer-explore-art {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+
+.footer-explore-copy {
+  display: grid;
+  gap: 3px;
+}
+
+.footer-explore-label {
+  color: var(--brand-muted);
+  font-size: 12px;
+}
+
+.footer-explore-title {
+  font: 600 16px/1.35 var(--brand-serif);
+}
+
+.footer-explore-arrow {
+  color: var(--brand-red);
+  padding-inline-start: 9px;
+  border-inline-start: 1px solid var(--brand-line);
+}
+
 .footer-vignette {
-  grid-column: 2;
-  grid-row: 1 / 3;
   display: block;
   width: 100%;
   height: auto;
@@ -162,7 +238,7 @@ function returnToTop() {
 
 .footer-nav {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
   gap: 16px;
 }
 
@@ -181,6 +257,12 @@ function returnToTop() {
   margin: 0;
   padding: 0;
   list-style: none;
+}
+
+.footer-group--culture ul {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(max-content, 1fr));
+  column-gap: 8px;
 }
 
 .footer-nav a {
@@ -234,7 +316,9 @@ function returnToTop() {
 .site-footer--compact .footer-main {
   display: flex;
   align-items: center;
-  column-gap: 12px;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0 12px;
   padding-block: 0;
 }
 
@@ -266,13 +350,18 @@ function returnToTop() {
     gap: 18px;
     padding-block: 20px 12px;
   }
-  .footer-brand {
-    grid-template-columns: minmax(0, 1fr) minmax(80px, 116px);
-    column-gap: 12px;
-  }
+  .footer-explore { max-width: none; }
   .footer-wordmark { font-size: 24px; }
   .footer-nav { font-size: 13px; }
   .footer-nav a { min-height: 44px; }
+  .site-footer--compact .footer-brand { gap: 8px; }
+  .site-footer--compact .footer-vignette {
+    width: 42px;
+    height: 28px;
+  }
+}
+
+@media (max-width: 389px) {
   .site-footer--compact .footer-vignette { display: none; }
 }
 

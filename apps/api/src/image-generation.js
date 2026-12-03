@@ -2,6 +2,7 @@ import { createOpenAICompatible } from '@ai-sdk/openai-compatible'
 import { generateText, tool } from 'ai'
 import { z } from 'zod'
 import { AppError, env } from './lib.js'
+import { imageMemoryChangesSchema, imageMemorySchema, specifiedImageText, specifiedTitle, updateImageMemory } from './image-agent-memory.js'
 import { imageCraftInstructions } from './image-craft-context.js'
 
 const arkBaseUrl = 'https://ark.cn-beijing.volces.com/api/v3'
@@ -17,6 +18,8 @@ const planSchema = z.object({
   composition: z.enum(['square', 'portrait', 'landscape', 'wide', 'tall'])
     .describe('方形、5:8 竖幅、8:5 横幅、16:9 宽幅或 9:16 长竖幅'),
   changeAspectRatio: z.boolean().optional().describe('有参考图时，仅当用户明确要求改变画幅方向或比例才为 true'),
+  memoryChanges: imageMemoryChangesSchema.optional()
+    .describe('增改已明确的画稿要求，省略未变的字段，用户要求清除时对应字段为 null'),
 })
 
 export const imageExtensions = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
@@ -51,15 +54,22 @@ export function imageRequest(c, body) {
       }
     }
   }
+  const continuing = body.agent && image
+  const memory = imageMemorySchema.safeParse(continuing ? (body.memory ?? {}) : {})
+  if (!memory.success) throw new AppError(400, '画稿记忆格式无效')
   return {
     apiKey, prompt, image,
     referenceSize: image && Object.values(imageSizes).includes(body.referenceSize) ? body.referenceSize : '',
+    memory: memory.data,
+    previousInstruction: continuing && body.memory == null && typeof body.previousInstruction === 'string'
+      ? body.previousInstruction.trim().slice(0, 800)
+      : '',
     imageModel: env(c, 'VOLCENGINE_MODEL', 'doubao-seedream-4-5-251128'),
     agentModel: body.agent ? env(c, 'VOLCENGINE_AGENT_MODEL', 'doubao-seed-2-1-lite-260915') : null,
   }
 }
 
-async function planImage({ apiKey, prompt, image, referenceSize, agentModel }) {
+async function planImage({ apiKey, prompt, image, referenceSize, memory, previousInstruction, agentModel }) {
   try {
     const ark = createOpenAICompatible({ name: 'ark', baseURL: arkBaseUrl, apiKey })
     const result = await generateText({
@@ -71,9 +81,18 @@ async function planImage({ apiKey, prompt, image, referenceSize, agentModel }) {
         '海报没有指定比例且没有参考图时优先用竖幅，留出标题区域。用户没提供文字时，不自行编造标题、活动信息、印章或标志。',
         '有参考图时写清要改动的部分，保留未指定改变的主体、纹样、位置、文字和构图。已给参考图尺寸时沿用其比例，除非用户明确要求改变。',
         '你只知道有没有参考图和可能的尺寸。不要假设参考图具体画了什么，也不要编造文化史实。',
+        '画稿记忆和旧指令描述上一张作品的要求。本轮明确要求优先，其余明确约定继续适用。',
+        'memoryChanges 只记录用户在本轮明确新增、修改或清除的主体、画风、标题和保留项。旧画稿只有上一轮指令时，也可从那里补录明确的约定。',
+        '不要把你建议的配色、构图或猜测写进画稿记忆。省略未改动的字段；清除某项用 null；调整保留项时保留其中仍然适用的部分。',
+        '主体、画风和主标题分别写入各自的字段。保留项只记录其余需要延续的元素和限制，避免同一要求被记两次。',
         imageCraftInstructions(prompt),
       ].filter(Boolean).join('\n'),
-      prompt: `参考图：${image ? '有（随工具请求提交）' : '无'}${referenceSize ? `，尺寸 ${referenceSize}` : ''}\n用户要求：${prompt}`,
+      prompt: [
+        `参考图：${image ? '有（随工具请求提交）' : '无'}${referenceSize ? `，尺寸 ${referenceSize}` : ''}`,
+        Object.keys(memory).length && `画稿记忆：${JSON.stringify(memory)}`,
+        previousInstruction && `上一轮用户指令：${previousInstruction}`,
+        `本轮用户要求：${prompt}`,
+      ].filter(Boolean).join('\n'),
       tools: {
         generateImage: tool({
           description: '根据创作者的要求生成一张新图，或在用户提交的参考图上修改',
@@ -97,15 +116,17 @@ async function planImage({ apiKey, prompt, image, referenceSize, agentModel }) {
   throw new AppError(502, '生图助手没有给出有效的画面方案，请重试或使用直接生成。')
 }
 
-function renderPrompt(request, plan) {
+function renderPrompt(request, plan, memory, imageText) {
   if (!plan) return request.prompt
 
-  const titlePattern = /(?:^|[，。；！？、\n])\s*(主标题|副标题|标题|画面文字)\s*(?:写成|写上|写着|写|为|是)?\s*[:：]?\s*(?:「([^」\n]{1,100})」|『([^』\n]{1,100})』|“([^”\n]{1,100})”|"([^"\n]{1,100})")/g
-  const exactText = [...request.prompt.matchAll(titlePattern)].slice(0, 3)
-    .map(([, label, ...variants]) => `${label}逐字使用「${variants.find(Boolean)}」。`)
   const requirements = [
     request.image && '使用参考图，只执行本次指令明确要求的改动，保留其余主体、纹样、文字与构图。',
-    ...exactText,
+    ...imageText.map(({ label, text }) => `${label}逐字使用「${text}」。`),
+    memory.title && !specifiedTitle(imageText) && `标题逐字使用「${memory.title}」。`,
+    !memory.title && plan.memoryChanges?.title === null && '移除画面主标题。',
+    request.image && memory.subject && `画稿主体：${memory.subject}。`,
+    request.image && memory.style && `画稿风格：${memory.style}。`,
+    request.image && memory.preserve && `保留要求：${memory.preserve}。`,
   ].filter(Boolean).join('\n')
   return requirements ? `${requirements}\n${plan.prompt.slice(0, 1999 - requirements.length)}` : plan.prompt
 }
@@ -115,7 +136,9 @@ export async function generateImage(request) {
   const plan = request.agentModel ? await planImage(request) : null
   const keepReferenceSize = plan && request.referenceSize && !plan.changeAspectRatio
   const size = keepReferenceSize ? request.referenceSize : imageSizes[plan?.composition ?? 'square']
-  const prompt = renderPrompt(request, plan)
+  const imageText = plan ? specifiedImageText(request.prompt) : []
+  const memory = plan ? updateImageMemory(request.memory, plan.memoryChanges, imageText) : null
+  const prompt = renderPrompt(request, plan, memory, imageText)
   let response
   try {
     response = await fetch(`${arkBaseUrl}/images/generations`, {
@@ -145,5 +168,5 @@ export async function generateImage(request) {
   catch { throw new AppError(502, '生成图片格式无效') }
   const format = Object.keys(imageExtensions).find((mime) => validImageSignature(bytes, mime))
   if (!format) throw new AppError(502, '无法识别生成图片格式')
-  return { bytes, encoded, format, plan: plan && { prompt, size } }
+  return { bytes, encoded, format, plan: plan && { prompt, size, memory } }
 }

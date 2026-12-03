@@ -41,12 +41,31 @@
             <img :src="cityCover.src" :alt="cityCover.alt" :style="{ objectPosition: cityCover.position }">
           </header>
 
+          <section v-if="picturedEntries.length" class="city-group city-atlas" aria-labelledby="city-atlas-title">
+            <header class="group-heading"><h3 id="city-atlas-title">{{ selectedCity.name }}图鉴</h3></header>
+            <div class="feature-grid">
+              <RouterLink v-for="{ entry, media } in picturedEntries" :key="entry.id" class="feature-card"
+                :to="{ path: '/', query: { atlas: '1', city: selectedCity.id, item: entry.id } }">
+                <figure>
+                  <img :src="media.src" :alt="media.alt" loading="lazy"
+                    :style="{ objectFit: media.fit, objectPosition: media.position }">
+                  <figcaption>{{ [media.caption, media.credit].filter(Boolean).join(' · ') }}</figcaption>
+                </figure>
+                <div class="feature-copy">
+                  <h4>{{ entry.title }}</h4>
+                  <p>{{ entry.summary }}</p>
+                  <span class="read-link">看图鉴详情 ↗</span>
+                </div>
+              </RouterLink>
+            </div>
+          </section>
+
           <div v-if="loading && !visibleGroups.length" class="city-state" role="status">正在加载城市资料…</div>
           <div v-else-if="loadError" class="city-state" role="status">
             <p>暂时无法获取最新城市资料。</p>
             <button type="button" class="text-action" @click="loadFeatures">重新加载 ↗</button>
           </div>
-          <div v-else-if="!visibleGroups.length" class="city-state" role="status">
+          <div v-else-if="!visibleGroups.length && !picturedEntries.length" class="city-state" role="status">
             <p>{{ selectedCity.name }}的风物资料尚未发布。</p>
             <button type="button" class="text-action" @click="openCities">返回城市目录 ↑</button>
           </div>
@@ -133,7 +152,7 @@ import CultureChapterNav from '@/components/CultureChapterNav.vue'
 import CultureMedia from '@/components/CultureMedia.vue'
 import CityMuseumLinks from '@/components/CityMuseumLinks.vue'
 import { cities } from '@/data/atlas/content'
-import { atlasMedia, cityVisuals } from '@/data/atlas/visuals'
+import { atlasMedia, cityVisuals, exhibitionItems, getMedia } from '@/data/atlas/visuals'
 import { cultureMedia } from '@/data/cultureMedia'
 import { suzhouGuide } from '@/data/cultureCityGuide'
 import { get } from '@/utils/api/request'
@@ -158,6 +177,9 @@ const selectedCity = computed(() => (
   cities.find(city => city.name === route.query.city) || cities.find(city => city.id === 'suzhou')
 ))
 const cityCover = computed(() => atlasMedia[selectedCity.value.id])
+const picturedEntries = computed(() => exhibitionItems(selectedCity.value)
+  .map(entry => ({ entry, media: getMedia(entry.id) }))
+  .filter(({ media }) => media.src))
 const cityTheme = computed(() => {
   const { ink, paper } = cityVisuals[selectedCity.value.id]
   return { '--city-ink': ink, '--city-paper': paper }

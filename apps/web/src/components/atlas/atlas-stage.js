@@ -2,7 +2,7 @@ import { Component, createElement, Fragment, Suspense, useLayoutEffect, useRef }
 import { createRoot, extend, useFrame } from '@react-three/fiber'
 import { Environment } from '@react-three/drei'
 import { Bloom, EffectComposer } from '@react-three/postprocessing'
-import { Group } from 'three'
+import { Group, UnsignedByteType } from 'three'
 
 extend({ Group })
 
@@ -17,7 +17,7 @@ function Sky({ requestDraw }) {
   return createElement(Environment, { preset: 'dawn', environmentIntensity: .13 })
 }
 
-function AtlasStage({ ocean, state, requestDraw, postprocessing }) {
+function AtlasStage({ ocean, state, requestDraw, bloomSamples }) {
   const bloom = useRef(null)
   useFrame(({ camera, scene }) => {
     ocean.update(state.time, state.reduced, state.opacity, camera, scene.environment)
@@ -27,8 +27,8 @@ function AtlasStage({ ocean, state, requestDraw, postprocessing }) {
     createElement('primitive', { object: ocean.mesh, dispose: null }),
     createElement(EnvironmentBoundary, null,
       createElement(Suspense, { fallback: null }, createElement(Sky, { requestDraw }))),
-    postprocessing && createElement(EffectComposer, { multisampling: 0 },
-      createElement(Bloom, { ref: bloom, intensity: 0, luminanceThreshold: 1, luminanceSmoothing: .15, levels: 3, mipmapBlur: true })),
+    bloomSamples > 0 && createElement(EffectComposer, { frameBufferType: UnsignedByteType, multisampling: bloomSamples },
+      createElement(Bloom, { ref: bloom, intensity: 0, luminanceThreshold: .92, luminanceSmoothing: .06, levels: 3, mipmapBlur: true })),
   )
 }
 
@@ -42,12 +42,16 @@ export function createAtlasStage(canvas) {
   return {
     async mount({ renderer, scene, camera, ocean, width, height, requestDraw }) {
       await root.configure({
-        gl: renderer, scene, camera, frameloop: 'never', flat: true, size: { width, height, top: 0, left: 0 },
+        gl: renderer, scene, camera, frameloop: 'never', shadows: 'percentage', flat: true, size: { width, height, top: 0, left: 0 },
         dpr: [1, 1.5], onCreated: () => { ready = true; requestDraw() },
       })
       if (disposed) return
-      const postprocessing = width >= 720 && renderer.extensions.has('EXT_color_buffer_float')
-      store = root.render(createElement(AtlasStage, { ocean, state, requestDraw, postprocessing }))
+      const gl = renderer.getContext()
+      // Use a normalized color buffer throughout bloom. Some drivers produce
+      // black tiles when resolving or blurring the atlas in a half-float buffer.
+      const bloomSamples = width >= 720
+        ? Math.min(4, gl.getInternalformatParameter(gl.RENDERBUFFER, gl.SRGB8_ALPHA8, gl.SAMPLES)[0] || 0) : 0
+      store = root.render(createElement(AtlasStage, { ocean, state, requestDraw, bloomSamples }))
     },
     resize(width, height, dpr) {
       const rootState = store?.getState()
