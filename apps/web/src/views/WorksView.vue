@@ -1,19 +1,19 @@
 <template>
   <main class="works-page">
-    <header><p>JIANGSU · CREATIVE ARCHIVE</p><h1>我的文化作品</h1><span>把一份灵感，留在江苏文化的长卷里。</span></header>
-    <section v-if="!loggedIn" class="notice"><h2>登录后开始收藏你的创作</h2><BrandButton @click="router.push('/login?redirect=/works')">前往登录</BrandButton></section>
+    <header><h1>我的文化作品</h1><span>管理与发布你的原创江苏文化创作。</span></header>
+    <section v-if="!loggedIn" class="notice"><h2>登录后开始收藏你的创作</h2><BrandButton serif @click="router.push('/login?redirect=/works')">前往登录</BrandButton></section>
     <template v-else>
       <section class="create">
-        <div><small>01 / 新建作品</small><h2>上传一幅作品</h2><p>支持 JPG、PNG、WebP，单张不超过 5 MB。作品将保存到你的账户。</p></div>
+        <div><h2>上传作品</h2><p>支持 JPG、PNG、WebP，单张不超过 5 MB。</p></div>
         <form @submit.prevent="saveWork">
-          <label>作品名称<input v-model.trim="form.title" maxlength="200" required placeholder="例如：云锦中的江南" /></label>
-          <label>创作说明<textarea v-model.trim="form.description" maxlength="1000" rows="3" placeholder="说说你使用的文化元素与创作想法" /></label>
-          <label>作品图片<input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" required @change="onFileChange" /></label>
+          <label>作品名称<input v-model.trim="form.title" class="ui-input" maxlength="200" required placeholder="例如：云锦中的江南" /></label>
+          <label>创作说明<textarea v-model.trim="form.description" class="ui-textarea" maxlength="1000" rows="3" placeholder="说说你使用的文化元素与创作想法" /></label>
+          <label>作品图片<input ref="fileInput" class="ui-input file-input" type="file" accept="image/jpeg,image/png,image/webp" required @change="onFileChange" /></label>
           <img v-media-guard loading="lazy" v-if="preview" :src="preview" alt="作品预览" class="preview" />
-          <div class="actions"><span>{{ message }}</span><BrandButton type="submit" :loading="busy">{{ busy ? '正在保存…' : '发布作品' }}</BrandButton></div>
+          <div class="actions"><span role="status">{{ message }}</span><BrandButton type="submit" serif :loading="busy">{{ busy ? '正在保存…' : '发布作品' }}</BrandButton></div>
         </form>
       </section>
-      <section class="gallery"><div class="gallery-heading"><h2>已保存的作品</h2><input v-model="search" placeholder="搜索作品名称" aria-label="搜索作品名称" /></div>
+      <section class="gallery"><div class="gallery-heading"><h2>已保存的作品</h2><input v-model="search" class="ui-input" placeholder="搜索作品名称" aria-label="搜索作品名称" /></div>
         <p v-if="loading">正在加载作品…</p><p v-else-if="!filteredWorks.length">暂无作品，上传第一幅创作吧。</p>
         <div v-else class="work-grid"><article v-for="work in filteredWorks" :key="work.id" class="work-card"><img v-media-guard loading="lazy" :src="work.imageUrl" :alt="work.title" /><div><h3>{{ work.title }}</h3><p>{{ work.description }}</p></div></article></div>
       </section>
@@ -86,42 +86,45 @@ onBeforeUnmount(() => { if (preview.value) URL.revokeObjectURL(preview.value) })
 <style scoped>
 .works-page {
   min-height: 100svh;
-  padding: calc(var(--brand-nav-height) + 32px) max(var(--brand-gutter), calc((100% - 1160px) / 2)) 90px;
-  background: var(--brand-paper) url('/paper-grain.svg');
-  color: var(--brand-ink);
+  padding: calc(var(--brand-nav-height) + var(--sp-8)) max(var(--brand-gutter), calc((100% - var(--container-std)) / 2)) var(--sp-16);
+  background: var(--surface-paper-cool);
+  color: var(--ink-primary);
   font-family: var(--brand-sans);
 }
-header { border-bottom: 1px solid var(--brand-line); padding-bottom: 32px; margin-bottom: 32px; }
-header > p, small { color: var(--brand-deep-green); letter-spacing: 2px; font-size: 12px; }
+header { border-bottom: 1px solid var(--border-subtle); padding-bottom: var(--sp-6); margin-bottom: var(--sp-8); }
 h1, h2, h3 { font-family: var(--brand-serif); font-weight: 500; }
-h1 { font-size: clamp(36px, 5vw, 64px); margin: 13px 0; }
-header > span, .work-card p, .create p { color: var(--brand-muted); line-height: 1.7; }
-.notice, .create { background: var(--brand-overlay); border-block: 1px solid var(--brand-line); }
-.notice { padding: clamp(28px, 5vw, 60px) 20px; text-align: center; }
-.create { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.5fr); gap: 48px; padding: 32px; }
-.create h2 { font-size: 32px; }
+h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.25; margin: 0 0 var(--sp-2); }
+header > span, .work-card p, .create p { color: var(--ink-muted); font-size: 14px; line-height: 1.75; }
+.notice, .create { background: var(--surface-overlay); border-block: 1px solid var(--border-subtle); }
+.notice { padding: clamp(32px, 5vw, 64px) var(--sp-6); text-align: center; }
+.notice h2 { margin: 0 0 var(--sp-6); font-size: 24px; }
+.create { display: grid; grid-template-columns: minmax(220px, 1fr) minmax(0, 1.5fr); gap: var(--sp-12); padding: var(--sp-8); }
+.create h2 { font-size: 24px; margin: 0 0 var(--sp-2); }
 form, label { display: grid; min-width: 0; }
-form { gap: 18px; }
-label { gap: 8px; font-size: 14px; }
-input, textarea {
-  font: inherit; width: 100%; box-sizing: border-box; min-width: 0; padding: 11px 13px;
-  border: 1px solid var(--brand-line); border-radius: 3px; background: var(--brand-surface);
+form { gap: var(--sp-4); }
+label { gap: var(--sp-2); font-size: 13px; color: var(--ink-secondary); }
+.file-input { padding-top: 8px; }
+.preview { max-width: 100%; max-height: 240px; object-fit: contain; background: var(--surface-inset); border: 1px solid var(--border-subtle); }
+.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--sp-3); color: var(--brand-red); font-size: 13px; }
+.brand-button { min-height: 44px; }
+.gallery { margin-top: var(--sp-12); }
+.gallery-heading { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-4); border-bottom: 1px solid var(--border-subtle); padding-bottom: var(--sp-3); }
+.gallery-heading h2 { margin: 0; font-size: 24px; }
+.gallery-heading input { max-width: 280px; }
+.work-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--sp-6); margin-top: var(--sp-6); }
+.work-card { border-bottom: 1px solid var(--border-subtle); padding-bottom: var(--sp-4); overflow-wrap: anywhere; }
+.work-card img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: contain; background: var(--surface-inset); }
+.work-card div { padding-top: var(--sp-3); }
+.work-card h3 { margin: 0 0 var(--sp-2); font-size: 18px; line-height: 1.4; }
+.work-card p { margin: 0; font-size: 13px; }
+@media (max-width: 1023px) {
+  .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
-input:focus-visible, textarea:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 1px; }
-.preview { max-width: 100%; max-height: 240px; object-fit: contain; }
-.actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; color: var(--brand-red); }
-.brand-button { min-height: 46px; }
-:deep(.brand-button__label) { font-family: var(--brand-serif); font-size: 19px; }
-.gallery { margin-top: 56px; }
-.gallery-heading { display: flex; align-items: center; justify-content: space-between; gap: 16px; }
-.gallery-heading input { max-width: 260px; }
-.work-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 20px; margin-top: 20px; }
-.work-card { border-block: 1px solid var(--brand-line); overflow-wrap: anywhere; }
-.work-card img { display: block; width: 100%; height: 210px; object-fit: contain; background: var(--brand-overlay); }
-.work-card div { padding: 0 4px; }
-@media (max-width: 760px) {
-  .create { grid-template-columns: minmax(0, 1fr); padding: 20px; gap: 10px; }
+@media (max-width: 767px) {
+  .works-page { padding-top: calc(var(--brand-nav-height) + var(--sp-6)); }
+  .create { grid-template-columns: minmax(0, 1fr); padding: var(--sp-4); gap: var(--sp-4); }
   .work-grid { grid-template-columns: minmax(0, 1fr); }
-  .gallery-heading { align-items: flex-start; flex-direction: column; }
+  .gallery-heading { align-items: stretch; flex-direction: column; }
+  .gallery-heading input { max-width: none; }
 }
 </style>

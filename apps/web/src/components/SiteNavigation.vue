@@ -11,7 +11,7 @@ const router = useRouter()
 const route = useRoute()
 const homeSection = ref(0)
 const scrolled = ref(false)
-const transparent = computed(() => route.path === '/' && homeSection.value === 0 && !scrolled.value)
+const transparent = computed(() => route.matched.length > 0 && route.path === '/' && homeSection.value === 0 && !scrolled.value)
 function handleScroll() { scrolled.value = window.scrollY > 10 }
 function handleHomeSection(event) { homeSection.value = Number(event.detail?.index || 0) }
 watch(() => route.path, () => { homeSection.value = 0; handleScroll() })
@@ -105,38 +105,26 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
   </nav>
 </template>
 <style scoped>
-.navbar{box-sizing:border-box;position:fixed;inset:0 0 auto;z-index:1000;height:var(--brand-nav-height);padding:0 var(--brand-gutter);display:flex;align-items:center;gap:48px;background:var(--brand-nav-paper, #fffcf5);border-bottom:1px solid var(--brand-line);font-family:var(--brand-sans);color:var(--brand-ink)}
-.navbar-transparent{background:transparent;border-bottom-color:transparent}.navbar-transparent .nav-item,.navbar-transparent .brand-link{color:var(--brand-surface);text-shadow:0 1px 3px #302a2566}.navbar-transparent .brand-wordmark small{color:var(--brand-surface)}.navbar-transparent .nav-item.active,.navbar-transparent .nav-item:hover{color:var(--brand-surface)}.navbar-transparent .nav-item.active:after{background:var(--brand-surface)}
-.brand-link{display:flex;align-items:center;gap:12px;color:var(--brand-ink);text-decoration:none;flex-shrink:0}.brand-seal{display:grid;place-items:center;width:34px;height:38px;background:var(--brand-red);color:var(--brand-surface);font:18px var(--brand-serif);line-height:1;letter-spacing:0;font-size:15px;text-align:center;border-radius:3px}.brand-wordmark{font:27px var(--brand-display);letter-spacing:2px}.brand-wordmark small{display:block;font:10px var(--brand-sans);letter-spacing:2px;margin-top:4px;color:var(--brand-muted)}
-.nav-menu{display:flex;align-items:center;gap:32px;flex:1}.nav-item{position:relative;display:block;padding:24px 4px;color:var(--brand-ink);font-size:14px;text-decoration:none;white-space:nowrap;transition:color .2s}.nav-item:hover,.nav-item.active{color:var(--brand-red)}.nav-item.active:after{content:'';position:absolute;bottom:15px;left:50%;width:18px;height:1px;background:var(--brand-red);transform:translateX(-50%)}
+.navbar{box-sizing:border-box;position:fixed;inset:0 0 auto;z-index:1000;height:var(--brand-nav-height);padding:0 var(--brand-gutter);display:flex;align-items:center;gap:var(--sp-12);background:var(--surface-overlay);border-bottom:1px solid var(--border-subtle);font-family:var(--brand-sans);color:var(--ink-primary);transition:background-color var(--duration-fast) var(--ease-ui),border-color var(--duration-fast) var(--ease-ui)}
+.navbar-transparent{background:linear-gradient(to bottom,rgb(24 26 22 / 54%),rgb(24 26 22 / 18%) 72%,transparent);border-bottom-color:transparent}.navbar-transparent .nav-item,.navbar-transparent .brand-link{color:var(--surface-card);text-shadow:0 1px 4px rgb(24 26 22 / 65%)}.navbar-transparent .brand-wordmark small{color:rgb(255 255 255 / 88%)}.navbar-transparent .nav-item.active,.navbar-transparent .nav-item:hover{color:var(--surface-card)}.navbar-transparent .nav-item.active:after{background:var(--surface-card)}
+.brand-link{display:flex;align-items:center;gap:var(--sp-3);color:var(--ink-primary);text-decoration:none;flex-shrink:0}.brand-seal{display:grid;place-items:center;width:36px;height:40px;background:var(--brand-red);color:#fff8e9;font:500 15px/1.05 var(--brand-serif);text-align:center;border-radius:var(--radius-sm)}.brand-wordmark{font:400 26px/1.1 var(--brand-display);letter-spacing:2px}.brand-wordmark small{display:block;font:400 12px/1.2 var(--brand-sans);letter-spacing:1px;margin-top:2px;color:var(--ink-muted)}
+.nav-menu{display:flex;align-items:center;gap:var(--sp-8);flex:1}.nav-item{position:relative;display:block;padding:24px var(--sp-2);color:var(--ink-primary);font-size:14px;text-decoration:none;white-space:nowrap;transition:color var(--duration-fast) var(--ease-ui)}.nav-item:hover,.nav-item.active{color:var(--brand-red)}.nav-item.active:after{content:'';position:absolute;bottom:14px;left:50%;width:18px;height:2px;background:var(--brand-red);transform:translateX(-50%)}
 .login-area,.user-area{margin-left:auto;flex-shrink:0}
-.nav-entry-button {
-  height: 40px;
-  min-width: 104px;
-  padding: 0 14px 0 18px;
-}
-.nav-item:focus-visible,.brand-link:focus-visible{outline:2px solid var(--brand-red);outline-offset:3px}
-@media(max-width:900px){.navbar{gap:28px}.nav-menu{gap:20px}.brand-wordmark{font-size:24px}}
-@media(max-width:600px){.navbar{gap:12px}.brand-wordmark{display:none}.brand-seal{width:28px;height:34px;font-size:15px}.nav-menu{gap:12px;justify-content:center}.nav-item{font-size:12px;padding:22px 0}}
-@media (max-width: 600px) {
-  .nav-entry-button {
-    height: 36px;
-    min-width: 72px;
-    padding: 0 9px 0 12px;
-    gap: 8px;
-  }
-}
+.nav-entry-button{height:40px;min-height:40px;min-width:104px;padding:0 14px 0 18px}
+.nav-item:focus-visible,.brand-link:focus-visible{outline:2px solid var(--brand-red);outline-offset:2px}
+@media(max-width:1023px){.navbar{gap:var(--sp-6)}.nav-menu{gap:var(--sp-4)}.brand-wordmark{font-size:24px}}
+@media(max-width:767px){.navbar{gap:var(--sp-3)}.brand-wordmark{display:none}.brand-seal{width:32px;height:36px;font-size:14px}.nav-menu{gap:var(--sp-3);justify-content:center}.nav-item{font-size:13px;padding:20px var(--sp-1)}.nav-entry-button{height:38px;min-height:38px;min-width:80px;padding:0 10px 0 12px;gap:var(--sp-2)}}
 </style>
 
 <style>
 .site-account-popper.el-dropdown__popper {
-  --el-bg-color-overlay: var(--brand-nav-paper, #fffcf5);
-  --el-border-color-light: var(--brand-line);
-  --el-border-color-lighter: var(--brand-line);
-  --el-dropdown-menu-box-shadow: none;
+  --el-bg-color-overlay: var(--surface-overlay);
+  --el-border-color-light: var(--border-subtle);
+  --el-border-color-lighter: var(--border-subtle);
+  --el-dropdown-menu-box-shadow: var(--shadow-popper);
   --el-dropdown-menuItem-hover-fill: color-mix(in srgb, var(--brand-red) 6%, var(--el-bg-color-overlay));
   --el-dropdown-menuItem-hover-color: var(--brand-red);
-  min-width: 152px;
+  min-width: 160px;
   font-family: var(--brand-sans);
 }
 .site-account-popper .el-dropdown-menu {

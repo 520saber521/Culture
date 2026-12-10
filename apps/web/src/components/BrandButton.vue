@@ -3,12 +3,13 @@ defineProps({
   loading: { type: Boolean, default: false },
   disabled: { type: Boolean, default: false },
   dropdown: { type: Boolean, default: false },
+  serif: { type: Boolean, default: false },
   type: { type: String, default: 'button' }
 })
 </script>
 
 <template>
-  <button :type="type" class="brand-button" :disabled="disabled || loading" :aria-busy="loading">
+  <button :type="type" class="brand-button" :class="{ 'brand-button--serif': serif }" :disabled="disabled || loading" :aria-busy="loading">
     <span class="brand-button__label"><slot /></span>
     <span class="brand-button__end" aria-hidden="true">
       <span v-if="loading" class="brand-button__spinner"></span>

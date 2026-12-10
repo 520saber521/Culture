@@ -30,6 +30,8 @@ const historyRecords = ref([])
 const historyPage = ref(1)
 const historyPages = ref(0)
 const deletingRecord = ref(null)
+const renameDialog = ref({ open: false, item: null, value: '' })
+const confirmDialog = ref({ open: false, title: '', message: '', action: null })
 const fileInput = ref(null)
 const composerInput = ref(null)
 const stream = ref(null)
@@ -106,20 +108,35 @@ function selectSession(id) {
   scrollBottom()
 }
 function renameSession(item) {
-  const title = window.prompt('为这册画稿题名', item.title)
-  if (title == null) return
-  const clean = title.trim().slice(0, 32)
-  if (!clean) return
+  renameDialog.value = { open: true, item, value: item.title }
+}
+function confirmRename() {
+  const { item, value } = renameDialog.value
+  const clean = value.trim().slice(0, 32)
+  renameDialog.value.open = false
+  if (!item || !clean) return
   item.title = clean
   item.updatedAt = Date.now()
   persist()
 }
 function deleteSession(item) {
-  if (!window.confirm('确定删除「' + item.title + '」及其中的创作记录吗？')) return
-  sessions.value = sessions.value.filter(session => session.id !== item.id)
-  if (activeId.value === item.id) activeId.value = sessions.value[0]?.id || ''
-  if (!sessions.value.length) newSession()
-  else persist()
+  confirmDialog.value = {
+    open: true,
+    title: '删除画稿',
+    message: `确定删除「${item.title}」及其中的创作记录吗？此操作不可撤销。`,
+    action: () => {
+      sessions.value = sessions.value.filter(session => session.id !== item.id)
+      if (activeId.value === item.id) activeId.value = sessions.value[0]?.id || ''
+      if (!sessions.value.length) newSession()
+      else persist()
+    },
+  }
+}
+async function runConfirmAction() {
+  const fn = confirmDialog.value.action
+  confirmDialog.value.open = false
+  confirmDialog.value.action = null
+  if (fn) await fn()
 }
 function chooseIdea(idea) {
   prompt.value = idea.prompt
@@ -352,16 +369,23 @@ async function loadHistory(pageNum = 1) {
   historyPage.value = pageNum
   historyPages.value = result.data.pages
 }
-async function deleteHistory(item) {
-  if (deletingRecord.value || !window.confirm('删除这条云端创作记录和图片？')) return
-  deletingRecord.value = item.id
-  const result = await del(`/ai/design/history/${item.id}`)
-  deletingRecord.value = null
-  if (result.code !== 200) {
-    historyError.value = result.message || '删除失败'
-    return
+function deleteHistory(item) {
+  if (deletingRecord.value) return
+  confirmDialog.value = {
+    open: true,
+    title: '删除云端记录',
+    message: '确定删除这条云端创作记录及对应图片吗？此操作不可撤销。',
+    action: async () => {
+      deletingRecord.value = item.id
+      const result = await del(`/ai/design/history/${item.id}`)
+      deletingRecord.value = null
+      if (result.code !== 200) {
+        historyError.value = result.message || '删除失败'
+        return
+      }
+      await loadHistory(historyRecords.value.length === 1 ? Math.max(1, historyPage.value - 1) : historyPage.value)
+    },
   }
-  await loadHistory(historyRecords.value.length === 1 ? Math.max(1, historyPage.value - 1) : historyPage.value)
 }
 function continueFromHistory(item) {
   if (busy.value || !item.url) return
@@ -406,59 +430,83 @@ onMounted(async () => {
 <template>
   <div class="atelier">
     <div v-if="sidebarOpen" class="side-scrim" @click="sidebarOpen = false"></div>
-    <aside class="atelier-sidebar" :class="{ 'is-open': sidebarOpen }">
+    <aside class="atelier-sidebar" :class="{ 'is-open': sidebarOpen }" aria-label="创作档案">
       <div class="brand-block">
         <div class="brand-seal" aria-hidden="true">造<br>物</div>
-        <div><span class="brand-en">JIANGSU ATELIER</span><strong>江苏造物手帖</strong><small>AI IMAGE STUDIO · 画稿间</small></div>
+        <strong>江苏造物手帖</strong>
       </div>
       <BrandButton class="new-creation" @click="newSession()">新建画稿</BrandButton>
-      <button type="button" class="cloud-history-button" @click="loadHistory()">云端创作记录</button>
+      <button type="button" class="ui-btn-secondary cloud-history-button" @click="loadHistory()">云端创作记录</button>
       <div class="sidebar-label"><span>创作档案</span><span>{{ sessions.length.toString().padStart(2, '0') }} 册</span></div>
       <div class="session-list">
         <div v-for="item in sessions" :key="item.id" class="session" :class="{ selected: activeId === item.id }">
-          <button class="session-main" @click="selectSession(item.id)"><span class="session-dash">—</span><span class="session-copy"><strong>{{ item.title }}</strong><small>{{ dateLabel(item.updatedAt) }} · {{ item.turns.length }} 次创作</small></span></button>
+          <button type="button" class="session-main" @click="selectSession(item.id)">
+            <span class="session-dash" aria-hidden="true">—</span>
+            <span class="session-copy">
+              <strong>{{ item.title }}</strong>
+              <small>{{ dateLabel(item.updatedAt) }} · {{ item.turns.length }} 次创作</small>
+            </span>
+          </button>
           <div class="session-actions">
-            <button :aria-label="'重命名' + item.title" title="重命名" @click="renameSession(item)">✎</button>
-            <button :aria-label="'删除' + item.title" title="删除" @click="deleteSession(item)">×</button>
+            <button type="button" :aria-label="'重命名' + item.title" title="重命名" @click="renameSession(item)">✎</button>
+            <button type="button" :aria-label="'删除' + item.title" title="删除" @click="deleteSession(item)">×</button>
           </div>
         </div>
       </div>
-      <div class="sidebar-bottom"><span class="sidebar-line"></span><span>灵感落纸 · 万物有形</span><span class="tiny-seal">江苏</span></div>
+      <div class="sidebar-bottom"><span class="sidebar-line" aria-hidden="true"></span><span>江苏文创</span><span class="tiny-seal">画稿</span></div>
     </aside>
 
     <main class="atelier-main">
       <header class="studio-header">
-        <button class="mobile-menu" aria-label="打开创作档案" @click="sidebarOpen = true">☰</button>
-        <div><span class="header-kicker">江苏造物 / 创作中</span><h1>{{ turns.length ? active?.title : '一纸灵感，万象新生' }}</h1></div>
-        <div class="header-right"><span class="ink-dot"></span><span>AI 图片创作台</span><span class="header-index">{{ String(turns.length).padStart(2, '0') }}</span></div>
+        <button type="button" class="mobile-menu" aria-label="打开创作档案" @click="sidebarOpen = true">☰</button>
+        <h1>{{ turns.length ? active?.title : '江苏造物手帖' }}</h1>
+        <div class="header-right">
+          <span class="ink-dot" aria-hidden="true"></span>
+          <span class="header-index">{{ String(turns.length).padStart(2, '0') }} 轮</span>
+        </div>
       </header>
 
       <div ref="stream" class="studio-stream">
         <div v-if="!turns.length" class="welcome">
-          <div class="welcome-art"><img v-media-guard loading="lazy" src="/jiangnan-atelier-hero.png" alt="江南画案与园林水乡的原创手绘插画"><span class="art-stamp">灵感<br>入画</span></div>
-          <div class="welcome-copy"><div class="eyebrow"><span></span> 以画为笺，与 AI 共作</div><h2>以一纸灵感，<br><em>绘万象新意。</em></h2><p>上传一张旧图，或从一句想象开始。每一次对话，都是画面生长的新一笔。</p></div>
-          <div class="ideas-heading"><span>灵感题签</span><span>选一题落笔，或在下方自由描述</span></div>
+          <div class="welcome-art">
+            <img v-media-guard loading="lazy" src="/jiangnan-atelier-hero.png" alt="江南画案与园林水乡的原创手绘插画">
+          </div>
+          <div class="welcome-copy">
+            <h2>一纸灵感，<br><em>绘万象新意。</em></h2>
+            <p>上传原图或输入描述，与 AI 协作完成每一笔修改。</p>
+          </div>
+          <div class="ideas-heading"><span>灵感题签</span><span>点击直接填入提示</span></div>
           <div class="ideas">
-            <button v-for="idea in ideas" :key="idea.no" class="idea" @click="chooseIdea(idea)"><span class="idea-no">{{ idea.no }}</span><span><strong>{{ idea.title }}</strong><small>{{ idea.subtitle }}</small></span><span class="idea-arrow">↗</span></button>
+            <button v-for="idea in ideas" :key="idea.no" type="button" class="idea" @click="chooseIdea(idea)">
+              <span class="idea-no">{{ idea.no }}</span>
+              <span><strong>{{ idea.title }}</strong><small>{{ idea.subtitle }}</small></span>
+              <span class="idea-arrow" aria-hidden="true">↗</span>
+            </button>
           </div>
         </div>
         <div v-else class="turns">
-          <div class="process-intro"><span>创作过程</span><span>每一轮修改，都有迹可循</span></div>
+          <div class="process-intro"><span>创作过程</span><span>共 {{ turns.length }} 轮</span></div>
           <article v-for="(turn, index) in turns" :key="turn.id" class="turn">
             <div class="turn-rail"><span>{{ String(index + 1).padStart(2, '0') }}</span><i></i></div>
             <div class="turn-body">
               <div class="turn-label">{{ turn.editRegion ? '局部编辑' : '我的创作指令' }} <span>· {{ dateLabel(turn.createdAt) }}</span></div>
-              <div class="request-card"><p>{{ turn.prompt }}</p><button v-if="turn.source" class="source-image" @click="preview = turn.source"><img v-media-guard loading="lazy" :src="turn.source" alt="本轮参考图片"><span>参考画稿 ↗</span></button></div>
-              <div class="reply-label"><span class="reply-seal">造</span><span>造物手帖</span><span class="reply-sub">· 本轮作品</span></div>
-              <div v-if="turn.status === 'loading'" class="generating" role="status"><span class="ink-loader"></span><div><strong>正在研墨作画</strong><small>{{ turn.agent ? '正在整理指令并生成图片…' : '画面生成中，请稍候片刻…' }}</small></div></div>
+              <div class="request-card">
+                <p>{{ turn.prompt }}</p>
+                <button v-if="turn.source" type="button" class="source-image" @click="preview = turn.source">
+                  <img v-media-guard loading="lazy" :src="turn.source" alt="本轮参考图片">
+                  <span>参考画稿 ↗</span>
+                </button>
+              </div>
+              <div class="reply-label"><span class="reply-seal" aria-hidden="true">造</span><span>造物手帖</span><span class="reply-sub">· 本轮作品</span></div>
+              <div v-if="turn.status === 'loading'" class="generating" role="status"><span class="ink-loader" aria-hidden="true"></span><div><strong>正在研墨作画</strong><small>{{ turn.agent ? '正在整理指令并生成图片…' : '画面生成中，请稍候片刻…' }}</small></div></div>
               <div v-else-if="turn.status === 'error'" class="generation-error">
                 <strong>此笔未成</strong><span>{{ turn.error }}</span>
                 <template v-if="getToken()">
-                  <button v-if="turn.editor" :disabled="busy" @click="reopenEdit(turn)">调整编辑 ↗</button>
-                  <button :disabled="busy" @click="retry(turn)">重新生成 ↗</button>
-                  <button v-if="turn.agent" :disabled="busy" @click="retry(turn, true)">直接生成 ↗</button>
+                  <button v-if="turn.editor" type="button" :disabled="busy" @click="reopenEdit(turn)">调整编辑 ↗</button>
+                  <button type="button" :disabled="busy" @click="retry(turn)">重新生成 ↗</button>
+                  <button v-if="turn.agent" type="button" :disabled="busy" @click="retry(turn, true)">直接生成 ↗</button>
                 </template>
-                <button v-else @click="router.push('/login?redirect=/design')">前往登录 ↗</button>
+                <button v-else type="button" @click="router.push('/login?redirect=/design')">前往登录 ↗</button>
               </div>
               <div v-else class="artwork-card">
                 <button type="button" class="artwork-image" @click="previewOutput(turn)"><img v-media-guard loading="lazy" :src="turn.output" :alt="'第' + (index + 1) + '轮生成作品'"><span>查看大图 ↗</span></button>
@@ -482,9 +530,14 @@ onMounted(async () => {
       </div>
 
       <div class="composer-wrap" @dragover.prevent @drop.prevent="handleDrop">
-        <div v-if="error" class="composer-error" role="alert">{{ error }} <button aria-label="关闭提示" @click="error = ''">×</button></div>
+        <div v-if="error" class="composer-error" role="alert">{{ error }} <button type="button" aria-label="关闭提示" @click="error = ''">×</button></div>
         <div class="composer">
-          <div v-if="attachment" class="attachment"><button class="attachment-preview" @click="preview = attachment"><img v-media-guard loading="lazy" :src="attachment" alt="待创作的参考图"></button><span>{{ attachmentName || '参考图片' }}</span><button type="button" class="attachment-edit" :disabled="busy" @click="openAttachmentEditor">编辑画板</button><button class="remove-attachment" aria-label="移除图片" @click="removeAttachment">×</button></div>
+          <div v-if="attachment" class="attachment">
+            <button type="button" class="attachment-preview" @click="preview = attachment"><img v-media-guard loading="lazy" :src="attachment" alt="待创作的参考图"></button>
+            <span>{{ attachmentName || '参考图片' }}</span>
+            <button type="button" class="attachment-edit" :disabled="busy" @click="openAttachmentEditor">编辑画板</button>
+            <button type="button" class="remove-attachment" aria-label="移除图片" @click="removeAttachment">×</button>
+          </div>
           <textarea ref="composerInput" v-model="prompt" rows="2" maxlength="2000" placeholder="写下你的画面想法，或上传图片后描述想修改的地方…" :disabled="busy" @keydown="handleKeydown"></textarea>
           <div class="composer-toolbar">
             <div>
@@ -501,100 +554,725 @@ onMounted(async () => {
     </main>
 
     <ArtworkEditBoard v-if="editDraft" :draft="editDraft" @apply="applyEdit" @close="editDraft = null" />
+
     <el-dialog v-model="historyOpen" title="云端创作记录" width="min(680px, calc(100vw - 32px))">
-      <p v-if="historyLoading" role="status">正在加载…</p>
-      <p v-if="historyError" role="status">{{ historyError }}</p>
-      <p v-else-if="!historyLoading && !historyRecords.length">{{ historyLocal ? '本地作品保存在当前浏览器的创作档案。' : '暂无云端创作记录。' }}</p>
-      <ul class="cloud-history-list">
+      <p v-if="historyLoading" class="dialog-state" role="status">正在加载…</p>
+      <p v-if="historyError" class="dialog-state dialog-state--error" role="status">{{ historyError }}</p>
+      <p v-else-if="!historyLoading && !historyRecords.length" class="dialog-state">{{ historyLocal ? '本地作品保存在当前浏览器的创作档案。' : '暂无云端创作记录。' }}</p>
+      <ul v-if="historyRecords.length" class="cloud-history-list">
         <li v-for="item in historyRecords" :key="item.id">
           <a v-if="item.url" :href="item.url" target="_blank" rel="noopener noreferrer"><img v-media-guard :src="item.url" alt="生成图片" loading="lazy"></a>
-          <div><p>{{ item.prompt }}</p><small>{{ dateLabel(new Date(item.createTime)) }} · {{ ({ succeeded: '已完成', failed: '生成失败', pending: '生成中' })[item.status] }}</small></div>
+          <div>
+            <p>{{ item.prompt }}</p>
+            <small>{{ dateLabel(new Date(item.createTime)) }} · {{ ({ succeeded: '已完成', failed: '生成失败', pending: '生成中' })[item.status] }}</small>
+          </div>
           <button v-if="item.status === 'succeeded' && item.url" type="button" :disabled="busy" @click="continueFromHistory(item)">继续创作</button>
-          <button v-if="item.status !== 'pending'" :disabled="deletingRecord !== null" @click="deleteHistory(item)">删除</button>
+          <button v-if="item.status !== 'pending'" type="button" class="ui-btn-danger" :disabled="deletingRecord !== null" @click="deleteHistory(item)">删除</button>
         </li>
       </ul>
-      <nav v-if="historyPages > 1" aria-label="创作记录分页">
-        <button :disabled="historyPage === 1 || historyLoading" @click="loadHistory(historyPage - 1)">上一页</button>
-        <button :disabled="historyPage === historyPages || historyLoading" @click="loadHistory(historyPage + 1)">下一页</button>
+      <nav v-if="historyPages > 1" class="ui-pager" aria-label="创作记录分页">
+        <button type="button" class="ui-btn-secondary" :disabled="historyPage === 1 || historyLoading" @click="loadHistory(historyPage - 1)">上一页</button>
+        <span class="ui-pager__info">第 {{ historyPage }} / {{ historyPages }} 页</span>
+        <button type="button" class="ui-btn-secondary" :disabled="historyPage === historyPages || historyLoading" @click="loadHistory(historyPage + 1)">下一页</button>
       </nav>
     </el-dialog>
-    <div v-if="preview" class="preview-modal" role="dialog" aria-modal="true" aria-label="查看作品大图" @click.self="preview = ''"><button class="preview-close" aria-label="关闭大图" @click="preview = ''">×</button><img v-media-guard loading="lazy" :src="preview" alt="作品大图"></div>
+
+    <el-dialog v-model="renameDialog.open" title="为画稿题名" width="min(420px, calc(100vw - 32px))">
+      <form @submit.prevent="confirmRename">
+        <label class="dialog-field">
+          <span>画稿名称</span>
+          <input v-model.trim="renameDialog.value" class="ui-input" maxlength="32" required placeholder="输入新名称（最多 32 字）" />
+        </label>
+        <div class="dialog-footer">
+          <button type="button" class="ui-btn-secondary" @click="renameDialog.open = false">取消</button>
+          <BrandButton type="submit" serif class="dialog-confirm-btn" :disabled="!renameDialog.value.trim()">保存</BrandButton>
+        </div>
+      </form>
+    </el-dialog>
+
+    <el-dialog v-model="confirmDialog.open" :title="confirmDialog.title" width="min(420px, calc(100vw - 32px))">
+      <p class="dialog-confirm-copy">{{ confirmDialog.message }}</p>
+      <div class="dialog-footer">
+        <button type="button" class="ui-btn-secondary" @click="confirmDialog.open = false">取消</button>
+        <button type="button" class="ui-btn-danger" @click="runConfirmAction">确认删除</button>
+      </div>
+    </el-dialog>
+
+    <div v-if="preview" class="preview-modal" role="dialog" aria-modal="true" aria-label="查看作品大图" @click.self="preview = ''">
+      <button type="button" class="preview-close" aria-label="关闭大图" @click="preview = ''">×</button>
+      <img v-media-guard loading="lazy" :src="preview" alt="作品大图">
+    </div>
   </div>
 </template>
 
 <style scoped>
-.attachment > span { min-width: 0; overflow-wrap: anywhere; }
-.attachment-edit {
-  flex-shrink: 0;
-  padding: 4px 8px;
-  color: var(--brand-red);
-  background: transparent;
-  border: 1px solid var(--brand-line);
+.atelier {
+  display: grid;
+  grid-template-columns: 264px minmax(0, 1fr);
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  max-width: 100%;
+  overflow-x: clip;
+  background: var(--surface-paper-cool);
+  color: var(--ink-primary);
+  font-family: var(--brand-sans);
 }
-.agent-toggle {
-  padding: 5px 8px;
-  color: var(--brand-muted);
-  background: transparent;
-  border: 1px solid var(--brand-line);
-  font-size: 12px;
+button { font: inherit; cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .5; }
+button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
+
+.atelier-sidebar {
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-inset);
+  border-right: 1px solid var(--border-subtle);
+  min-height: 0;
+  position: relative;
+}
+.brand-block {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  padding: var(--sp-6) var(--sp-6) var(--sp-4);
+}
+.brand-seal,
+.reply-seal {
+  display: grid;
+  place-items: center;
+  background: var(--brand-red);
+  color: #fff8e9;
+  font-family: var(--brand-serif);
+}
+.brand-seal {
+  width: 40px;
+  height: 44px;
+  line-height: 1.1;
+  font-size: 16px;
+  border-radius: var(--radius-sm);
+  flex-shrink: 0;
+}
+.brand-block strong {
+  font: 400 24px/1.2 var(--brand-display);
+  letter-spacing: 1px;
+  color: var(--ink-primary);
   white-space: nowrap;
 }
-.agent-toggle[aria-pressed="true"] { color: var(--brand-red); background: var(--brand-jade); border-color: var(--brand-red); }
-.artwork-plan { margin-top: 10px; padding: 10px 12px; border: 1px solid var(--brand-line); color: var(--ink); font-size: 12px; }
-.artwork-plan summary { cursor: pointer; color: var(--brand-red); }
-.artwork-plan summary span { margin-left: 8px; color: var(--brand-muted); }
-.artwork-plan p { margin: 8px 0 0; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
-@media (max-width: 480px) {
-  .composer .composer-toolbar > div { flex-wrap: wrap; gap: 2px 8px; }
+.new-creation {
+  margin: 0 var(--sp-4) var(--sp-3);
+  height: 44px;
 }
-.cloud-history-button { margin: 8px 0; color: var(--brand-red); background: none; border: 1px solid var(--brand-line); padding: 8px; cursor: pointer; }
-.cloud-history-list { list-style: none; padding: 0; }
-.cloud-history-list li { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--brand-line); padding: 12px 0; }
-.cloud-history-list li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.cloud-history-list img { width: 64px; height: 64px; object-fit: cover; }
-.cloud-history-list p { margin: 0 0 4px; }
-.atelier{--paper:var(--brand-paper);--cream:var(--brand-surface);--ink:var(--brand-ink);--muted:var(--brand-muted);--red:var(--brand-red);--line:var(--brand-line);display:grid;grid-template-columns:262px minmax(0,1fr);flex:1;min-height:0;background:var(--paper);color:var(--ink);font-family:var(--brand-sans)}
-button{font:inherit;cursor:pointer}button:disabled{cursor:not-allowed;opacity:.5}.atelier-sidebar{display:flex;flex-direction:column;background:var(--brand-jade);border-right:1px solid #cfc5b1;min-height:0;position:relative}.atelier-sidebar:after{content:"";position:absolute;top:0;bottom:0;right:4px;width:1px;background:#ddd5c5;pointer-events:none}.brand-block{display:flex;align-items:center;gap:13px;padding:32px 22px 26px}.brand-seal,.reply-seal{display:grid;place-items:center;background:var(--red);color:#fff4df;font-family:var(--brand-serif)}.brand-seal{width:42px;height:48px;line-height:1.15;font-size:17px;letter-spacing:2px;border-radius:2px}.brand-block strong,.brand-block small,.brand-en{display:block}.brand-block strong{font-family:var(--brand-serif);font-size:18px;letter-spacing:2px;white-space:nowrap}.brand-en{font-size:9px;letter-spacing:1.7px;color:#a65345;margin-bottom:4px}.brand-block small{color:#9a8f7c;font-size:9px;letter-spacing:1.2px;margin-top:4px}.plus{font-size:24px;line-height:1}.sidebar-label{margin:0 21px 12px;padding-bottom:11px;border-bottom:1px solid #c7bda9;display:flex;justify-content:space-between;color:#796d5e;font-family:var(--brand-serif);font-size:13px;letter-spacing:2px}.sidebar-label span:last-child{font-family:Georgia,serif;font-size:11px;letter-spacing:1px}.session-list{flex:1;overflow:auto;padding:0 11px}.session{display:flex;align-items:center;min-height:68px;margin:3px 0;border-left:3px solid transparent;transition:background .2s}.session.selected{background:#faf7ed;border-left-color:var(--red)}.session:hover{background:#f8f5eb}.session-main{flex:1;min-width:0;display:flex;text-align:left;align-items:flex-start;gap:8px;padding:10px 5px 10px 10px;border:0;background:none;color:var(--ink)}.session-dash{color:var(--red);font-family:Georgia,serif}.session-copy{min-width:0}.session-copy strong,.session-copy small{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.session-copy strong{font-weight:500;font-size:13px}.session-copy small{color:#9d9485;font-size:10px;margin-top:5px}.session-actions{display:flex;margin-right:7px;opacity:0}.session:hover .session-actions,.session.selected .session-actions{opacity:1}.session-actions button{border:0;background:none;color:#8b7b6a;padding:3px;font-size:16px}.session-actions button:hover{color:var(--red)}.sidebar-bottom{padding:18px 23px 23px;display:flex;align-items:center;gap:8px;color:#9d917b;font-family:var(--brand-serif);font-size:10px;letter-spacing:2px}.sidebar-line{width:19px;height:1px;background:#a99c88}.tiny-seal{margin-left:auto;color:var(--red);border:1px solid var(--red);padding:3px;letter-spacing:0;font-size:9px}
-.atelier-main{min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--brand-paper)}.studio-header{height:74px;min-height:74px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;padding:0 43px;background:var(--brand-surface)}.header-kicker{font-size:10px;letter-spacing:2px;color:#aa6e59}.studio-header h1{font-family:var(--brand-serif);font-size:18px;margin:4px 0 0;letter-spacing:2px;font-weight:600}.header-right{display:flex;align-items:center;gap:10px;color:#7b7468;font-size:11px;letter-spacing:1px}.ink-dot{width:6px;height:6px;border-radius:50%;background:#788276}.header-index{margin-left:17px;font-family:Georgia,serif;color:#ac9c81;border-left:1px solid #cfc6b4;padding-left:14px;font-size:18px}.mobile-menu{display:none}.studio-stream{flex:1;overflow:auto;min-height:0;scroll-behavior:smooth}.welcome{max-width:1060px;margin:auto;padding:26px 48px 30px;display:grid;grid-template-columns:minmax(0,1fr) minmax(300px,.9fr);gap:0 46px;align-items:center}.welcome-art{position:relative;grid-column:1;grid-row:1 / 3;aspect-ratio:1.7;overflow:hidden;border:1px solid #d5cab5;background:#e9e1cd;box-shadow:none}.welcome-art img{width:100%;height:100%;object-fit:cover;object-position:center}.art-stamp{position:absolute;right:20px;bottom:18px;width:51px;height:51px;border:2px solid #a93631;color:#a93631;display:grid;place-items:center;line-height:1.1;font-family:var(--brand-serif);font-size:15px;background:#f9f1dfcc;transform:rotate(-9deg)}.welcome-copy{padding:20px 0}.eyebrow{color:#9f5844;letter-spacing:3px;font-size:11px}.eyebrow span{display:inline-block;width:24px;border-top:1px solid #9f5844;vertical-align:middle;margin-right:8px}.welcome-copy h2{font-family:var(--brand-serif);font-size:clamp(30px,3.4vw,49px);line-height:1.45;letter-spacing:3px;font-weight:600;margin:19px 0 13px}.welcome-copy h2 em{font-style:normal;color:var(--red)}.welcome-copy p{max-width:360px;font-size:13px;line-height:2;color:#756e62}.ideas-heading{grid-column:1/-1;border-bottom:1px solid #bfb49f;padding:12px 0 10px;margin-top:15px;display:flex;align-items:baseline;justify-content:space-between}.ideas-heading span:first-child{font-family:var(--brand-serif);font-size:16px;letter-spacing:2px}.ideas-heading span:last-child{font-size:11px;color:#a09888}.ideas{grid-column:1/-1;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-top:12px}.idea{display:flex;align-items:center;text-align:left;gap:13px;min-height:76px;background:#fffcf5;border:1px solid #dfd4c0;padding:13px;transition:transform .2s,border-color .2s,box-shadow .2s}.idea:hover{border-color:#a8453b;box-shadow:none}.idea-no{align-self:flex-start;color:#af433b;font-family:var(--brand-serif);font-size:12px;border:1px solid #d4ad9f;padding:3px 5px}.idea strong,.idea small{display:block}.idea strong{font-family:var(--brand-serif);font-size:15px;letter-spacing:1px;white-space:nowrap}.idea small{font-size:10px;color:#918577;margin-top:5px;white-space:nowrap}.idea-arrow{margin-left:auto;color:#a94539;align-self:flex-end}
-.turns{max-width:860px;margin:auto;padding:28px 35px 50px}.process-intro{border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:end;padding-bottom:11px;color:#8f8170;font-size:11px;letter-spacing:1px}.process-intro span:first-child{font-family:var(--brand-serif);color:#453e34;font-size:16px;letter-spacing:3px}.turn{display:flex;gap:19px;padding-top:27px}.turn-rail{display:flex;flex-direction:column;align-items:center;color:var(--red);font:16px Georgia,serif;min-width:26px}.turn-rail i{display:block;flex:1;border-left:1px solid #d9c5ae;margin-top:12px}.turn:last-child .turn-rail i{display:none}.turn-body{min-width:0;flex:1;padding-bottom:29px}.turn-label,.reply-label{font-size:11px;color:#8e7968;letter-spacing:1px;display:flex;align-items:center;gap:5px}.turn-label span,.reply-sub{color:#aa9d8b}.request-card{margin:10px 0 24px;background:#fffdf7;border:1px solid #ded4c2;border-left:3px solid #a56e55;padding:18px 20px;box-shadow:none}.request-card p{margin:0;font-size:14px;line-height:1.85;white-space:pre-wrap}.source-image{position:relative;margin-top:13px;border:0;padding:0;background:none;text-align:left}.source-image img{width:74px;height:74px;object-fit:cover;border:1px solid #d8cdbb}.source-image span{display:block;font-size:10px;color:#a05242;margin-top:2px}.reply-seal{height:22px;width:22px;font-size:13px}.reply-label{margin-bottom:11px}.generating,.generation-error{min-height:135px;background:#fffcf5;border:1px solid #ded3bf;display:flex;align-items:center;gap:20px;padding:24px}.ink-loader{width:48px;height:48px;border-radius:45% 55% 50% 45%;background:#4b5147;animation:ink 2s ease-in-out infinite}.generating strong,.generating small{display:block}.generating strong{font-family:var(--brand-serif);font-size:16px}.generating small{color:#9b8b78;margin-top:7px;font-size:11px}.generation-error{color:#a33931;flex-wrap:wrap;min-height:85px}.generation-error span{font-size:12px;color:#795e54}.generation-error button{margin-left:auto;background:none;color:#a33931;border:0;text-decoration:underline}.artwork-card{background:#fffcf5;border:1px solid #d9cfbe;box-shadow:none}.artwork-image{display:block;width:100%;height:min(42vh,410px);border:0;padding:13px;background:#eee8db;position:relative}.artwork-image img{width:100%;height:100%;object-fit:contain}.artwork-image span{position:absolute;right:20px;bottom:20px;background:#2c2a26d9;color:#fff;padding:6px 10px;font-size:10px;letter-spacing:1px;opacity:0;transition:opacity .2s}.artwork-image:hover span{opacity:1}.artwork-footer{padding:13px 17px;display:flex;align-items:center;justify-content:space-between;gap:10px}.artwork-footer>div:first-child{display:flex;align-items:center;gap:11px;white-space:nowrap}.artwork-number{font:12px Georgia,serif;color:var(--red);letter-spacing:1px;border-right:1px solid #cfbca7;padding-right:11px}.artwork-footer strong{font-family:var(--brand-serif);font-weight:500;font-size:13px}.artwork-actions{display:flex;gap:3px}.artwork-actions button{border:0;background:transparent;color:#6f6458;font-size:11px;padding:8px;white-space:nowrap}.artwork-actions button:hover{color:var(--red)}.artwork-actions .continue-button{color:var(--red);border:1px solid #cbaa9b;margin-left:5px}
-.composer-wrap{padding:13px clamp(25px,5vw,80px) 10px;border-top:1px solid #d9cfbd;background:var(--brand-jade);position:relative}.composer{max-width:900px;margin:auto;background:#fffdf8;border:1px solid #cfc3ae;box-shadow:none}.composer:focus-within{border-color:#b15b48}.composer textarea{width:100%;resize:none;border:0;outline:none;background:transparent;padding:15px 18px 8px;color:var(--ink);font:13px/1.8 "Noto Sans SC","Microsoft YaHei",sans-serif;min-height:68px;box-sizing:border-box}.composer textarea::placeholder{color:#a69b8d}.composer-toolbar{display:flex;justify-content:space-between;align-items:center;padding:0 9px 8px 15px}.composer-toolbar>div{display:flex;align-items:center;gap:15px}.upload-button{border:0;background:transparent;color:#a33731;font-size:12px;padding:7px 4px}.upload-button span{font-size:21px;vertical-align:-2px;margin-right:4px}.composer-hint{font-size:10px;color:#a79c8c}.composer-note{text-align:center;font-size:10px;color:#a59a8a;margin:7px 0 0}.attachment{display:flex;align-items:center;gap:10px;border-bottom:1px solid #e5d9c7;padding:8px 14px;font-size:11px;color:#746b5f}.attachment-preview{padding:0;border:0;background:none}.attachment-preview img{width:42px;height:42px;object-fit:cover}.remove-attachment{border:0;background:#eee6d9;color:#9f3c35;width:21px;height:21px;border-radius:50%;font-size:17px;margin-left:auto}.composer-error{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);width:min(90%,900px);background:#fff4ed;border:1px solid #d4aaa0;color:#9e342e;padding:8px 12px;font-size:12px;display:flex;justify-content:space-between}.composer-error button{border:0;background:none;color:inherit;font-size:18px}.visually-hidden{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0,0,0,0)}.preview-modal{position:fixed;inset:0;z-index:10000;background:#171813ee;display:grid;place-items:center;padding:50px}.preview-modal img{max-width:100%;max-height:100%;object-fit:contain}.preview-close{position:absolute;right:25px;top:18px;border:1px solid #ffffff77;background:none;color:#fff;font-size:25px;width:38px;height:38px}.side-scrim{display:none}@keyframes ink{50%{transform:scale(1.15) rotate(14deg);border-radius:60% 40% 55% 45%;opacity:.53}}
-@media(max-width:1100px){.welcome{gap:0 26px;padding:28px}.ideas{grid-template-columns:repeat(2,1fr)}.atelier{grid-template-columns:225px minmax(0,1fr)}.brand-block{padding-left:14px}}
-@media(max-width:760px){.atelier{display:block}.atelier-sidebar{position:fixed;z-index:2000;top:0;bottom:0;left:0;width:270px;transform:translateX(-105%);transition:transform .25s;box-shadow:none}.atelier-sidebar.is-open{transform:none}.side-scrim{display:block;position:fixed;inset:0;background:#1c1c1c66;z-index:1999}.atelier-main{height:100%}.studio-header{height:62px;min-height:62px;padding:0 17px;justify-content:flex-start;gap:14px}.studio-header h1{font-size:15px}.header-kicker{font-size:8px}.header-right{margin-left:auto}.header-right>span:not(.header-index){display:none}.mobile-menu{display:block;background:none;border:0;font-size:20px;color:var(--ink);padding:0}.welcome{display:block;padding:19px 18px 26px}.welcome-art{aspect-ratio:1.7;box-shadow:none}.welcome-copy{padding:22px 3px 4px}.welcome-copy h2{font-size:30px;margin:10px 0}.welcome-copy p{font-size:11px;line-height:1.7}.ideas-heading{margin-top:10px}.ideas-heading span:last-child{font-size:9px}.ideas{grid-template-columns:repeat(2,1fr);gap:7px}.idea{padding:9px;gap:7px;min-height:70px}.idea strong{font-size:13px}.idea small{font-size:9px}.idea-arrow{display:none}.turns{padding:17px 13px 30px}.turn{gap:7px}.turn-rail{font-size:12px;min-width:20px}.request-card{padding:12px}.artwork-image{height:270px}.artwork-footer{display:block}.artwork-actions{flex-wrap:wrap;margin-top:6px}.artwork-actions button{padding:6px}.composer-wrap{padding:8px 10px 6px}.composer textarea{min-height:60px;font-size:12px;padding:10px}.composer-hint{display:none}.composer-note{font-size:9px}}
+.cloud-history-button {
+  margin: 0 var(--sp-4) var(--sp-6);
+  width: calc(100% - 2 * var(--sp-4));
+}
+.sidebar-label {
+  margin: 0 var(--sp-4) var(--sp-2);
+  padding-bottom: var(--sp-2);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  color: var(--ink-secondary);
+  font: 500 13px/1.4 var(--brand-serif);
+  letter-spacing: 1px;
+}
+.sidebar-label span:last-child {
+  font: 400 12px/1.4 var(--brand-sans);
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+}
+.session-list {
+  flex: 1;
+  overflow: auto;
+  padding: 0 var(--sp-2);
+}
+.session {
+  display: flex;
+  align-items: center;
+  min-height: 60px;
+  margin: var(--sp-1) 0;
+  border-left: 3px solid transparent;
+  transition: background-color var(--duration-fast) var(--ease-ui), border-color var(--duration-fast) var(--ease-ui);
+}
+.session.selected {
+  background: var(--surface-card);
+  border-left-color: var(--brand-red);
+}
+.session:hover {
+  background: var(--surface-overlay);
+}
+.session-main {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  text-align: left;
+  align-items: flex-start;
+  gap: var(--sp-2);
+  padding: var(--sp-3) var(--sp-2);
+  border: 0;
+  background: none;
+  color: var(--ink-primary);
+}
+.session-dash { color: var(--brand-red); font-family: Georgia, serif; }
+.session-copy { min-width: 0; }
+.session-copy strong,
+.session-copy small {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.session-copy strong { font-weight: 500; font-size: 14px; line-height: 1.4; }
+.session-copy small { color: var(--ink-muted); font-size: 12px; margin-top: 4px; }
+.session-actions {
+  display: flex;
+  align-items: center;
+  margin-right: var(--sp-1);
+  opacity: .72;
+  transition: opacity var(--duration-fast) var(--ease-ui);
+}
+.session:hover .session-actions,
+.session.selected .session-actions,
+.session-actions:focus-within { opacity: 1; }
+.session-actions button {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: none;
+  color: var(--ink-secondary);
+  font-size: 16px;
+}
+.session-actions button:hover {
+  color: var(--brand-red);
+  background: color-mix(in srgb, var(--brand-red) 8%, transparent);
+}
+.sidebar-bottom {
+  padding: var(--sp-4) var(--sp-6);
+  border-top: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--ink-muted);
+  font: 400 12px/1.4 var(--brand-serif);
+}
+.sidebar-line { width: 16px; height: 1px; background: var(--border-control); }
+.tiny-seal {
+  margin-left: auto;
+  color: var(--brand-red);
+  border: 1px solid var(--brand-red);
+  padding: 2px 6px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
 
-@media(prefers-reduced-motion:reduce){*,*:before,*:after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}}
-/* Shared Jiangsu brand */
-.brand-block strong{font-family:var(--brand-display);font-size:27px;font-weight:400;letter-spacing:1px}
-.brand-en,.header-kicker,.eyebrow{color:var(--brand-red)}
-.new-creation{margin:0 19px 28px;height:46px}
-.send-button{height:44px;min-width:160px;padding:0 14px}
-.session.selected{background:var(--brand-surface);border-left-color:var(--brand-red)}
-.session:hover{background:var(--brand-surface)}
-.studio-header{border-color:var(--brand-line)}
-.welcome{padding-top:28px;padding-bottom:30px}
-.welcome-art{box-shadow:none;background:var(--brand-jade);border:1px solid #9caa94}
-.welcome-copy h2{font-family:var(--brand-display);font-weight:400;font-size:clamp(34px,3.5vw,52px);letter-spacing:1px}
-.welcome-copy{border-top:1px solid var(--brand-line)}
-.ideas-heading{background:var(--brand-jade);padding:14px 16px;border-color:var(--brand-line)}
-.ideas-heading span:first-child{font-family:var(--brand-display);font-size:24px}
-.idea{background:var(--brand-surface);border-color:var(--brand-line);box-shadow:none}
-.idea strong{font-family:var(--brand-display);font-size:22px;font-weight:400}
-.idea:hover{border-color:var(--brand-red);transform:none;box-shadow:none}
-.idea-no{background:#f2e6bb;color:var(--brand-red);border-color:#c8bd96}
-.composer{background:var(--brand-surface);border-color:var(--brand-line);box-shadow:none;border-radius:4px}
-.composer:focus-within{border-color:var(--brand-red)}
-.composer textarea{font-family:var(--brand-sans);font-size:14px}
-.upload-button{color:var(--brand-red)}
-.request-card,.artwork-card{background:var(--brand-surface);box-shadow:none;border-color:var(--brand-line)}
-.request-card{border-left-color:var(--brand-red)}
-.artwork-image{background:var(--brand-paper)}
-@media(max-width:1000px) and (min-width:761px){.atelier{grid-template-columns:225px minmax(0,1fr)}.brand-block{padding-left:16px;padding-right:12px;gap:8px}.brand-block strong{font-size:23px}.welcome{padding:24px;gap:24px;grid-template-columns:1fr}.welcome-art{grid-row:auto;grid-column:auto;aspect-ratio:2}.welcome-copy{padding:18px 0}.ideas{grid-template-columns:repeat(2,1fr)}}
-@media(max-width:760px){.welcome-copy h2{font-size:38px}.welcome-copy{margin-top:22px}.idea strong{font-size:20px}.send-button{height:40px;min-width:136px;padding:0 12px}.send-button :deep(.brand-button__label){font-size:20px;letter-spacing:1px}.studio-header h1{max-width:60vw;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.atelier-sidebar{border-right:1px solid var(--brand-line)}}
-/* The atelier uses warm paper as its field; jade stays within the artwork. */
-.atelier{--brand-paper:#f8f5ee;--brand-surface:#fffdf8;--brand-jade:#f0ebe1;--brand-line:#d9cdbb}
-.atelier-sidebar{background:#f0ebe1;border-right-color:#d4c7b5}
-.atelier-sidebar:after{background:#e1d7c9}
-.composer-wrap{background:#eee8dc;border-top-color:#d5c8b7}
-.ideas-heading{background:#f1e8d9}
-.welcome-art{background:#eee7dc;border-color:#c6b9a7}
-.ink-dot{background:var(--brand-red)}
+.atelier-main {
+  min-width: 0;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+  background: var(--surface-paper-warm);
+}
+.studio-header {
+  height: 64px;
+  min-height: 64px;
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: 0 var(--sp-8);
+  background: var(--surface-overlay);
+}
+.studio-header h1 {
+  margin: 0;
+  font: 600 18px/1.4 var(--brand-serif);
+  letter-spacing: 1px;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.header-right {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  color: var(--ink-muted);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.ink-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-red); }
+.header-index { font-variant-numeric: tabular-nums; color: var(--ink-secondary); }
+.mobile-menu {
+  display: none;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  color: var(--ink-primary);
+  font-size: 18px;
+  flex-shrink: 0;
+}
+
+.studio-stream {
+  flex: 1;
+  overflow: auto;
+  min-height: 0;
+  scroll-behavior: smooth;
+}
+.welcome {
+  max-width: var(--container-focus);
+  margin: 0 auto;
+  padding: var(--sp-8) var(--sp-8) var(--sp-8);
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
+  gap: 0 var(--sp-8);
+  align-items: center;
+}
+.welcome-art {
+  aspect-ratio: 16 / 10;
+  overflow: hidden;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+}
+.welcome-art img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.welcome-copy {
+  padding: var(--sp-4) 0;
+  border-top: 1px solid var(--border-subtle);
+}
+.welcome-copy h2 {
+  font: 400 clamp(32px, 3.2vw, 48px)/1.25 var(--brand-display);
+  letter-spacing: 1px;
+  margin: 0 0 var(--sp-3);
+}
+.welcome-copy h2 em { font-style: normal; color: var(--brand-red); }
+.welcome-copy p {
+  max-width: 340px;
+  font-size: 14px;
+  line-height: 1.75;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+.ideas-heading {
+  grid-column: 1 / -1;
+  margin-top: var(--sp-6);
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-inset);
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.ideas-heading span:first-child { font: 400 22px/1.2 var(--brand-display); color: var(--ink-primary); }
+.ideas-heading span:last-child { font-size: 12px; color: var(--ink-muted); }
+.ideas {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: var(--sp-3);
+  margin-top: var(--sp-3);
+}
+.idea {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: var(--sp-3);
+  min-height: 76px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-3);
+  transition: border-color var(--duration-fast) var(--ease-ui), background-color var(--duration-fast) var(--ease-ui);
+}
+.idea:hover { border-color: var(--brand-red); background: var(--surface-overlay); }
+.idea-no {
+  align-self: flex-start;
+  background: #f2e6bb;
+  color: var(--brand-red);
+  font: 500 12px/1.2 var(--brand-serif);
+  border: 1px solid var(--brand-gold);
+  padding: 4px 6px;
+  border-radius: var(--radius-sm);
+}
+.idea strong,
+.idea small { display: block; }
+.idea strong { font: 400 20px/1.2 var(--brand-display); color: var(--ink-primary); white-space: nowrap; }
+.idea small { font-size: 12px; color: var(--ink-muted); margin-top: 4px; }
+.idea-arrow { margin-left: auto; color: var(--brand-red); align-self: flex-end; font-size: 14px; }
+
+.turns {
+  max-width: var(--container-focus);
+  margin: 0 auto;
+  padding: var(--sp-6) var(--sp-8) var(--sp-12);
+}
+.process-intro {
+  border-bottom: 1px solid var(--border-subtle);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  padding-bottom: var(--sp-3);
+  color: var(--ink-muted);
+  font-size: 12px;
+}
+.process-intro span:first-child { font: 600 16px/1.4 var(--brand-serif); color: var(--ink-primary); letter-spacing: 1px; }
+.turn { display: flex; gap: var(--sp-4); padding-top: var(--sp-6); }
+.turn-rail {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  color: var(--brand-red);
+  font: 500 14px/1.2 Georgia, serif;
+  min-width: 28px;
+}
+.turn-rail i { display: block; flex: 1; border-left: 1px solid var(--border-subtle); margin-top: var(--sp-3); }
+.turn:last-child .turn-rail i { display: none; }
+.turn-body { min-width: 0; flex: 1; padding-bottom: var(--sp-6); }
+.turn-label,
+.reply-label {
+  font-size: 12px;
+  color: var(--ink-secondary);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+.turn-label span,
+.reply-sub { color: var(--ink-muted); }
+.request-card {
+  margin: var(--sp-2) 0 var(--sp-6);
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--brand-red);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-4);
+}
+.request-card p { margin: 0; font-size: 14px; line-height: 1.75; white-space: pre-wrap; }
+.source-image {
+  margin-top: var(--sp-3);
+  border: 0;
+  padding: 0;
+  background: none;
+  text-align: left;
+}
+.source-image img { width: 72px; height: 72px; object-fit: cover; border: 1px solid var(--border-subtle); display: block; }
+.source-image span { display: block; font-size: 12px; color: var(--brand-red); margin-top: 4px; }
+.reply-seal { height: 24px; width: 24px; font-size: 13px; border-radius: var(--radius-sm); }
+.reply-label { margin-bottom: var(--sp-3); }
+
+.generating,
+.generation-error {
+  min-height: 112px;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-6);
+}
+.ink-loader {
+  width: 44px;
+  height: 44px;
+  border-radius: 45% 55% 50% 45%;
+  background: var(--brand-deep-green);
+  animation: ink 2s ease-in-out infinite;
+  flex-shrink: 0;
+}
+.generating strong,
+.generating small { display: block; }
+.generating strong { font: 600 16px/1.4 var(--brand-serif); }
+.generating small { color: var(--ink-muted); margin-top: 4px; font-size: 13px; }
+.generation-error { color: var(--state-danger); flex-wrap: wrap; min-height: 80px; }
+.generation-error span { font-size: 13px; color: var(--ink-secondary); }
+.generation-error button { margin-left: auto; background: none; color: var(--brand-red); border: 0; text-decoration: underline; padding: 6px 4px; font-size: 13px; }
+
+.artwork-card {
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+}
+.artwork-image {
+  display: block;
+  width: 100%;
+  height: min(42vh, 410px);
+  border: 0;
+  padding: var(--sp-3);
+  background: var(--surface-inset);
+  position: relative;
+}
+.artwork-image img { width: 100%; height: 100%; object-fit: contain; }
+.artwork-image span {
+  position: absolute;
+  right: var(--sp-4);
+  bottom: var(--sp-4);
+  background: rgb(40 43 37 / 86%);
+  color: #fff;
+  padding: 6px 12px;
+  font-size: 12px;
+  border-radius: var(--radius-sm);
+  opacity: 0;
+  transition: opacity var(--duration-fast) var(--ease-ui);
+}
+.artwork-image:hover span,
+.artwork-image:focus-visible span { opacity: 1; }
+.artwork-footer {
+  padding: var(--sp-3) var(--sp-4);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+  flex-wrap: wrap;
+}
+.artwork-footer > div:first-child { display: flex; align-items: center; gap: var(--sp-3); white-space: nowrap; }
+.artwork-number { font: 500 13px/1.2 Georgia, serif; color: var(--brand-red); border-right: 1px solid var(--border-subtle); padding-right: var(--sp-3); }
+.artwork-footer strong { font: 500 14px/1.4 var(--brand-serif); }
+.artwork-actions { display: flex; flex-wrap: wrap; gap: var(--sp-2); }
+.artwork-actions button {
+  min-height: 36px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  padding: 0 var(--sp-3);
+  white-space: nowrap;
+}
+.artwork-actions button:hover { color: var(--brand-red); background: var(--surface-overlay); }
+.artwork-actions .continue-button { color: var(--brand-red); border-color: var(--brand-red); }
+.artwork-plan {
+  margin-top: var(--sp-3);
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-overlay);
+  color: var(--ink-primary);
+  font-size: 13px;
+}
+.artwork-plan summary { cursor: pointer; color: var(--brand-red); }
+.artwork-plan summary span { margin-left: var(--sp-2); color: var(--ink-muted); font-size: 12px; }
+.artwork-plan p { margin: var(--sp-2) 0 0; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+
+.composer-wrap {
+  padding: var(--sp-3) var(--brand-gutter) var(--sp-3);
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  position: relative;
+}
+.composer {
+  max-width: var(--container-focus);
+  margin: 0 auto;
+  background: var(--surface-card);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-md);
+  transition: border-color var(--duration-fast) var(--ease-ui), box-shadow var(--duration-fast) var(--ease-ui);
+}
+.composer:focus-within {
+  border-color: var(--brand-red);
+  box-shadow: 0 0 0 2px rgb(173 36 64 / 16%);
+}
+.composer textarea {
+  width: 100%;
+  resize: none;
+  border: 0;
+  outline: none;
+  background: transparent;
+  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+  color: var(--ink-primary);
+  font: 400 14px/1.7 var(--brand-sans);
+  min-height: 64px;
+}
+.composer textarea::placeholder { color: var(--ink-muted); }
+.composer-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-3);
+  padding: 0 var(--sp-3) var(--sp-2) var(--sp-4);
+}
+.composer-toolbar > div { display: flex; align-items: center; flex-wrap: wrap; gap: var(--sp-3); }
+.upload-button {
+  min-height: 36px;
+  border: 0;
+  background: transparent;
+  color: var(--brand-red);
+  font-size: 13px;
+  padding: 0 var(--sp-2);
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-1);
+}
+.upload-button span { font-size: 18px; line-height: 1; }
+.agent-toggle {
+  min-height: 36px;
+  padding: 0 var(--sp-3);
+  color: var(--ink-secondary);
+  background: var(--surface-card);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.agent-toggle[aria-pressed="true"] {
+  color: var(--brand-red);
+  background: var(--brand-jade);
+  border-color: var(--brand-red);
+}
+.send-button { height: 44px; min-width: 152px; padding: 0 var(--sp-4); }
+.composer-note {
+  text-align: center;
+  font-size: 12px;
+  color: var(--ink-muted);
+  margin: var(--sp-2) 0 0;
+}
+.attachment {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--sp-2) var(--sp-4);
+  font-size: 13px;
+  color: var(--ink-secondary);
+}
+.attachment > span { min-width: 0; overflow-wrap: anywhere; }
+.attachment-preview { padding: 0; border: 0; background: none; }
+.attachment-preview img { width: 44px; height: 44px; object-fit: cover; display: block; border-radius: var(--radius-sm); }
+.attachment-edit {
+  flex-shrink: 0;
+  min-height: 32px;
+  padding: 0 var(--sp-3);
+  color: var(--brand-red);
+  background: transparent;
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font-size: 12px;
+}
+.remove-attachment {
+  border: 0;
+  background: var(--surface-inset);
+  color: var(--state-danger);
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  font-size: 18px;
+  margin-left: auto;
+  display: grid;
+  place-items: center;
+}
+.composer-error {
+  position: absolute;
+  bottom: 100%;
+  left: 50%;
+  transform: translateX(-50%);
+  width: min(92%, var(--container-focus));
+  background: #fff4ed;
+  border: 1px solid var(--state-danger);
+  color: var(--state-danger);
+  padding: var(--sp-2) var(--sp-4);
+  font-size: 13px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-3);
+}
+.composer-error button { border: 0; background: none; color: inherit; font-size: 18px; width: 32px; height: 32px; }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0, 0, 0, 0); }
+
+.dialog-state { margin: 0 0 var(--sp-4); font-size: 14px; color: var(--ink-muted); }
+.dialog-state--error { color: var(--state-danger); }
+.dialog-field { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-6); font-size: 13px; color: var(--ink-secondary); }
+.dialog-confirm-copy { margin: 0 0 var(--sp-6); font-size: 14px; line-height: 1.7; color: var(--ink-primary); }
+.dialog-footer { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-3); }
+.dialog-confirm-btn { min-height: 40px; min-width: 104px; }
+.cloud-history-list { list-style: none; padding: 0; margin: 0; }
+.cloud-history-list li {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: var(--sp-3) 0;
+}
+.cloud-history-list li div { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+.cloud-history-list img { width: 64px; height: 64px; object-fit: cover; display: block; border-radius: var(--radius-sm); }
+.cloud-history-list p { margin: 0 0 4px; font-size: 14px; line-height: 1.5; color: var(--ink-primary); }
+.cloud-history-list small { font-size: 12px; color: var(--ink-muted); }
+
+.preview-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  background: rgb(23 24 19 / 92%);
+  display: grid;
+  place-items: center;
+  padding: var(--sp-12);
+}
+.preview-modal img { max-width: 100%; max-height: 100%; object-fit: contain; }
+.preview-close {
+  position: absolute;
+  right: var(--sp-6);
+  top: var(--sp-6);
+  border: 1px solid rgb(255 255 255 / 55%);
+  border-radius: var(--radius-sm);
+  background: none;
+  color: #fff;
+  font-size: 24px;
+  width: 44px;
+  height: 44px;
+}
+.side-scrim { display: none; }
+@keyframes ink { 50% { transform: scale(1.12) rotate(12deg); border-radius: 60% 40% 55% 45%; opacity: .55; } }
+
+@media (max-width: 1279px) {
+  .atelier { grid-template-columns: 232px minmax(0, 1fr); }
+  .brand-block { padding: var(--sp-4); }
+  .brand-block strong { font-size: 21px; }
+  .welcome { padding: var(--sp-6); gap: 0 var(--sp-6); }
+}
+@media (max-width: 1023px) {
+  .atelier { display: block; }
+  .atelier-sidebar {
+    position: fixed;
+    z-index: 2000;
+    inset: 0 auto 0 0;
+    width: 280px;
+    transform: translateX(-105%);
+    transition: transform var(--duration-panel) var(--ease-panel);
+    box-shadow: var(--shadow-modal);
+  }
+  .atelier-sidebar.is-open { transform: none; }
+  .side-scrim { display: block; position: fixed; inset: 0; background: rgb(24 26 22 / 48%); z-index: 1999; }
+  .atelier-main { height: 100%; }
+  .mobile-menu { display: grid; }
+  .studio-header { padding: 0 var(--sp-4); }
+  .welcome { grid-template-columns: 1fr; padding: var(--sp-6) var(--sp-4); gap: var(--sp-4); }
+  .ideas { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .turns { padding: var(--sp-6) var(--sp-4) var(--sp-8); }
+}
+@media (max-width: 767px) {
+  .studio-header { height: 56px; min-height: 56px; }
+  .studio-header h1 { font-size: 16px; }
+  .session-actions button { width: 44px; height: 44px; }
+  .welcome-copy h2 { font-size: 36px; }
+  .ideas { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-2); }
+  .idea { min-height: 72px; padding: var(--sp-2) var(--sp-3); gap: var(--sp-2); min-width: 0; }
+  .idea strong { font-size: 17px; white-space: normal; }
+  .idea-arrow { display: none; }
+  .turn { gap: var(--sp-2); }
+  .artwork-image { height: 260px; }
+  .composer-wrap { padding: var(--sp-2) var(--sp-3); }
+  .composer-toolbar { padding: 0 var(--sp-2) var(--sp-2) var(--sp-3); gap: var(--sp-2); }
+  .composer-toolbar > div { gap: var(--sp-2); }
+  .send-button { height: 40px; min-height: 40px; min-width: 112px; padding: 0 var(--sp-3); gap: var(--sp-2); margin-left: auto; }
+  .send-button :deep(.brand-button__label) { font-size: 19px; letter-spacing: 1px; }
+}
+@media (max-width: 360px) {
+  .ideas { grid-template-columns: 1fr; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .atelier *, .atelier *::before, .atelier *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; scroll-behavior: auto !important; }
+}
 </style>
