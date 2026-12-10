@@ -12,6 +12,7 @@ const sessions = ref([])
 const activeId = ref('')
 const prompt = ref('')
 const useImageAgent = ref(true)
+const continueLatest = ref(true)
 const attachment = ref('')
 const attachmentName = ref('')
 const attachmentTurnId = ref(null)
@@ -43,6 +44,11 @@ const active = computed(() => sessions.value.find(item => item.id === activeId.v
 const turns = computed(() => active.value?.turns || [])
 const latestArtwork = computed(() => [...turns.value].reverse().find(item => item.status === 'done' && item.output))
 const canSend = computed(() => !!prompt.value.trim() && !busy.value)
+const continuesLatest = computed(() => !attachment.value && continueLatest.value && !!latestArtwork.value)
+const composerNote = computed(() => {
+  const mode = attachment.value ? '基于上传的图片修改。' : continuesLatest.value ? '基于上一张作品继续修改。' : '重新创作一张新图。'
+  return mode + (useImageAgent.value ? '助手会整理生图指令并选择构图。' : '直接按原描述生成方图。')
+})
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -83,6 +89,7 @@ function newSession(shouldFocus = true) {
   activeId.value = item.id
   prompt.value = ''
   removeAttachment()
+  continueLatest.value = true
   error.value = ''
   sidebarOpen.value = false
   persist()
@@ -92,6 +99,7 @@ function selectSession(id) {
   activeId.value = id
   prompt.value = ''
   removeAttachment()
+  continueLatest.value = true
   error.value = ''
   sidebarOpen.value = false
   persist()
@@ -225,8 +233,8 @@ function send() {
   if (!canSend.value) return
   const draft = {
     prompt: prompt.value.trim(),
-    source: attachment.value || latestArtwork.value?.output || '',
-    sourceTurnId: attachment.value ? attachmentTurnId.value : latestArtwork.value?.id,
+    source: attachment.value || (continuesLatest.value ? latestArtwork.value.output : ''),
+    sourceTurnId: attachment.value ? attachmentTurnId.value : (continuesLatest.value ? latestArtwork.value.id : undefined),
     sourceName: attachmentName.value,
     agent: useImageAgent.value,
   }
@@ -355,6 +363,30 @@ async function deleteHistory(item) {
   }
   await loadHistory(historyRecords.value.length === 1 ? Math.max(1, historyPage.value - 1) : historyPage.value)
 }
+function continueFromHistory(item) {
+  if (busy.value || !item.url) return
+  newSession(false)
+  const session = active.value
+  session.title = (item.prompt || '云端画稿').slice(0, 18)
+  session.turns.push({
+    id: crypto.randomUUID(),
+    prompt: item.prompt || '',
+    source: '',
+    output: item.url,
+    generationId: item.id,
+    signedAt: Date.now(),
+    // Records saved before plans were stored carry no memory; their prompt still guides the next edit.
+    agent: Boolean(item.plan),
+    plan: item.plan?.size ? item.plan : null,
+    status: 'done',
+    error: '',
+    createdAt: Date.parse(item.createTime) || Date.now(),
+  })
+  historyOpen.value = false
+  persist()
+  scrollBottom()
+  nextTick(() => composerInput.value?.focus())
+}
 watch(activeId, () => {
   editDraft.value = null
   for (const turn of turns.value) {
@@ -459,11 +491,12 @@ onMounted(async () => {
               <input ref="fileInput" class="visually-hidden" type="file" accept="image/jpeg,image/png,image/webp" @change="handleFile">
               <button type="button" class="upload-button" :disabled="busy" @click="fileInput?.click()"><span>＋</span> 上传原图</button>
               <button type="button" class="agent-toggle" :aria-pressed="useImageAgent" :disabled="busy" @click="useImageAgent = !useImageAgent">生图助手</button>
+              <button v-if="latestArtwork && !attachment" type="button" class="agent-toggle" :aria-pressed="continueLatest" :disabled="busy" title="开启时基于上一张作品修改，关闭时重新创作" @click="continueLatest = !continueLatest">接着改上一张</button>
             </div>
             <BrandButton class="send-button" :disabled="!canSend" :loading="busy" @click="send">{{ busy ? '创作中' : '开始创作' }}</BrandButton>
           </div>
         </div>
-        <p class="composer-note">{{ useImageAgent ? '助手会整理生图指令并选择构图。' : '直接按原描述生成方图。' }}</p>
+        <p class="composer-note" aria-live="polite">{{ composerNote }}</p>
       </div>
     </main>
 
@@ -476,6 +509,7 @@ onMounted(async () => {
         <li v-for="item in historyRecords" :key="item.id">
           <a v-if="item.url" :href="item.url" target="_blank" rel="noopener noreferrer"><img v-media-guard :src="item.url" alt="生成图片" loading="lazy"></a>
           <div><p>{{ item.prompt }}</p><small>{{ dateLabel(new Date(item.createTime)) }} · {{ ({ succeeded: '已完成', failed: '生成失败', pending: '生成中' })[item.status] }}</small></div>
+          <button v-if="item.status === 'succeeded' && item.url" type="button" :disabled="busy" @click="continueFromHistory(item)">继续创作</button>
           <button v-if="item.status !== 'pending'" :disabled="deletingRecord !== null" @click="deleteHistory(item)">删除</button>
         </li>
       </ul>

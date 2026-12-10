@@ -89,12 +89,12 @@ app.use('/api/*', async (c, next) => {
   let rule = null
   if (method === 'POST' && /^\/api\/auth\/(login|register|refresh)$/.test(path)) rule = ['auth', 10, 60]
   else if (method === 'POST' && path.startsWith('/api/auth/recovery/')) rule = ['recovery', 8, 900]
-  else if (method === 'POST' && path === '/api/ai/image/generate') rule = ['ai', 5, 3600]
+  else if (method === 'POST' && path === '/api/ai/image/generate') rule = ['ai-ip', 60, 3600]
   else if (method === 'POST' && /\/(like|comments|collections\/toggle|reports)(\/|$)/.test(path)) rule = ['interaction', 30, 60]
   else if (method === 'GET' && path === '/api/search') rule = ['search', 60, 60]
   if (rule) {
     const ip = c.req.header('cf-connecting-ip') || c.req.header('x-real-ip') || 'anonymous'
-    const identity = rule[0] === 'recovery' ? ip : c.req.header('authorization') || ip
+    const identity = rule[0] === 'recovery' || rule[0] === 'ai-ip' ? ip : c.req.header('authorization') || ip
     await rateLimit(c, rule[0], identity, rule[1], rule[2])
   }
   await next()
@@ -114,6 +114,8 @@ app.get('/api/health/ready', async (c) => {
 
 app.post('/api/ai/image/generate', async (c) => {
   const { profile, admin } = await requireUser(c)
+  // Count per account so refreshing the access token does not open a new bucket.
+  await rateLimit(c, 'ai', String(profile.id), 5, 3600)
   const request = imageRequest(c, await jsonObject(c))
   const dailyLimit = Math.min(100, Math.max(1, Number(env(c, 'AI_DAILY_LIMIT', 5)) || 5))
   const reservation = await admin.rpc('reserve_ai_generation', { p_user_id: profile.id, p_daily_limit: dailyLimit })
@@ -133,7 +135,7 @@ app.post('/api/ai/image/generate', async (c) => {
     imagePath = path
     const signed = await storage.createSignedUrl(path, 3600)
     if (signed.error) throw new AppError(502, '生成图片读取失败')
-    assertDb(await admin.from('ai_generations').update({ status: 'succeeded', image_path: path, updated_at: new Date().toISOString() }).eq('id', generationId))
+    assertDb(await admin.from('ai_generations').update({ status: 'succeeded', image_path: path, plan: plan ?? null, updated_at: new Date().toISOString() }).eq('id', generationId))
     return ok(c, { id: generationId, url: signed.data.signedUrl, ...(plan ? { plan } : {}) }, '图像生成成功')
   } catch (error) {
     if (imagePath) await admin.storage.from(generationBucket).remove([imagePath])
@@ -151,7 +153,7 @@ app.post('/api/ai/image/generate', async (c) => {
 app.get('/api/ai/design/history', async (c) => {
   const { profile, admin } = await requireUser(c)
   const { pageNum, pageSize, from, to } = pageParams(c)
-  const history = await admin.from('ai_generations').select('id,prompt,status,image_path,created_at', { count: 'exact' })
+  const history = await admin.from('ai_generations').select('id,prompt,status,image_path,plan,created_at', { count: 'exact' })
     .eq('user_id', profile.id).not('prompt', 'is', null).order('id', { ascending: false }).range(from, to)
   assertDb(history)
   const records = await Promise.all(history.data.map(async ({ image_path: path, ...item }) => {
@@ -186,7 +188,7 @@ app.delete('/api/ai/design/history/:id', async (c) => {
     if (removed.error) throw new AppError(502, '创作图片删除失败')
   }
   // Keep the quota reservation while discarding all user-visible data.
-  assertDb(await admin.from('ai_generations').update({ prompt: null, image_path: null }).eq('id', id).eq('user_id', profile.id))
+  assertDb(await admin.from('ai_generations').update({ prompt: null, image_path: null, plan: null }).eq('id', id).eq('user_id', profile.id))
   return ok(c, null, '创作记录已删除')
 })
 

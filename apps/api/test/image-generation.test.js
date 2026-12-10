@@ -318,6 +318,89 @@ test('cloud clarification releases the reservation and omits the attempt from im
   assert.deepEqual((await history.json()).data.records, [])
 })
 
+test('cloud generations store the plan for continuation and rate limit per account across tokens', async (t) => {
+  const records = new Map()
+  let nextId = 100
+  t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+    const url = new URL(input)
+    const method = init.method || 'GET'
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: 'limit-artist' })
+    if (url.pathname === '/rest/v1/profiles') return Response.json({ id: 41, status: 1, role: 'user' })
+    if (url.pathname === '/rest/v1/rpc/reserve_ai_generation') {
+      const id = nextId++
+      records.set(id, { id, user_id: 41, status: 'pending', prompt: null, created_at: new Date().toISOString() })
+      return Response.json(id)
+    }
+    if (url.pathname === '/rest/v1/ai_generations' && method === 'PATCH') {
+      const id = Number(url.searchParams.get('id').slice(3))
+      records.set(id, { ...records.get(id), ...JSON.parse(init.body) })
+      return new Response(null, { status: 204 })
+    }
+    if (url.pathname === '/rest/v1/ai_generations' && method === 'GET') {
+      return Response.json([...records.values()].filter(({ prompt }) => prompt !== null).reverse(),
+        { headers: { 'content-range': `0-0/${records.size}` } })
+    }
+    if (url.pathname.startsWith('/storage/v1/object/sign/')) {
+      return Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=signed` })
+    }
+    if (url.pathname.startsWith('/storage/v1/object/')) return Response.json({ Key: url.pathname })
+    if (url.pathname === '/api/v3/images/generations') return Response.json({ data: [{ b64_json: png }] })
+    if (url.pathname === '/api/v3/chat/completions') return Response.json({
+      id: 'cloud-plan',
+      model: 'test-planner',
+      choices: [{
+        index: 0,
+        finish_reason: 'tool_calls',
+        message: {
+          role: 'assistant',
+          content: null,
+          tool_calls: [{
+            id: 'cloud-plan-call',
+            type: 'function',
+            function: {
+              name: 'generateImage',
+              arguments: JSON.stringify({ prompt: '云锦纹样海报', composition: 'portrait', memoryChanges: { subject: '南京云锦' } }),
+            },
+          }],
+        },
+      }],
+    })
+    throw new Error(`Unexpected upstream request to ${url.pathname}`)
+  })
+  const cloudEnv = {
+    ...env,
+    SUPABASE_URL: 'https://cultural-fixture.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'fixture-public',
+    SUPABASE_SECRET_KEY: 'fixture-secret',
+    UPSTASH_REDIS_REST_URL: '',
+  }
+  const generate = (token, body) => formalApp.request(imagePath, {
+    method: 'POST',
+    headers: { ...headers, authorization: `Bearer ${token}` },
+    body: JSON.stringify(body),
+  }, cloudEnv)
+
+  const first = await generate('token-0', { agent: true, prompt: '画一张南京云锦海报' })
+  const created = await first.json()
+  assert.equal(first.status, 200, JSON.stringify(created))
+  const stored = records.get(created.data.id)
+  assert.equal(stored.status, 'succeeded')
+  assert.deepEqual(stored.plan.memory, { subject: '南京云锦' })
+  assert.equal(stored.plan.size, '1600x2560')
+
+  const history = await formalApp.request('/api/ai/design/history', { headers: { authorization: 'Bearer token-0' } }, cloudEnv)
+  const [entry] = (await history.json()).data.records
+  assert.deepEqual(entry.plan.memory, { subject: '南京云锦' })
+
+  for (let index = 1; index < 5; index++) {
+    assert.equal((await generate(`token-${index}`, { prompt: '江南雨巷' })).status, 200)
+  }
+  // A refreshed access token belongs to the same account and must not reset the hourly limit.
+  const limited = await generate('token-refreshed', { prompt: '江南雨巷' })
+  assert.equal(limited.status, 429)
+  assert.equal(records.size, 5)
+})
+
 test('a canvas selection sends one authoritative bbox to the interactive Seedream model', async (t) => {
   const { post, auth, mock, upstream } = await imageFixture(t, {
     VOLCENGINE_EDIT_MODEL: 'test-editor',
