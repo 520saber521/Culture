@@ -3,10 +3,11 @@ import BrandButton from '@/components/BrandButton.vue'
 import ArtworkEditBoard from '@/components/ArtworkEditBoard.vue'
 import { ElDialog } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
-import { computed, nextTick, onMounted, ref, watch } from 'vue'
-import { useRouter } from 'vue-router'
-import { del, get, post, getToken } from '@/utils/api/request'
+import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
+import { del, get, postStream, getToken } from '@/utils/api/request'
 
+const route = useRoute()
 const router = useRouter()
 const sessions = ref([])
 const activeId = ref('')
@@ -17,6 +18,22 @@ const attachment = ref('')
 const attachmentName = ref('')
 const attachmentTurnId = ref(null)
 const busy = ref(false)
+const now = ref(Date.now())
+let clock = null
+let generationController = null
+const stageLabels = {
+  planning: '正在整理创作指令',
+  rendering: '正在生成画面',
+  reviewing: '正在检查画面是否符合要求',
+  revising: '发现不符之处，正在修正重绘',
+}
+const memoryFields = [
+  { key: 'subject', label: '主体', max: 180, hint: '例如：一只衬着云纹的白鹤' },
+  { key: 'style', label: '画风', max: 180, hint: '例如：工笔设色，低饱和' },
+  { key: 'title', label: '标题', max: 100, hint: '画面上要逐字保留的主标题' },
+  { key: 'preserve', label: '保留项', max: 320, hint: '后续修改中始终保留的元素和限制' },
+]
+const savedMemoryTurn = ref('')
 const error = ref('')
 const preview = ref('')
 const editDraft = ref(null)
@@ -210,7 +227,13 @@ async function generate(turn) {
     }
     const sourceTurn = session.turns.find(item => item.id === turn.sourceTurnId)
     if (sourceTurn) turn.source = await refreshOutput(sourceTurn)
-    const result = await post('/ai/image/generate', {
+    turn.stage = turn.agent ? 'planning' : 'rendering'
+    turn.startedAt = Date.now()
+    now.value = Date.now()
+    clearInterval(clock)
+    clock = setInterval(() => { now.value = Date.now() }, 1000)
+    generationController = new AbortController()
+    const result = await postStream('/ai/image/generate', {
       prompt: turn.prompt,
       image: turn.source || undefined,
       editRegion: turn.editRegion || undefined,
@@ -218,7 +241,7 @@ async function generate(turn) {
       memory: turn.agent ? sourceTurn?.plan?.memory : undefined,
       previousInstruction: turn.agent && !sourceTurn?.plan?.memory ? sourceTurn?.prompt : undefined,
       agent: turn.agent === true,
-    })
+    }, { onStage: (stage) => { turn.stage = stage }, signal: generationController.signal })
     if (result.code === 422 && active.value?.id === session.id) {
       if (turn.editor) reopenEdit(turn, result.message)
       else {
@@ -239,12 +262,45 @@ async function generate(turn) {
     sessions.value.sort((a, b) => b.updatedAt - a.updatedAt)
   } catch (cause) {
     turn.status = 'error'
-    turn.error = cause.message || '生成失败，请重试。'
+    turn.error = cause.name === 'AbortError'
+      ? '已停止等待。若生成已开始，完成后可在云端创作记录中查看。'
+      : cause.message || '生成失败，请重试。'
   } finally {
+    clearInterval(clock)
+    clock = null
+    generationController = null
+    turn.stage = ''
     busy.value = false
     persist()
     scrollBottom()
   }
+}
+function stopWaiting() {
+  generationController?.abort()
+}
+function elapsedLabel(turn) {
+  const seconds = Math.max(0, Math.round((now.value - (turn.startedAt || now.value)) / 1000))
+  return seconds < 60 ? `${seconds} 秒` : `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`
+}
+function reviewNote(review) {
+  if (review.passed) return '自检通过：画面符合你提出的明确要求。'
+  if (review.revised) return `自检发现问题并已重绘：${review.issues}`
+  return `自检提示：${review.issues}（重绘未成功，保留首版）`
+}
+function memorySummary(memory) {
+  const filled = memoryFields.filter(({ key }) => memory[key]).map(({ label }) => label)
+  return filled.length ? `已记住 ${filled.join('、')}` : '暂未记录'
+}
+function saveMemory(turn, event) {
+  const form = new FormData(event.currentTarget)
+  const memory = {}
+  for (const { key, max } of memoryFields) {
+    const value = String(form.get(key) || '').trim().slice(0, max)
+    if (value) memory[key] = value
+  }
+  turn.plan.memory = memory
+  savedMemoryTurn.value = turn.id
+  persist()
 }
 function send() {
   if (!canSend.value) return
@@ -261,6 +317,13 @@ function send() {
 }
 function startGeneration(draft) {
   if (!active.value) newSession(false)
+  const incomingPrompt = typeof route.query.prompt === 'string' ? route.query.prompt.trim().slice(0, 2000) : ''
+  if (incomingPrompt) {
+    if (turns.value.length) newSession(false)
+    prompt.value = incomingPrompt
+    router.replace({ path: route.path, query: { ...route.query, prompt: undefined } })
+    nextTick(() => composerInput.value?.focus())
+  }
   const session = active.value
   session.turns.push({
     id: crypto.randomUUID(),
@@ -424,6 +487,26 @@ onMounted(async () => {
     activeId.value = saved?.activeId || sessions.value[0]?.id || ''
   } catch { /* Browsing without IndexedDB still supports the current session. */ }
   if (!active.value) newSession(false)
+  const incomingPrompt = typeof route.query.prompt === 'string' ? route.query.prompt.trim().slice(0, 2000) : ''
+  if (incomingPrompt) {
+    if (turns.value.length) newSession(false)
+    prompt.value = incomingPrompt
+    router.replace({ path: route.path, query: { ...route.query, prompt: undefined } })
+    nextTick(() => composerInput.value?.focus())
+  }
+  // A reload drops the in-flight request; never leave a turn spinning forever.
+  for (const session of sessions.value) {
+    for (const turn of session.turns) {
+      if (turn.status !== 'loading') continue
+      turn.status = 'error'
+      turn.stage = ''
+      turn.error = '页面刷新或关闭时生成被中断。若已完成，可在云端创作记录中查看，或重新生成。'
+    }
+  }
+})
+onBeforeUnmount(() => {
+  clearInterval(clock)
+  generationController?.abort()
 })
 </script>
 
@@ -498,7 +581,14 @@ onMounted(async () => {
                 </button>
               </div>
               <div class="reply-label"><span class="reply-seal" aria-hidden="true">造</span><span>造物手帖</span><span class="reply-sub">· 本轮作品</span></div>
-              <div v-if="turn.status === 'loading'" class="generating" role="status"><span class="ink-loader" aria-hidden="true"></span><div><strong>正在研墨作画</strong><small>{{ turn.agent ? '正在整理指令并生成图片…' : '画面生成中，请稍候片刻…' }}</small></div></div>
+              <div v-if="turn.status === 'loading'" class="generating" role="status">
+                <span class="ink-loader" aria-hidden="true"></span>
+                <div>
+                  <strong>{{ stageLabels[turn.stage] || '正在准备' }}…</strong>
+                  <small>已用时 {{ elapsedLabel(turn) }}{{ turn.agent ? ' · 助手会整理指令、生成并自检画面' : '' }}</small>
+                </div>
+                <button type="button" class="stop-waiting" @click="stopWaiting">停止等待</button>
+              </div>
               <div v-else-if="turn.status === 'error'" class="generation-error">
                 <strong>此笔未成</strong><span>{{ turn.error }}</span>
                 <template v-if="getToken()">
@@ -523,6 +613,21 @@ onMounted(async () => {
               <details v-if="turn.status === 'done' && turn.plan" class="artwork-plan">
                 <summary>查看生图指令 <span>{{ turn.plan.size.replace('x', ' × ') }}</span></summary>
                 <p>{{ turn.plan.prompt }}</p>
+                <p v-if="turn.plan.review" class="artwork-review" :class="{ 'is-flagged': !turn.plan.review.passed }">{{ reviewNote(turn.plan.review) }}</p>
+              </details>
+              <details v-if="turn.status === 'done' && turn.plan?.memory" class="artwork-plan artwork-memory">
+                <summary>画稿记忆 <span>{{ memorySummary(turn.plan.memory) }}</span></summary>
+                <form class="memory-form" @submit.prevent="saveMemory(turn, $event)" @input="savedMemoryTurn = ''">
+                  <label v-for="field in memoryFields" :key="field.key">
+                    <span>{{ field.label }}</span>
+                    <textarea v-if="field.key === 'preserve'" :name="field.key" rows="2" :maxlength="field.max" :placeholder="field.hint" :value="turn.plan.memory[field.key] || ''"></textarea>
+                    <input v-else :name="field.key" :maxlength="field.max" :placeholder="field.hint" :value="turn.plan.memory[field.key] || ''">
+                  </label>
+                  <div class="memory-actions">
+                    <p aria-live="polite">{{ savedMemoryTurn === turn.id ? '已保存。基于这张作品继续修改时，助手会按新记忆延续。' : '助手基于这张作品继续修改时会延续这些约定，可直接修正或清空。' }}</p>
+                    <button type="submit" class="ui-btn-secondary" :disabled="busy">保存记忆</button>
+                  </div>
+                </form>
               </details>
             </div>
           </article>
@@ -1055,6 +1160,37 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
 .artwork-plan summary { cursor: pointer; color: var(--brand-red); }
 .artwork-plan summary span { margin-left: var(--sp-2); color: var(--ink-muted); font-size: 12px; }
 .artwork-plan p { margin: var(--sp-2) 0 0; line-height: 1.7; white-space: pre-wrap; overflow-wrap: anywhere; }
+.artwork-review { padding-left: var(--sp-2); border-left: 2px solid var(--border-subtle); color: var(--ink-secondary); }
+.artwork-review.is-flagged { border-left-color: var(--brand-red); }
+.memory-form { display: grid; gap: var(--sp-3); margin-top: var(--sp-3); }
+.memory-form label { display: grid; gap: var(--sp-1); }
+.memory-form label span { color: var(--ink-secondary); font-size: 12px; }
+.memory-form input,
+.memory-form textarea {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  color: var(--ink-primary);
+  font: inherit;
+  resize: vertical;
+}
+.memory-actions { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); flex-wrap: wrap; }
+.memory-actions p { flex: 1 1 220px; color: var(--ink-muted); font-size: 12px; }
+.stop-waiting {
+  margin-left: auto;
+  min-height: 44px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-subtle);
+  background: transparent;
+  color: var(--ink-secondary);
+  font-size: 13px;
+  white-space: nowrap;
+}
+.stop-waiting:hover { color: var(--brand-red); border-color: var(--brand-red); }
+.generating { flex-wrap: wrap; }
 
 .composer-wrap {
   padding: var(--sp-3) var(--brand-gutter) var(--sp-3);

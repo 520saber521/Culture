@@ -28,6 +28,25 @@ export function removeToken() {
   localStorage.removeItem('avatar')
 }
 
+async function refreshSession() {
+  const refreshToken = getRefreshToken()
+  if (!refreshToken) return false
+  const refreshResponse = await fetch(`${BASE_URL}/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  })
+  const refreshData = await refreshResponse.json()
+  if (!refreshResponse.ok || refreshData.code !== 200) return false
+  setToken(refreshData.data.token, refreshData.data.refreshToken)
+  return true
+}
+
+function endSession() {
+  removeToken()
+  window.location.href = '/login'
+}
+
 export async function request(url, options = {}, canRetry = true) {
   const token = getToken()
   
@@ -56,23 +75,8 @@ export async function request(url, options = {}, canRetry = true) {
     const data = await response.json()
     
     if (response.status === 401 && canRetry && url !== '/auth/login' && url !== '/auth/refresh') {
-      const refreshToken = getRefreshToken()
-      if (refreshToken) {
-        const refreshResponse = await fetch(`${BASE_URL}/auth/refresh`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refreshToken }),
-        })
-        const refreshData = await refreshResponse.json()
-        if (refreshResponse.ok && refreshData.code === 200) {
-          setToken(refreshData.data.token, refreshData.data.refreshToken)
-          return request(url, options, false)
-        }
-      }
-      removeToken()
-      localStorage.removeItem('isLogin')
-      localStorage.removeItem('username')
-      window.location.href = '/login'
+      if (await refreshSession()) return request(url, options, false)
+      endSession()
       return data
     }
 
@@ -106,6 +110,57 @@ export function post(url, data = {}) {
     method: 'POST',
     body: JSON.stringify(data),
   })
+}
+
+// POST to an endpoint that streams NDJSON events. `onStage` receives progress stages; the returned
+// value uses the same { code, message, data } envelope as `request`. Aborting rejects with AbortError.
+export async function postStream(url, data = {}, { onStage, signal } = {}, canRetry = true) {
+  const token = getToken()
+  let response
+  try {
+    response = await fetch(`${BASE_URL}${url}`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        Accept: 'application/x-ndjson, application/json',
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      },
+      body: JSON.stringify(data),
+      signal,
+    })
+  } catch (error) {
+    if (error.name === 'AbortError') throw error
+    return { code: 500, message: '网络请求失败，请检查网络连接', data: null }
+  }
+  if (!(response.headers.get('content-type') || '').includes('application/x-ndjson')) {
+    // Authentication, validation and quota errors are returned before streaming starts.
+    const body = await response.json().catch(() => ({ code: response.status, message: '请求失败', data: null }))
+    if (response.status === 401 && canRetry) {
+      if (await refreshSession()) return postStream(url, data, { onStage, signal }, false)
+      endSession()
+    }
+    return body
+  }
+  const reader = response.body.pipeThrough(new TextDecoderStream()).getReader()
+  let buffer = ''
+  for (;;) {
+    const { value, done } = await reader.read()
+    if (done) break
+    buffer += value
+    const lines = buffer.split('\n')
+    buffer = lines.pop()
+    for (const line of lines) {
+      if (!line.trim()) continue
+      let event
+      try { event = JSON.parse(line) } catch { continue }
+      if (event.type === 'stage') onStage?.(event.stage)
+      else if (event.type === 'result' || event.type === 'error') {
+        reader.cancel().catch(() => {})
+        return { code: event.code, message: event.message, data: event.data ?? null }
+      }
+    }
+  }
+  return { code: 502, message: '生成连接中断，稍后可在云端创作记录中查看结果。', data: null }
 }
 
 export function put(url, data = {}) {

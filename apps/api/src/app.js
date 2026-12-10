@@ -3,6 +3,7 @@ import { z } from 'zod'
 import sanitizeHtml from 'sanitize-html'
 import { workUploadMaxAge } from '../supabase/functions/_shared/cleanup-work-images.js'
 import { generateImage, imageExtensions, imageRequest, validImageSignature } from './image-generation.js'
+import { generationResponse } from './generation-response.js'
 import {
   AppError, assertDb, cached, camelize, env, fail, getAdmin, getSupabase,
   jsonObject, ok, pageParams, pageResult, requireUser, safeSearch, snakeObject, usernameEmail, getRedis, rateLimit,
@@ -124,30 +125,32 @@ app.post('/api/ai/image/generate', async (c) => {
     throw new AppError(500, reservation.error.message)
   }
   const generationId = reservation.data
-  let imagePath = null
-  try {
-    assertDb(await admin.from('ai_generations').update({ prompt: request.prompt }).eq('id', generationId).eq('user_id', profile.id))
-    const { bytes, format, plan } = await generateImage(request)
-    const path = `${profile.id}/${generationId}.${imageExtensions[format]}`
-    const storage = admin.storage.from(generationBucket)
-    const uploaded = await storage.upload(path, bytes, { contentType: format, upsert: false })
-    if (uploaded.error) throw new AppError(502, '生成图片保存失败')
-    imagePath = path
-    const signed = await storage.createSignedUrl(path, 3600)
-    if (signed.error) throw new AppError(502, '生成图片读取失败')
-    assertDb(await admin.from('ai_generations').update({ status: 'succeeded', image_path: path, plan: plan ?? null, updated_at: new Date().toISOString() }).eq('id', generationId))
-    return ok(c, { id: generationId, url: signed.data.signedUrl, ...(plan ? { plan } : {}) }, '图像生成成功')
-  } catch (error) {
-    if (imagePath) await admin.storage.from(generationBucket).remove([imagePath])
-    const needsClarification = error instanceof AppError && error.status === 422
-    await admin.from('ai_generations').update({
-      status: 'failed',
-      error_message: needsClarification ? null : '生成或保存失败',
-      ...(needsClarification ? { prompt: null } : {}),
-      updated_at: new Date().toISOString(),
-    }).eq('id', generationId).eq('user_id', profile.id)
-    throw error
-  }
+  return generationResponse(c, async (onStage) => {
+    let imagePath = null
+    try {
+      assertDb(await admin.from('ai_generations').update({ prompt: request.prompt }).eq('id', generationId).eq('user_id', profile.id))
+      const { bytes, format, plan } = await generateImage(request, onStage)
+      const path = `${profile.id}/${generationId}.${imageExtensions[format]}`
+      const storage = admin.storage.from(generationBucket)
+      const uploaded = await storage.upload(path, bytes, { contentType: format, upsert: false })
+      if (uploaded.error) throw new AppError(502, '生成图片保存失败')
+      imagePath = path
+      const signed = await storage.createSignedUrl(path, 3600)
+      if (signed.error) throw new AppError(502, '生成图片读取失败')
+      assertDb(await admin.from('ai_generations').update({ status: 'succeeded', image_path: path, plan: plan ?? null, updated_at: new Date().toISOString() }).eq('id', generationId))
+      return { id: generationId, url: signed.data.signedUrl, ...(plan ? { plan } : {}) }
+    } catch (error) {
+      if (imagePath) await admin.storage.from(generationBucket).remove([imagePath])
+      const needsClarification = error instanceof AppError && error.status === 422
+      await admin.from('ai_generations').update({
+        status: 'failed',
+        error_message: needsClarification ? null : '生成或保存失败',
+        ...(needsClarification ? { prompt: null } : {}),
+        updated_at: new Date().toISOString(),
+      }).eq('id', generationId).eq('user_id', profile.id)
+      throw error
+    }
+  })
 })
 
 app.get('/api/ai/design/history', async (c) => {

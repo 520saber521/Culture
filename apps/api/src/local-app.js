@@ -6,6 +6,7 @@ import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import sanitizeHtml from 'sanitize-html'
 import { generateImage, imageRequest } from './image-generation.js'
+import { generationResponse } from './generation-response.js'
 import { jsonObject, pageParams } from './lib.js'
 
 const types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
@@ -109,8 +110,10 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   app.post('/api/ai/image/generate', async (c) => {
     auth(c)
     const request = imageRequest(c, await jsonObject(c))
-    const { format, encoded, plan } = await generateImage(request)
-    return reply(c, { url: `data:${format};base64,${encoded}`, ...(plan ? { plan } : {}) }, '图像生成成功')
+    return generationResponse(c, async (onStage) => {
+      const { format, encoded, plan } = await generateImage(request, onStage)
+      return { url: `data:${format};base64,${encoded}`, ...(plan ? { plan } : {}) }
+    })
   })
   app.get('/api/ai/design/history', (c) => {
     auth(c)

@@ -14,6 +14,8 @@ const env = {
   VOLCENGINE_API_KEY: 'test-ark-key',
   VOLCENGINE_AGENT_MODEL: 'test-planner',
   VOLCENGINE_MODEL: 'test-renderer',
+  // Review has dedicated tests; elsewhere it would add an extra planner call to every agent render.
+  VOLCENGINE_AGENT_REVIEW: 'off',
 }
 
 async function imageFixture(t, environment = { VOLCENGINE_AGENT_REFERENCE_INPUT: 'text' }) {
@@ -28,7 +30,7 @@ async function imageFixture(t, environment = { VOLCENGINE_AGENT_REFERENCE_INPUT:
   const login = await post('/api/auth/login', credentials)
   const auth = { authorization: `Bearer ${(await login.json()).data.token}` }
   const upstream = []
-  const mock = { plan: null, toolName: 'generateImage', renderStatus: 200 }
+  const mock = { plan: null, toolName: 'generateImage', renderStatus: 200, queue: [] }
   t.mock.method(globalThis, 'fetch', async (url, init) => {
     const { hostname, pathname: path } = new URL(url)
     assert.equal(hostname, 'ark.cn-beijing.volces.com')
@@ -37,7 +39,9 @@ async function imageFixture(t, environment = { VOLCENGINE_AGENT_REFERENCE_INPUT:
     if (path.endsWith('/images/generations')) {
       return Response.json({ data: [{ b64_json: png }] }, { status: mock.renderStatus })
     }
-    if (path.endsWith('/chat/completions')) return Response.json({
+    if (path.endsWith('/chat/completions')) {
+      const next = mock.queue.shift() ?? { toolName: mock.toolName, plan: mock.plan }
+      return Response.json({
       id: 'planning-response',
       model: 'test-planner',
       choices: [{
@@ -49,12 +53,13 @@ async function imageFixture(t, environment = { VOLCENGINE_AGENT_REFERENCE_INPUT:
           tool_calls: [{
             id: 'image-tool-call',
             type: 'function',
-            function: { name: mock.toolName, arguments: JSON.stringify(mock.plan) },
+            function: { name: next.toolName, arguments: JSON.stringify(next.plan) },
           }],
         },
       }],
       usage: { prompt_tokens: 100, completion_tokens: 30, total_tokens: 130 },
     })
+    }
     throw new Error(`Unexpected upstream request to ${path}`)
   })
 
@@ -435,4 +440,66 @@ test('a canvas selection sends one authoritative bbox to the interactive Seedrea
     assert.equal(invalid.status, 400)
   }
   assert.equal(upstream.length, 3)
+})
+
+test('the reviewer triggers one corrective render and reports what it checked', async (t) => {
+  const { post, auth, mock, upstream } = await imageFixture(t, { VOLCENGINE_AGENT_REVIEW: 'on' })
+  const plan = { toolName: 'generateImage', plan: { prompt: '云锦海报，标题「锦上金陵」', composition: 'portrait' } }
+  const issues = '标题缺少「陵」字，需逐字写为「锦上金陵」'
+  mock.queue.push(plan, { toolName: 'reportReview', plan: { passed: false, issues } })
+  const revised = await post(imagePath, { agent: true, prompt: '画一张云锦海报，标题写「锦上金陵」' }, auth)
+  const revisedBody = await revised.json()
+  assert.equal(revised.status, 200, JSON.stringify(revisedBody))
+  assert.deepEqual(upstream.map(({ path }) => path.split('/').at(-1)), ['completions', 'generations', 'completions', 'generations'])
+  const reviewer = upstream[2].body
+  assert.deepEqual(reviewer.tools.map(({ function: fn }) => fn.name), ['reportReview'])
+  const content = reviewer.messages.find(({ role }) => role === 'user').content
+  assert.match(content.find(({ type }) => type === 'image_url').image_url.url, /^data:image\/png;base64,/)
+  assert.match(content.find(({ type }) => type === 'text').text, /标题必须逐字为「锦上金陵」/)
+  assert.match(upstream[3].body.prompt, new RegExp(`修正上一版的问题：${issues}$`))
+  assert.equal(upstream[3].body.size, upstream[1].body.size)
+  assert.deepEqual(revisedBody.data.plan.review, { passed: false, revised: true, issues })
+
+  mock.queue.push(plan, { toolName: 'reportReview', plan: { passed: true } })
+  const passed = await post(imagePath, { agent: true, prompt: '画一张云锦海报' }, auth)
+  assert.deepEqual((await passed.json()).data.plan.review, { passed: true, revised: false })
+  assert.equal(upstream.length, 7)
+
+  // An unusable verdict never blocks delivery or triggers another render.
+  mock.queue.push(plan, { toolName: 'reportReview', plan: { passed: false } })
+  const unclear = await post(imagePath, { agent: true, prompt: '画一张云锦海报' }, auth)
+  assert.equal(unclear.status, 200)
+  assert.equal((await unclear.json()).data.plan.review, undefined)
+  assert.equal(upstream.length, 10)
+
+  const direct = await post(imagePath, { agent: false, prompt: '画一张云锦海报' }, auth)
+  assert.equal(direct.status, 200)
+  assert.equal(upstream.length, 11)
+})
+
+test('NDJSON clients receive generation stages, and errors after acceptance arrive as events', async (t) => {
+  const { post, auth, mock } = await imageFixture(t)
+  const streaming = { ...auth, accept: 'application/x-ndjson' }
+  const events = async (response) => (await response.text()).trim().split('\n').map((line) => JSON.parse(line))
+  mock.plan = { prompt: '江南雨巷', composition: 'landscape' }
+
+  const ok = await post(imagePath, { agent: true, prompt: '江南雨巷' }, streaming)
+  assert.equal(ok.status, 200)
+  assert.match(ok.headers.get('content-type'), /application\/x-ndjson/)
+  const received = (await events(ok)).filter(({ type }) => type !== 'ping')
+  assert.deepEqual(received.filter(({ type }) => type === 'stage').map(({ stage }) => stage), ['planning', 'rendering'])
+  const result = received.at(-1)
+  assert.equal(result.type, 'result')
+  assert.equal(result.code, 200)
+  assert.match(result.data.url, /^data:image\/png;base64,/)
+  assert.equal(result.data.plan.size, '2560x1600')
+
+  mock.renderStatus = 500
+  const failed = (await events(await post(imagePath, { agent: false, prompt: '江南雨巷' }, streaming))).at(-1)
+  assert.deepEqual([failed.type, failed.code, failed.message], ['error', 502, '图像生成服务未能完成请求'])
+
+  // Validation runs before streaming starts, so it keeps its HTTP status and JSON envelope.
+  const invalid = await post(imagePath, { prompt: '' }, streaming)
+  assert.equal(invalid.status, 400)
+  assert.equal((await invalid.json()).code, 400)
 })
