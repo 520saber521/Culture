@@ -60,11 +60,49 @@ export const assets = { atlas, culture, homeFilms, requests, gallery: galleryAss
 // Named API records and the atlas share the same verified image metadata.
 const catalogueSlots = {
   '昆曲': 'suzhou-kunqu',
+  '苏绣': 'suzhou-embroidery',
+  '苏州评弹': 'suzhou-pingtan',
+  '南京云锦': 'nanjing-cloud-brocade',
   '南京云锦织造技艺': 'nanjing-cloud-brocade',
   '南京云锦木机妆花手工织造技艺': 'nanjing-cloud-brocade',
+  '秦淮灯彩': 'nanjing-lantern',
+  '宜兴紫砂陶制作技艺': 'wuxi-zisha',
+  '宜兴紫砂陶艺': 'wuxi-zisha',
+  '惠山泥人': 'wuxi-clay-figures',
+  '惠山泥人彩塑': 'wuxi-clay-figures',
   '扬州雕版印刷': 'yangzhou-printing',
+  '扬州雕版印刷技艺': 'yangzhou-printing',
+  '扬州漆器': 'yangzhou-lacquer',
+  '扬州漆器髹饰技艺': 'yangzhou-lacquer',
+  '南通蓝印花布': 'nantong-indigo',
+  '南通蓝印花布印染技艺': 'nantong-indigo',
+  '常州留青竹刻': 'changzhou-bamboo',
+  '常州梳篦': 'changzhou-combs',
+  '淮海戏': 'huaian-huaihai',
+  '博里农民画': 'huaian-boli',
+  '海州五大宫调': 'lianyungang-gongdiao',
+  '东台发绣': 'yancheng-hair-embroidery',
+  '梅派京剧艺术': 'taizhou-mei-opera',
+  '梅派京剧艺术在泰州': 'taizhou-mei-opera',
+  '徐州汉画像石雕刻': 'xuzhou-han-stone',
+  '焦山碑林与传拓技艺': 'zhenjiang-jiaoshan',
   '吴承恩': 'huaian-wu-chengen',
+  '张謇': 'nantong-zhangjian',
+  '梅兰芳': 'taizhou-mei-opera',
+  '辛弃疾': 'zhenjiang-poetry',
+  '苏轼': 'xuzhou-han-stone',
+  '郑板桥': 'taizhou-qiao-garden',
+  '范仲淹': 'yancheng-sea-salt',
+  '鉴真': 'yangzhou-canal-city',
+  '张旭': 'suzhou-water-lanes',
+  '顾恺之': 'wuxi-jichang',
+  '祖冲之': 'nanjing-city-wall',
+  '季札': 'changzhou-qingguo',
+  '项羽': 'suqian-canal',
+  '韩信': 'huaian-hexia',
 }
-export function catalogueMedia(name, variant = 'overview') {
-  return atlas[`${catalogueSlots[name]}:${variant}`] || null
+export function catalogueMedia(nameOrSlot, variant = 'overview') {
+  if (!nameOrSlot) return null
+  const slot = catalogueSlots[nameOrSlot] || nameOrSlot
+  return atlas[`${slot}:${variant}`] || null
 }

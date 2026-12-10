@@ -166,7 +166,8 @@
 .culture-chapter .view-mode-btn.active { background: var(--brand-red); color: #fff8e9; }
 .culture-chapter .upload-btn { background: var(--brand-red); border-radius: var(--radius-sm); box-shadow: none; transform: none; }
 .culture-chapter .upload-section { margin-bottom: var(--sp-6); }
-.culture-chapter .section-header { margin-bottom: var(--sp-6); border-bottom: 1px solid var(--border-subtle); padding-bottom: var(--sp-3); }
+.culture-chapter .section-header { display: flex; align-items: baseline; justify-content: space-between; gap: var(--sp-4); margin-bottom: var(--sp-6); border-bottom: 1px solid var(--border-subtle); padding-bottom: var(--sp-3); }
+.culture-chapter .section-header .section-title { margin-bottom: 0; }
 .culture-chapter .result-count { color: var(--ink-muted); font-size: 12px; }
 .culture-chapter .empty-state { background: none; border: 1px solid var(--border-subtle); border-radius: 0; padding: var(--sp-8) var(--sp-6); box-shadow: none; }
 .culture-chapter .back-to-top { border-radius: var(--radius-sm); background: var(--brand-red); box-shadow: none; width: 44px; height: 44px; }

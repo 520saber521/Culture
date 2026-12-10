@@ -31,7 +31,10 @@
 
       <!-- 艺术形式列表 -->
       <section class="arts-section">
-        <h3 class="section-title">传统艺术形式</h3>
+        <div class="section-header">
+          <h3 class="section-title">传统艺术形式</h3>
+          <span v-if="!pageLoading && filteredArts.length" class="result-count">共 {{ filteredArts.length }} 项</span>
+        </div>
         <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredArts.length" :filtered="Boolean(filter.type)" unpublished="艺术资料尚未发布" @retry="loadPage" @reset="resetFilter" />
         <div class="arts-grid">
           <div 
@@ -113,6 +116,7 @@
 
 <script setup>
 import { catalogueMedia } from "@/data/assets.config.js"
+import { artsCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted } from 'vue'
@@ -132,32 +136,49 @@ const filter = ref({
 const showDetailDialog = ref(false)
 const selectedArt = ref(null)
 
-// 江苏传统艺术数据
+// 江苏传统艺术数据（先呈现已核验馆藏，再异步合并后端数据）
 const arts = ref([])
 const loadError = ref('')
-const pageLoading = ref(true)
-async function loadPage() {
-  pageLoading.value = true
-  loadError.value = ''
-  const result = await get('/arts/list', { pageSize: 100 })
-  pageLoading.value = false
-  if (result.code !== 200) { loadError.value = result.message || '传统艺术加载失败'; return }
-  arts.value = (result.data.records || []).map((item) => ({
+const pageLoading = ref(false)
+
+function mapArtItem(item) {
+  const slotKey = item.atlasId || item.name
+  const overview = item.coverImage ? null : catalogueMedia(slotKey, 'overview')
+  const detail = catalogueMedia(slotKey, 'detail')
+  return {
     ...item,
-    type: item.artForm || item.category || '',
-    level: item.levelLabel || '',
-    region: item.city || '',
-    brief: item.description || '',
+    type: item.type || item.artForm || item.category || '',
+    level: item.level || item.levelLabel || '',
+    region: item.region || item.city || '',
+    brief: item.brief || item.description || '',
     description: item.content || item.description || '',
     history: item.history || '',
     features: Array.isArray(item.features) ? item.features : [],
     representatives: Array.isArray(item.representatives) ? item.representatives : [],
-    media: item.coverImage ? null : catalogueMedia(item.name),
-    imageUrl: item.coverImage || catalogueMedia(item.name)?.src || '',
-    images: catalogueMedia(item.name, 'detail') ? [catalogueMedia(item.name, 'detail').src] : Array.isArray(item.images)
+    media: overview,
+    imageUrl: item.coverImage || overview?.src || '',
+    images: detail ? [detail.src] : Array.isArray(item.images)
       ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
       : [],
-  }))
+  }
+}
+
+arts.value = artsCatalogGuide.map(mapArtItem)
+
+async function loadPage() {
+  loadError.value = ''
+  let liveRecords = []
+  try {
+    const result = await get('/arts/list', { pageSize: 100 })
+    if (result.code === 200 && Array.isArray(result.data?.records)) {
+      liveRecords = result.data.records.map(mapArtItem)
+    }
+  } catch { /* keep curated Jiangsu catalog */ }
+  const seenNames = new Set(liveRecords.map(item => item.name))
+  const guideExtras = artsCatalogGuide
+    .filter(item => !seenNames.has(item.name))
+    .map(mapArtItem)
+  arts.value = [...liveRecords, ...guideExtras]
 }
 onMounted(loadPage)
 

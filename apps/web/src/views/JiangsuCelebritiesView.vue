@@ -43,7 +43,10 @@
 
       <!-- 名人列表 -->
       <section class="celebrities-section">
-        <h3 class="section-title">历史名人</h3>
+        <div class="section-header">
+          <h3 class="section-title">历史名人</h3>
+          <span v-if="!pageLoading && filteredCelebrities.length" class="result-count">共 {{ filteredCelebrities.length }} 位</span>
+        </div>
         <CulturePageState
           :loading="pageLoading"
           :error="loadError"
@@ -125,6 +128,7 @@
 
 <script setup>
 import { catalogueMedia } from "@/data/assets.config.js"
+import { celebritiesCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted } from 'vue'
@@ -145,27 +149,75 @@ const filter = ref({
 const showDetailDialog = ref(false)
 const selectedCelebrity = ref(null)
 
-// 江苏历史名人数据
+// 江苏历史名人数据（先呈现已核验名录，再异步合并后端数据）
 const celebrities = ref([])
 const loadError = ref('')
-const pageLoading = ref(true)
-async function loadPage() {
-  pageLoading.value = true
-  loadError.value = ''
-  const result = await get('/celebrities/list', { pageSize: 100 })
-  pageLoading.value = false
-  if (result.code !== 200) { loadError.value = result.message || '人物资料加载失败'; return }
-  celebrities.value = (result.data.records || []).map((item) => ({
+const pageLoading = ref(false)
+
+const dynastyBuckets = {
+  '先秦': ['先秦', '春秋', '战国'],
+  '秦汉': ['秦汉', '秦', '西汉', '东汉', '汉'],
+  '魏晋南北朝': ['魏晋', '晋', '东晋', '南朝', '南北朝'],
+  '隋唐': ['隋', '唐'],
+  '宋元': ['宋', '北宋', '南宋', '元'],
+  '明清': ['明', '清'],
+  '近现代': ['近现代', '民国', '现代'],
+}
+const dynastyOrderMap = { '先秦': 1, '秦汉': 2, '魏晋南北朝': 3, '隋唐': 4, '宋元': 5, '明清': 6, '近现代': 7 }
+
+function normalizePeriod(raw) {
+  const value = raw || ''
+  for (const [period, keywords] of Object.entries(dynastyBuckets)) {
+    if (keywords.some(key => value.includes(key))) return period
+  }
+  return value || '朝代待考'
+}
+
+function mapCelebrity(item) {
+  const period = normalizePeriod(item.dynasty)
+  const slotKey = item.atlasId || item.name
+  const media = item.avatar ? null : catalogueMedia(slotKey, 'overview')
+  return {
     ...item,
+    dynasty: period,
+    dynastyOrder: item.dynastyOrder || dynastyOrderMap[period] || 99,
     field: item.field || item.title || '',
     years: [item.birthYear, item.deathYear].filter(Boolean).map(formatYear).join('—'),
-    brief: item.description || '',
+    brief: item.brief || item.description || '',
     description: item.content || item.description || '',
     achievements: Array.isArray(item.achievements) ? item.achievements : [],
     works: Array.isArray(item.works) ? item.works : [],
-    media: item.avatar ? null : catalogueMedia(item.name),
-    imageUrl: item.avatar || catalogueMedia(item.name)?.src || '',
-  }))
+    media,
+    imageUrl: item.avatar || media?.src || '',
+  }
+}
+
+celebrities.value = celebritiesCatalogGuide.map(mapCelebrity)
+
+async function loadPage() {
+  loadError.value = ''
+  let liveRecords = []
+  try {
+    const result = await get('/celebrities/list', { pageSize: 100 })
+    if (result.code === 200 && Array.isArray(result.data?.records)) {
+      liveRecords = result.data.records.map(item => {
+        const guideMatch = celebritiesCatalogGuide.find(g => g.name === item.name)
+        return mapCelebrity({
+          ...guideMatch,
+          ...item,
+          field: item.field || guideMatch?.field || item.title || '',
+          birthYear: item.birthYear ?? guideMatch?.birthYear,
+          deathYear: item.deathYear ?? guideMatch?.deathYear,
+          achievements: Array.isArray(item.achievements) && item.achievements.length ? item.achievements : (guideMatch?.achievements || []),
+        })
+      })
+    }
+  } catch { /* keep curated Jiangsu figures */ }
+  const seenNames = new Set(liveRecords.map(item => item.name))
+  const guideExtras = celebritiesCatalogGuide
+    .filter(item => !seenNames.has(item.name))
+    .map(mapCelebrity)
+  celebrities.value = [...liveRecords, ...guideExtras]
 }
 onMounted(loadPage)
 

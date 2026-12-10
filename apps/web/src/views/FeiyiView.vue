@@ -105,7 +105,7 @@
                     <span v-for="tag in (item.tags || []).slice(0, 3)" :key="tag" class="card-tag">{{ tag }}</span>
                   </div>
                   <div class="print-actions">
-                    <button type="button" :aria-pressed="item.isFavorite" @click.stop="toggleFavorite(item)">{{ item.isFavorite ? '已收藏' : '收藏' }}</button>
+                    <button v-if="!item.curated" type="button" :aria-pressed="item.isFavorite" @click.stop="toggleFavorite(item)">{{ item.isFavorite ? '已收藏' : '收藏' }}</button>
                     <button type="button" @click.stop="shareItem(item)">分享</button>
                   </div>
                 </div>
@@ -117,7 +117,7 @@
             <el-pagination
               v-model:current-page="currentPage"
               v-model:page-size="pageSize"
-              :page-sizes="[6, 12, 24]"
+              :page-sizes="[9, 18, 27]"
               layout="total, sizes, prev, pager, next, jumper"
               :total="filteredItems.length"
               @size-change="handleSizeChange"
@@ -232,7 +232,7 @@
           </div>
         </div>
         <div class="detail-actions">
-          <button class="action-btn primary" @click="toggleFavorite(selectedItem)">
+          <button v-if="!selectedItem.curated" class="action-btn primary" @click="toggleFavorite(selectedItem)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path d="M20.84 4.61C20.3292 4.099 19.7228 3.69364 19.0554 3.41708C18.3879 3.14052 17.6725 2.99817 16.95 2.99817C16.2275 2.99817 15.5121 3.14052 14.8446 3.41708C14.1772 3.69364 13.5708 4.099 13.06 4.61L12 5.67L10.94 4.61C9.9083 3.57831 8.50903 2.99871 7.05 2.99871C5.59096 2.99871 4.19169 3.57831 3.16 4.61C2.1283 5.64169 1.54871 7.04097 1.54871 8.5C1.54871 9.95903 2.1283 11.3583 3.16 12.39L4.22 13.45L12 21.23L19.78 13.45L20.84 12.39" 
                 :fill="selectedItem.isFavorite ? '#C00C00' : 'none'"
@@ -267,6 +267,7 @@
 
 <script setup>
 import { catalogueMedia } from "@/data/assets.config.js"
+import { heritageCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
@@ -287,18 +288,18 @@ const filter = ref({
 
 const searchKeyword = ref('')
 const currentPage = ref(1)
-const pageSize = ref(6)
+const pageSize = ref(9)
 const viewMode = ref('grid')
 const showDetailDialog = ref(false)
 const selectedItem = ref(null)
 const showBackTop = ref(false)
 
-const heritageItems = ref([])
+const heritageItems = ref(heritageCatalogGuide.map(mapGuideItem))
 const filtersActive = computed(() => Boolean(searchKeyword.value || Object.values(filter.value).some(Boolean)))
 const categories = computed(() => distinctValues('category'))
 const regions = computed(() => distinctValues('region'))
 const levels = computed(() => distinctValues('level'))
-const pageLoading = ref(true)
+const pageLoading = ref(false)
 const loadError = ref('')
 
 function distinctValues(field) {
@@ -387,7 +388,7 @@ function coverFor(item) {
   if (item.imageUrl && !unavailable.value.has(item.imageUrl)) {
     return { src: item.imageUrl, alt: item.name }
   }
-  const asset = catalogueMedia(item.name)
+  const asset = catalogueMedia(item.atlasId || item.name)
   return asset && !unavailable.value.has(asset.src) ? asset : null
 }
 
@@ -403,34 +404,52 @@ function handleScroll() {
   showBackTop.value = window.scrollY > 300
 }
 
+function mapGuideItem(item) {
+  const detail = catalogueMedia(item.atlasId || item.name, 'detail')
+  return {
+    ...item,
+    imageUrl: '',
+    images: detail ? [detail.src] : [],
+    isFavorite: false,
+  }
+}
+
 async function loadPage() {
-  pageLoading.value = true
   loadError.value = ''
   const all = []
-  for (let pageNum = 1; ; pageNum++) {
-    const result = await get('/heritage/list', { pageNum, pageSize: 100 })
-    if (result.code !== 200 || !Array.isArray(result.data?.records)) {
-      loadError.value = result.message || '非遗数据加载失败'
-      pageLoading.value = false
-      return
+  try {
+    for (let pageNum = 1; ; pageNum++) {
+      const result = await get('/heritage/list', { pageNum, pageSize: 100 })
+      if (result.code !== 200 || !Array.isArray(result.data?.records)) {
+        throw new Error(result.message || '非遗数据加载失败')
+      }
+      all.push(...result.data.records)
+      if (pageNum >= (Number(result.data.pages) || 1)) break
     }
-    all.push(...result.data.records)
-    if (pageNum >= (Number(result.data.pages) || 1)) break
+  } catch (err) {
+    loadError.value = all.length ? '' : (err?.message || '')
   }
   const levelNames = { 1: '国家级', 2: '省级', 3: '市级' }
-  heritageItems.value = all.map(item => ({
-      ...item,
-      level: levelNames[item.level] || '',
-      region: item.city || '',
-      history: item.history || '',
-      features: Array.isArray(item.features) ? item.features : [],
-      tags: Array.isArray(item.tags) ? item.tags : [],
-      imageUrl: item.coverImage || '',
-      images: catalogueMedia(item.name, 'detail') ? [catalogueMedia(item.name, 'detail').src] : Array.isArray(item.images)
-        ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
-        : [],
-      isFavorite: false,
-    }))
+  const liveItems = all.map(item => ({
+    ...item,
+    curated: false,
+    level: levelNames[item.level] || '',
+    region: item.city || '',
+    history: item.history || '',
+    features: Array.isArray(item.features) ? item.features : [],
+    tags: Array.isArray(item.tags) ? item.tags : [],
+    imageUrl: item.coverImage || '',
+    images: catalogueMedia(item.name, 'detail') ? [catalogueMedia(item.name, 'detail').src] : Array.isArray(item.images)
+      ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
+      : [],
+    isFavorite: false,
+  }))
+  const seenNames = new Set(liveItems.map(item => item.name))
+  const guideExtras = heritageCatalogGuide
+    .filter(item => !seenNames.has(item.name))
+    .map(mapGuideItem)
+  heritageItems.value = [...liveItems, ...guideExtras]
+  if (heritageItems.value.length) loadError.value = ''
   pageLoading.value = false
 }
 onMounted(() => { loadPage(); window.addEventListener('scroll', handleScroll) })

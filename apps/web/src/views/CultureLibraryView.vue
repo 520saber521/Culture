@@ -61,7 +61,7 @@
           </section>
 
           <div v-if="loading && !visibleGroups.length" class="city-state" role="status">正在加载城市资料…</div>
-          <div v-else-if="loadError" class="city-state" role="status">
+          <div v-else-if="loadError && !visibleGroups.length" class="city-state" role="status">
             <p>暂时无法获取最新城市资料。</p>
             <button type="button" class="text-action" @click="loadFeatures">重新加载 ↗</button>
           </div>
@@ -156,7 +156,7 @@ import CityMuseumLinks from '@/components/CityMuseumLinks.vue'
 import { cities } from '@/data/atlas/content'
 import { atlasMedia, cityVisuals, exhibitionItems, getMedia } from '@/data/atlas/visuals'
 import { cultureMedia } from '@/data/cultureMedia'
-import { suzhouGuide } from '@/data/cultureCityGuide'
+import { cityGuideFor, suzhouGuide } from '@/data/cultureCityGuide'
 import { get } from '@/utils/api/request'
 
 const groups = [
@@ -199,12 +199,19 @@ let disposed = false
 const cityRecords = computed(() => (
   records.value.filter(item => item.city?.replace(/市$/, '') === selectedCity.value.name)
 ))
-const visibleGroups = computed(() => groups.map(group => {
-  const liveItems = cityRecords.value.filter(item => item.featureType === group.key)
-  const curated = !liveItems.length && selectedCity.value.id === 'suzhou'
-  const items = curated ? suzhouGuide.filter(item => item.featureType === group.key) : liveItems
-  return { ...group, items, curated }
-}).filter(group => group.items.length))
+const visibleGroups = computed(() => {
+  const guide = cityGuideFor(selectedCity.value.id)
+  return groups.map(group => {
+    const liveItems = cityRecords.value.filter(item => item.featureType === group.key)
+    const guideItems = guide.filter(item => item.featureType === group.key)
+    if (liveItems.length) {
+      const seenNames = new Set(liveItems.map(item => item.name))
+      const extras = guideItems.filter(item => !seenNames.has(item.name))
+      return { ...group, items: [...liveItems, ...extras], curated: extras.length > 0 }
+    }
+    return { ...group, items: guideItems, curated: guideItems.length > 0 }
+  }).filter(group => group.items.length)
+})
 
 function openCities() {
   document.getElementById('city-index-title')?.focus({ preventScroll: true })
@@ -233,11 +240,14 @@ async function loadFeatures() {
       if (pageNum >= (Number(result.data.pages) || 1)) break
     }
     records.value = items.map(item => {
-      const curated = suzhouGuide.find(entry => entry.city === item.city && entry.featureType === item.featureType && entry.name === item.name)
+      const cityKey = cities.find(c => c.name === item.city?.replace(/市$/, ''))?.id
+      const guideList = cityKey ? cityGuideFor(cityKey) : suzhouGuide
+      const curated = guideList.find(entry => entry.city === item.city && entry.featureType === item.featureType && entry.name === item.name)
       return {
         ...item,
         mediaId: curated?.id,
-        sources: item.sourceUrl ? [{ title: '资料来源', url: item.sourceUrl }] : [],
+        atlasId: curated?.atlasId,
+        sources: item.sourceUrl ? [{ title: '资料来源', url: item.sourceUrl }] : (curated?.sources || []),
       }
     })
   } catch {
