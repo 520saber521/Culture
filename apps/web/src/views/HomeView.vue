@@ -1,17 +1,17 @@
-﻿<template>
+<template>
   <div class="home-container fullpage-mode" ref="homeContainerRef" @touchstart="handleTouchStart" @touchend="handleTouchEnd">
-    <div class="fullpage-track" :style="fullpageTrackStyle">
+    <div class="fullpage-track" :class="{ 'no-transition': !trackReady }" :style="fullpageTrackStyle">
     <section class="carousel-section home-page" :aria-hidden="activeSection !== 0" :inert="activeSection !== 0">
       <HomeVideoCarousel :active="activeSection === 0" @enter-map="goToSection(1)" />
     </section>
 
     <section class="atlas-page home-page" :aria-hidden="activeSection !== 1" :inert="activeSection !== 1">
       <component :is="atlasView" v-if="atlasView" :active="activeSection === 1" :inert="!atlasRevealed" @ready="atlasReady = true" @navigation-lock="atlasLocked = $event" />
-      <AtlasScrollReveal v-if="activeSection === 1" :ready="atlasReady" :failed="atlasLoadFailed" @revealed="atlasRevealed = true" @retry="reloadAtlas" />
+      <AtlasScrollReveal v-if="activeSection === 1 && !directCityEntry" :ready="atlasReady" :failed="atlasLoadFailed" @revealed="atlasRevealed = true" @retry="reloadAtlas" />
     </section>
     </div>
 
-    <nav v-show="activeSection === 1 && atlasRevealed" class="fullpage-nav" aria-label="首页模块导航">
+    <nav v-show="activeSection === 1 && atlasRevealed && !atlasLocked" class="fullpage-nav" aria-label="首页模块导航">
       <button
         v-for="(section, index) in homeSections"
         :key="section.id"
@@ -29,7 +29,7 @@
       </button>
     </nav>
 
-    <div v-show="activeSection === 1 && atlasRevealed" class="fullpage-progress" aria-hidden="true">
+    <div v-show="activeSection === 1 && atlasRevealed && !atlasLocked" class="fullpage-progress" aria-hidden="true">
       <span :style="{ height: `${((activeSection + 1) / homeSections.length) * 100}%` }"></span>
     </div>
   </div>
@@ -44,9 +44,11 @@ import { ref, shallowRef, onMounted, onUnmounted, computed, watch } from 'vue'
 
 const route=useRoute(),router=useRouter()
 const isAtlasRoute=()=>route.query.atlas==='1'||!!route.query.city||!!route.query.item
+const directCityEntry = ref(Boolean(route.query.city || route.query.item))
+const trackReady = ref(false)
 const atlasView = shallowRef(null)
 const atlasReady = ref(false)
-const atlasRevealed = ref(false)
+const atlasRevealed = ref(directCityEntry.value)
 const atlasLoadFailed = ref(false)
 const reloadAtlas = () => window.location.reload()
 const atlasLocked = ref(false)
@@ -161,6 +163,7 @@ function handleTouchEnd(event) {
 onMounted(() => {
   document.body.classList.add('atlas-home-open')
   window.scrollTo(0, 0)
+  requestAnimationFrame(() => { trackReady.value = true })
   window.addEventListener('keydown', handleSectionKeydown)
   homeContainerRef.value?.addEventListener('wheel', handleSectionWheel, { passive: false })
   notifyHomeSectionChange(activeSection.value)
@@ -199,6 +202,9 @@ onUnmounted(() => {
   flex-direction: column;
   transition: transform 0.88s cubic-bezier(0.76, 0, 0.24, 1);
   will-change: transform;
+}
+.fullpage-track.no-transition {
+  transition: none;
 }
 
 .home-page {

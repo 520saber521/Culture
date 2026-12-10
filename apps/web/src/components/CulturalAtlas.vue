@@ -48,30 +48,142 @@
       <div class="atlas-bottom"><div class="theme-row" aria-label="文化主题"><span class="theme-label">循文脉探索</span><button v-for="t in themes" :key="t.id" :aria-pressed="theme === t.id" :class="{active:theme === t.id}" @click="setTheme(t.id)">{{ t.name }}</button></div><div class="atlas-footer"><span aria-live="polite">{{ theme === 'all' ? '全部 13 座城市' : `涉及 ${matchedCities} 座城市` }} · {{ totalItems }} 个条目</span><button @click="indexOpen = !indexOpen" :aria-expanded="indexOpen">城市索引 {{ indexOpen ? '−' : '+' }}</button><a class="water-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">水系 © OpenStreetMap</a><span class="atlas-note">{{ reading.recentCity ? `刚刚浏览 · ${cities.find(c=>c.id===reading.recentCity)?.name}` : '江河湖海，共此青绿' }}</span></div></div>
       <div v-if="indexOpen" class="city-index-panel"><button v-for="c in cities" :key="c.id" @click="enterCity({id:c.id})">{{ c.name }}<small>{{ counts[c.id] }}</small></button></div>
     </div>
-    <section v-if="city" ref="cityPanel" class="city-exhibition" :class="{ revealed: revealCity }" :inert="phase !== 'city' || !active" aria-label="城市文化展场" @scroll.passive="rememberCity" data-atlas-scroll>
-      <div class="exhibition-top"><button ref="cityBack" @click="back">← 返回江苏地图</button><div class="exhibition-actions"><label class="city-switch">切换城市 <select :value="city.id" aria-label="切换城市" @change="switchCity($event.target.value)"><option v-for="c in cities" :key="c.id" :value="c.id">{{ c.name }}</option></select></label><button @click="share">分享此城 ↗</button></div></div>
-      <header class="city-hero" :class="{ 'has-photo': heroPhotoReady }"><AtlasArtwork :city-id="city.id" :title="city.name" :src="city.image" priority @photo-state="heroPhotoReady = $event" /><div class="city-hero-copy"><span class="eyebrow">{{ city.id.toUpperCase() }} · CULTURAL PORTRAIT</span><h2>{{ city.name }}</h2><p>{{ city.tagline }}</p><div>{{ city.keywords.join(' · ') }}</div></div></header>
-      <div class="city-editorial"><p class="city-intro">{{ city.intro }}</p><CityMuseumLinks :city="city.id" /><div class="collection-title"><div><span class="eyebrow">THE COLLECTION</span><h3>在细节里，遇见{{ city.name }}</h3></div><span>八件文化切片 / 01—08</span></div>
-      <p v-if="theme !== 'all'" class="theme-notice">{{ counts[city.id] ? `已优先呈现「${themeName}」相关内容` : `本城暂无「${themeName}」条目，以下为全部文化内容` }}<button @click="setTheme('all')">查看全部文脉</button></p>
-      <button v-if="featured" class="culture-entry featured-entry" :data-item-id="featured.id" @click="openItem(featured,$event)"><div class="featured-art"><AtlasArtwork :city-id="city.id" :title="featured.title" :src="featured.image" :media-id="featured.id" /></div><div class="featured-copy"><span class="eyebrow">01 / 从这里读懂{{ city.name }}</span><h3>{{ featured.title }}</h3><p>{{ featured.summary }}</p><ul><li v-for="point in featured.observations" :key="point">{{ point }}</li></ul><span class="featured-link">走近这项文化 <b>↗</b></span></div></button>
-      <div class="collection-filters" aria-label="延伸内容分类"><span>七项延伸</span><button v-for="cat in ['全部',...categories]" :key="cat" :aria-pressed="category === cat" @click="setCategory(cat)">{{ cat }} <small>{{ cat === '全部' ? 7 : orderedItems.slice(1).filter(i=>i.category===cat).length }}</small></button></div>
-      <p v-if="!extensionItems.length" class="category-empty">该分类已作为上方主角展出，可选择其他分类继续阅读。</p>
-      <div class="collection-grid"><button v-for="(entry,i) in extensionItems" :key="entry.id" class="culture-entry" :data-item-id="entry.id" @click="openItem(entry,$event)"><div class="entry-art"><AtlasArtwork :city-id="city.id" :title="entry.title" :index="i" :src="entry.image" :media-id="entry.id"/><span class="entry-number">{{ String(orderedItems.findIndex(e=>e.id===entry.id)+1).padStart(2,'0') }}</span><span class="entry-arrow">↗</span></div><div class="entry-text"><span>{{ entry.category }}</span><h4>{{ entry.title }}</h4><p>{{ entry.summary }}</p></div></button></div></div>
-    </section>
-    <section v-if="item" ref="detailPanel" class="item-detail" role="dialog" aria-modal="true" :aria-label="item.title" @scroll.passive="rememberItem" data-atlas-scroll @keydown.tab="trapFocus">
-      <div class="exhibition-top"><button ref="detailBack" @click="back">← 返回{{ city.name }}展场</button><span>{{ cities.find(c=>c.id===item.cityId)?.name }} / {{ item.category }}</span><button @click="share">分享条目 ↗</button></div>
-      <div class="detail-layout"><div class="detail-art"><AtlasArtwork :city-id="item.cityId" :title="item.title" :src="item.image" :media-id="item.id" variant="detail" /></div><article><span class="eyebrow">CULTURAL CLOSE-UP</span><h2>{{ item.title }}</h2><p class="detail-lead">{{ item.summary }}</p><p v-for="paragraph in item.body" :key="paragraph">{{ paragraph }}</p><h3>值得细看的三个地方</h3><ol><li v-for="point in item.observations" :key="point">{{ point }}</li></ol>
-        <div class="sources">
-          <h3>资料与延伸阅读</h3>
-          <a v-for="source in item.sources" :key="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }} {{ source.kind === 'directory' ? '（资料入口）' : '' }} ↗</a>
-          <small v-for="media in itemPhotoCredits" :key="media.kind" class="item-photo-credit">
-            <a :href="media.sourceUrl" target="_blank" rel="noopener noreferrer">{{ media.kind === 'detail' ? '细节图' : '配图' }} · {{ media.credit }}</a>
-            <span aria-hidden="true"> · </span>
-            <a :href="media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ media.license }}</a>
-          </small>
-          <small>文字为文化导读；地域纹样为原创示意图，不作为文物或实景照片。</small>
+    <section v-if="city" ref="cityPanel" tabindex="-1" class="city-exhibition" :class="{ revealed: revealCity }" :inert="phase !== 'city' || !active" aria-label="城市文化展场" @scroll.passive="rememberCity" data-atlas-scroll>
+      <header class="city-hero" :class="{ 'has-photo': heroPhotoReady }">
+        <AtlasArtwork :city-id="city.id" :title="city.name" :src="city.image" priority @photo-state="heroPhotoReady = $event" />
+        <div class="city-hero-inner atlas-sheet-width">
+          <div class="city-hero-copy">
+            <span class="eyebrow">{{ city.id.toUpperCase() }} · CULTURAL PORTRAIT</span>
+            <h2>{{ city.name }}</h2>
+            <p>{{ city.tagline }}</p>
+            <div>{{ city.keywords.join(' · ') }}</div>
+          </div>
         </div>
-        <h3>沿着文脉继续看</h3><div class="related"><button v-for="related in relatedItems(item)" :key="related.id" @click="showRelated(related)">{{ related.title }} <span>↗</span></button></div></article></div>
+      </header>
+
+      <div class="city-editorial atlas-sheet-width">
+        <p class="city-intro">{{ city.intro }}</p>
+
+        <div class="collection-heading">
+          <div>
+            <span class="eyebrow">01—08 · 城市文化切片</span>
+            <h3>在细节里，遇见{{ city.name }}</h3>
+          </div>
+          <span class="collection-meta">共 {{ orderedItems.length }} 项档案</span>
+        </div>
+
+        <p v-if="theme !== 'all'" class="theme-notice">
+          {{ counts[city.id] ? `已优先呈现「${themeName}」相关内容` : `本城暂无「${themeName}」条目，以下为全部文化内容` }}
+          <button type="button" @click="setTheme('all')">查看全部文脉</button>
+        </p>
+
+        <button v-if="featured" type="button" class="culture-entry featured-entry" :data-item-id="featured.id" @click="openItem(featured,$event)">
+          <div class="featured-art"><AtlasArtwork :city-id="city.id" :title="featured.title" :src="featured.image" :media-id="featured.id" /></div>
+          <div class="featured-copy">
+            <span class="eyebrow">01 · 从这里读懂{{ city.name }}</span>
+            <h3>{{ featured.title }}</h3>
+            <p>{{ featured.summary }}</p>
+            <ul><li v-for="point in featured.observations" :key="point">{{ point }}</li></ul>
+            <span class="featured-link">走近这项文化 <b aria-hidden="true">↗</b></span>
+          </div>
+        </button>
+
+        <div class="collection-filters" aria-label="延伸内容分类">
+          <span>延伸阅读</span>
+          <div class="filter-pills">
+            <button v-for="cat in ['全部',...categories]" :key="cat" type="button" :aria-pressed="category === cat" @click="setCategory(cat)">
+              {{ cat }} <small>{{ cat === '全部' ? 7 : orderedItems.slice(1).filter(i=>i.category===cat).length }}</small>
+            </button>
+          </div>
+        </div>
+
+        <p v-if="!extensionItems.length" class="category-empty">该分类已作为上方主角展出，可选择其他分类继续阅读。</p>
+
+        <div v-if="picturedExtensions.length" class="collection-grid">
+          <button v-for="(entry,i) in picturedExtensions" :key="entry.id" type="button" class="culture-entry" :data-item-id="entry.id" @click="openItem(entry,$event)">
+            <div class="entry-art"><AtlasArtwork :city-id="city.id" :title="entry.title" :index="i" :src="entry.image" :media-id="entry.id"/></div>
+            <div class="entry-text">
+              <div class="entry-head">
+                <span class="entry-meta">{{ entryIndexLabel(entry) }} · {{ entry.category }}</span>
+                <span class="entry-arrow" aria-hidden="true">↗</span>
+              </div>
+              <h4>{{ entry.title }}</h4>
+              <p>{{ entry.summary }}</p>
+            </div>
+          </button>
+        </div>
+
+        <div v-if="textExtensions.length" class="text-extensions">
+          <div class="text-extensions-head"><span>更多{{ city.name }}文化笔记</span><small>{{ textExtensions.length }} 项文字档案</small></div>
+          <div class="text-extensions-grid">
+            <button v-for="entry in textExtensions" :key="entry.id" type="button" class="text-entry" :data-item-id="entry.id" @click="openItem(entry,$event)">
+              <span class="text-entry-num">{{ entryIndexLabel(entry) }}</span>
+              <div class="text-entry-body">
+                <span class="entry-meta">{{ entry.category }}</span>
+                <h4>{{ entry.title }}</h4>
+                <p>{{ entry.summary }}</p>
+              </div>
+              <span class="entry-arrow" aria-hidden="true">↗</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="city-museum-section">
+          <CityMuseumLinks :city="city.id" />
+        </div>
+
+        <nav class="city-journey" aria-label="城市漫游与站内联动">
+          <button type="button" class="journey-step" @click="switchCity(prevCity.id)">
+            <small>← 上一座城</small>
+            <strong>{{ prevCity.name }}</strong>
+          </button>
+          <div class="journey-links">
+            <button ref="cityBack" type="button" class="ui-btn-secondary" @click="back">← 返回江苏地图</button>
+            <router-link class="ui-btn-secondary" :to="{ path: '/culture', query: { city: city.name } }">看{{ city.name }}风物志 ↗</router-link>
+            <router-link class="ui-btn-secondary journey-create" :to="{ path: '/design', query: { prompt: cityDesignPrompt } }">用{{ city.name }}灵感创作 ↗</router-link>
+          </div>
+          <button type="button" class="journey-step journey-step--next" @click="switchCity(nextCity.id)">
+            <small>下一座城 →</small>
+            <strong>{{ nextCity.name }}</strong>
+          </button>
+        </nav>
+      </div>
+    </section>
+
+    <section v-if="item" ref="detailPanel" class="item-detail" role="dialog" aria-modal="true" :aria-label="item.title" @scroll.passive="rememberItem" data-atlas-scroll @keydown.tab="trapFocus">
+      <div class="detail-shell atlas-sheet-width">
+        <div class="detail-top">
+          <button ref="detailBack" type="button" class="ui-btn-text" @click="back">← 返回{{ city.name }}展场</button>
+          <span class="detail-crumb">{{ cities.find(c=>c.id===item.cityId)?.name }} · {{ item.category }}</span>
+          <button type="button" class="ui-btn-text" @click="share">分享条目 ↗</button>
+        </div>
+        <div class="detail-layout">
+          <div class="detail-art"><AtlasArtwork :city-id="item.cityId" :title="item.title" :src="item.image" :media-id="item.id" variant="detail" /></div>
+          <article>
+            <span class="eyebrow">{{ cities.find(c=>c.id===item.cityId)?.name }} · {{ item.category }}</span>
+            <h2>{{ item.title }}</h2>
+            <p class="detail-lead">{{ item.summary }}</p>
+            <p v-for="paragraph in item.body" :key="paragraph">{{ paragraph }}</p>
+            <h3>值得细看的三个地方</h3>
+            <ol><li v-for="point in item.observations" :key="point">{{ point }}</li></ol>
+            <div class="detail-create-bar">
+              <router-link class="ui-btn-secondary" :to="{ path: '/design', query: { prompt: itemDesignPrompt } }">以此文化为灵感去 AI 创作 ↗</router-link>
+            </div>
+            <div class="sources">
+              <h3>资料与延伸阅读</h3>
+              <a v-for="source in item.sources" :key="source.url" :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }} {{ source.kind === 'directory' ? '（资料入口）' : '' }} ↗</a>
+              <small v-for="media in itemPhotoCredits" :key="media.kind" class="item-photo-credit">
+                <a :href="media.sourceUrl" target="_blank" rel="noopener noreferrer">{{ media.kind === 'detail' ? '细节图' : '配图' }} · {{ media.credit }}</a>
+                <span aria-hidden="true"> · </span>
+                <a :href="media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ media.license }}</a>
+              </small>
+              <small>文字为文化导读；地域纹样为原创示意图，不作为文物或实景照片。</small>
+            </div>
+            <h3>沿着文脉继续看</h3>
+            <div class="related"><button v-for="related in relatedItems(item)" :key="related.id" type="button" @click="showRelated(related)">{{ related.title }} <span aria-hidden="true">↗</span></button></div>
+          </article>
+        </div>
+      </div>
     </section>
     <div v-if="notice" class="atlas-notice" role="status">{{ notice }}</div>
     <div v-if="manualLink" class="share-fallback"><label>复制此链接<input readonly :value="manualLink" @focus="$event.target.select()" aria-label="分享链接" /></label><button @click="manualLink = ''">关闭</button></div>
@@ -107,6 +219,14 @@ const counts=computed(()=>themeCounts(theme.value)),themeName=computed(()=>theme
 const matchedCities=computed(()=>Object.values(counts.value).filter(n=>n>0).length)
 const totalItems=computed(()=>Object.values(counts.value).reduce((a,b)=>a+b,0))
 const extensionItems=computed(()=>orderedItems.value.slice(1).filter(i=>category.value==='全部'||i.category===category.value))
+const picturedExtensions = computed(() => extensionItems.value.filter(entry => Boolean(entry.image || getMedia(entry.id).src)))
+const textExtensions = computed(() => extensionItems.value.filter(entry => !entry.image && !getMedia(entry.id).src))
+const cityIndex = computed(() => city.value ? cities.findIndex(c => c.id === city.value.id) : 0)
+const prevCity = computed(() => cities[(cityIndex.value - 1 + cities.length) % cities.length])
+const nextCity = computed(() => cities[(cityIndex.value + 1) % cities.length])
+const cityDesignPrompt = computed(() => city.value ? `请以江苏${city.value.name}文化意象（${city.value.keywords.join('、')}）为灵感，创作一幅新中式淡彩插画，构图舒展、线条细腻。` : '')
+const itemDesignPrompt = computed(() => item.value && city.value ? `请以江苏${city.value.name}「${item.value.title}」为文化主题进行原创插画创作：${item.value.summary}` : '')
+function entryIndexLabel(entry) { return String(orderedItems.value.findIndex(e => e.id === entry.id) + 1).padStart(2, '0') }
 const orderedItems=computed(()=>exhibitionItems(city.value,theme.value))
 const featured=computed(()=>orderedItems.value[0])
 const examples=computed(()=>themeExamples(cities,theme.value))
@@ -231,7 +351,7 @@ async function switchCity(id){
   restoring=true;heroPhotoReady.value=false;city.value=next;visitCity();await nextTick();restoreCity();restoring=false;commitRoute()
   portalAnimation.cancel();portalAnimation=cityPanel.value.animate([{opacity:0,transform:reduced.value?'none':'translateX(18px)'},{opacity:1,transform:'translateX(0)'}],{duration:reduced.value?60:240})
   await portalAnimation.finished.catch(()=>{});if(disposed||epoch!==navigationEpoch)return
-  phase.value='city';await nextTick();root.value.querySelector('.city-switch select')?.focus({preventScroll:true})
+  phase.value='city';await nextTick();cityPanel.value?.focus?.({preventScroll:true})
 }
 async function share(){
   const query=atlasQuery({},{city:city.value,item:item.value,theme:theme.value})
@@ -543,4 +663,539 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
  .roam-entry>span,.roam-entry small{display:none}
 }
 @media(max-width:880px){.atlas-sea-label{display:none}}
+
+/* City exhibition & detail editorial refinement */
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+.atlas-sheet-width {
+  width: 100%;
+  max-width: var(--container-std);
+  margin-inline: auto;
+  padding-inline: var(--brand-gutter);
+  box-sizing: border-box;
+}
+.city-exhibition,
+.item-detail {
+  background: var(--surface-paper-warm);
+  color: var(--ink-primary);
+}
+.city-hero {
+  position: relative;
+  height: clamp(360px, 44vw, 560px);
+  min-height: 300px;
+  border-bottom: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+.city-hero::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(90deg, rgb(24 26 22 / 72%) 0%, rgb(24 26 22 / 26%) 55%, transparent 88%);
+}
+.city-hero-inner {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  pointer-events: none;
+}
+.city-hero-copy {
+  position: static;
+  max-width: 560px;
+  color: #fff8e9;
+  pointer-events: auto;
+}
+.city-hero-copy .eyebrow {
+  font-size: 12px;
+  letter-spacing: .16em;
+  color: rgb(255 245 223 / 82%);
+}
+.city-hero-copy h2 {
+  font: 400 clamp(48px, 6.2vw, 84px)/1.08 var(--brand-display);
+  letter-spacing: .12em;
+  margin: var(--sp-3) 0 var(--sp-3);
+}
+.city-hero-copy p {
+  font: 400 clamp(17px, 1.8vw, 22px)/1.5 var(--brand-serif);
+  letter-spacing: .08em;
+  margin: 0;
+}
+.city-hero-copy > div {
+  font-size: 13px;
+  color: rgb(255 245 223 / 84%);
+  margin-top: var(--sp-3);
+  letter-spacing: .08em;
+}
+
+.city-editorial {
+  padding-top: var(--sp-12);
+  padding-bottom: var(--sp-16);
+}
+.city-intro {
+  font: 400 clamp(17px, 1.7vw, 20px)/1.9 var(--brand-serif);
+  color: var(--ink-primary);
+  max-width: 780px;
+  margin: 0 0 var(--sp-12);
+  padding-left: var(--sp-6);
+  border-left: 3px solid var(--brand-red);
+}
+.collection-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-4);
+  margin-bottom: var(--sp-8);
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+}
+.collection-heading .eyebrow {
+  font-size: 12px;
+  letter-spacing: .12em;
+  color: var(--brand-deep-green);
+}
+.collection-heading h3 {
+  font: 500 clamp(24px, 2.4vw, 30px)/1.3 var(--brand-serif);
+  margin: var(--sp-2) 0 0;
+  color: var(--ink-primary);
+}
+.collection-meta {
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink-muted);
+  white-space: nowrap;
+}
+
+.featured-entry {
+  display: grid;
+  grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+  gap: var(--sp-8);
+  width: 100%;
+  align-items: stretch;
+  text-align: left;
+  margin: 0 0 var(--sp-12);
+  padding: 0 0 var(--sp-8);
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+}
+.featured-art {
+  height: auto;
+  aspect-ratio: 16 / 10;
+  min-height: 280px;
+  background: var(--surface-inset);
+  overflow: hidden;
+}
+.featured-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  padding: var(--sp-8);
+}
+.featured-copy .eyebrow {
+  font-size: 12px;
+  letter-spacing: .1em;
+  color: var(--brand-red);
+}
+.featured-copy h3 {
+  font: 500 clamp(26px, 2.6vw, 34px)/1.3 var(--brand-serif);
+  margin: var(--sp-3) 0;
+  color: var(--ink-primary);
+}
+.featured-copy p {
+  font-size: 14px;
+  line-height: 1.8;
+  color: var(--ink-secondary);
+  margin: 0;
+}
+.featured-copy ul {
+  list-style: none;
+  padding: 0;
+  margin: var(--sp-4) 0 0;
+  font-size: 13px;
+  line-height: 1.9;
+  color: var(--ink-muted);
+}
+.featured-link {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  margin-top: var(--sp-6);
+  font-size: 13px;
+  color: var(--brand-red);
+}
+.featured-link b {
+  margin-left: 0;
+  font-size: 15px;
+  font-weight: 400;
+}
+
+.collection-filters {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: var(--sp-3) var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+.collection-filters > span {
+  font: 600 20px/1.3 var(--brand-serif);
+  color: var(--ink-primary);
+  margin-right: 0;
+}
+.filter-pills {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--sp-2);
+}
+.collection-filters button {
+  min-height: 36px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  color: var(--ink-secondary);
+  padding: 0 var(--sp-3);
+  font-size: 13px;
+  transition: color var(--duration-fast) var(--ease-ui), border-color var(--duration-fast) var(--ease-ui), background-color var(--duration-fast) var(--ease-ui);
+}
+.collection-filters button:hover {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+.collection-filters button[aria-pressed="true"] {
+  background: var(--brand-jade);
+  color: var(--brand-red);
+  border-color: var(--brand-red);
+}
+.collection-filters small {
+  margin-left: 4px;
+  font-variant-numeric: tabular-nums;
+  opacity: .85;
+}
+
+.collection-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-8) var(--sp-6);
+}
+.culture-entry {
+  min-width: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: var(--sp-4);
+  transition: border-color var(--duration-fast) var(--ease-ui);
+}
+.culture-entry:hover {
+  border-bottom-color: var(--brand-gold);
+}
+.culture-entry:hover h4,
+.culture-entry:hover .entry-arrow {
+  color: var(--brand-red);
+}
+.entry-art {
+  height: auto;
+  aspect-ratio: 3 / 2;
+  background: var(--surface-inset);
+}
+.entry-text {
+  padding: var(--sp-4) 0 0;
+}
+.entry-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  margin-bottom: var(--sp-2);
+}
+.entry-meta {
+  font-size: 12px;
+  letter-spacing: .04em;
+  color: var(--brand-deep-green);
+}
+.entry-head .entry-arrow {
+  position: static;
+  font-size: 14px;
+  color: var(--ink-muted);
+  transition: color var(--duration-fast) var(--ease-ui);
+}
+.entry-text h4 {
+  font: 500 20px/1.35 var(--brand-serif);
+  color: var(--ink-primary);
+  margin: 0 0 var(--sp-2);
+  transition: color var(--duration-fast) var(--ease-ui);
+}
+.entry-text p {
+  font-size: 13px;
+  line-height: 1.75;
+  color: var(--ink-muted);
+  margin: 0;
+}
+
+/* Clean text index for entries without photographs */
+.text-extensions {
+  margin-top: var(--sp-8);
+}
+.text-extensions-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  padding-bottom: var(--sp-3);
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.text-extensions-head span {
+  font: 600 18px/1.4 var(--brand-serif);
+  color: var(--ink-primary);
+}
+.text-extensions-head small {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.text-extensions-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-4) var(--sp-8);
+}
+.text-entry {
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr) auto;
+  align-items: start;
+  gap: var(--sp-3);
+  width: 100%;
+  padding: var(--sp-4) 0;
+  border: 0;
+  border-bottom: 1px solid var(--border-subtle);
+  background: transparent;
+  text-align: left;
+  color: var(--ink-primary);
+}
+.text-entry:hover h4,
+.text-entry:hover .entry-arrow {
+  color: var(--brand-red);
+}
+.text-entry-num {
+  font: 500 14px/1.4 Georgia, serif;
+  color: var(--brand-red);
+  padding-top: 2px;
+}
+.text-entry-body h4 {
+  font: 500 18px/1.4 var(--brand-serif);
+  margin: 4px 0 var(--sp-2);
+  transition: color var(--duration-fast) var(--ease-ui);
+}
+.text-entry-body p {
+  font-size: 13px;
+  line-height: 1.7;
+  color: var(--ink-muted);
+  margin: 0;
+}
+.text-entry .entry-arrow {
+  position: static;
+  font-size: 15px;
+  color: var(--ink-muted);
+  padding-top: 2px;
+}
+
+.city-museum-section {
+  margin-top: var(--sp-12);
+}
+
+.city-journey {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: var(--sp-6);
+  margin-top: var(--sp-12);
+  padding-top: var(--sp-8);
+  border-top: 1px solid var(--border-subtle);
+}
+.journey-step {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  padding: var(--sp-3) var(--sp-4);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  color: var(--ink-primary);
+  text-align: left;
+  transition: border-color var(--duration-fast) var(--ease-ui), color var(--duration-fast) var(--ease-ui);
+}
+.journey-step--next {
+  align-items: flex-end;
+  text-align: right;
+}
+.journey-step small {
+  font-size: 12px;
+  color: var(--ink-muted);
+}
+.journey-step strong {
+  font: 500 20px/1.3 var(--brand-serif);
+}
+.journey-step:hover {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+.journey-links {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: var(--sp-3);
+}
+.journey-links a {
+  text-decoration: none;
+}
+.journey-create {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+
+/* Detail panel refinement */
+.detail-shell {
+  padding-top: var(--sp-6);
+  padding-bottom: var(--sp-16);
+}
+.detail-top {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding-bottom: var(--sp-4);
+  margin-bottom: var(--sp-8);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.detail-crumb {
+  font-size: 13px;
+  color: var(--ink-muted);
+}
+.detail-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 0.92fr) minmax(0, 1.08fr);
+  gap: var(--sp-12);
+  padding: 0;
+}
+.detail-art {
+  height: min(62vh, 520px);
+  position: sticky;
+  top: var(--sp-6);
+}
+.detail-layout article .eyebrow {
+  font-size: 12px;
+  letter-spacing: .1em;
+  color: var(--brand-deep-green);
+}
+.detail-layout article h2 {
+  font: 500 clamp(28px, 3vw, 38px)/1.3 var(--brand-serif);
+  margin: var(--sp-3) 0 var(--sp-4);
+  color: var(--ink-primary);
+}
+.detail-layout article .detail-lead {
+  font: 400 18px/1.75 var(--brand-serif);
+  color: var(--ink-primary);
+  padding-bottom: var(--sp-4);
+  margin-bottom: var(--sp-4);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.detail-layout article p {
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--ink-secondary);
+  margin-bottom: var(--sp-4);
+}
+.detail-layout h3 {
+  font: 600 18px/1.4 var(--brand-serif);
+  color: var(--ink-primary);
+  margin: var(--sp-8) 0 var(--sp-3);
+}
+.detail-layout ol {
+  padding-left: 20px;
+  margin: 0;
+}
+.detail-layout li {
+  font-size: 14px;
+  line-height: 1.85;
+  color: var(--ink-secondary);
+  margin-bottom: var(--sp-2);
+}
+.detail-create-bar {
+  margin-top: var(--sp-6);
+}
+.detail-create-bar a {
+  text-decoration: none;
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+.sources a {
+  display: block;
+  color: var(--brand-red);
+  font-size: 13px;
+  margin: var(--sp-2) 0;
+  line-height: 1.6;
+}
+.sources small {
+  display: block;
+  font-size: 12px;
+  line-height: 1.7;
+  color: var(--ink-muted);
+}
+.related {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.related button {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  width: 100%;
+  min-height: 44px;
+  padding: var(--sp-2) var(--sp-3);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  text-align: left;
+  color: var(--ink-primary);
+  font-size: 13px;
+}
+.related button:hover {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+.related span {
+  float: none;
+}
+
+@media (max-width: 1023px) {
+  .featured-entry { grid-template-columns: 1fr; gap: var(--sp-4); }
+  .collection-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .text-extensions-grid { grid-template-columns: 1fr; }
+  .city-journey { grid-template-columns: 1fr 1fr; }
+  .journey-links { grid-column: 1 / -1; order: -1; }
+  .detail-layout { grid-template-columns: 1fr; gap: var(--sp-8); }
+  .detail-art { position: static; height: 320px; }
+  .related { grid-template-columns: 1fr; }
+}
+@media (max-width: 767px) {
+  .city-hero { height: 320px; }
+  .city-hero-copy h2 { font-size: 46px; }
+  .city-editorial { padding-top: var(--sp-8); padding-bottom: var(--sp-12); }
+  .city-intro { font-size: 16px; padding-left: var(--sp-4); margin-bottom: var(--sp-8); }
+  .featured-copy { padding: var(--sp-4); }
+  .collection-grid { grid-template-columns: 1fr; gap: var(--sp-6); }
+  .detail-crumb { display: none; }
+}
 </style>
