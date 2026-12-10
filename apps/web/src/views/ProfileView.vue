@@ -17,7 +17,7 @@
         <template v-if="works.length && !worksLoading">
           <div class="exhibit-grid" :class="'exhibit-count-' + featuredWorks.length">
             <button v-for="(item,index) in featuredWorks" :key="item.key" class="exhibit-card" @click="selectedItem=item">
-              <div class="exhibit-image"><img v-if="item.image && !brokenImages[item.image]" :src="item.image" :alt="item.title" @error="brokenImages[item.image]=true"><span v-else class="image-placeholder">暂未提供影像</span></div>
+              <div class="exhibit-image"><img v-media-guard loading="lazy" v-if="item.image && !brokenImages[item.image]" :src="item.image" :alt="item.title" @error="brokenImages[item.image]=true"><span v-else class="image-placeholder">暂未提供影像</span></div>
               <div class="exhibit-caption"><span class="exhibit-number">{{ String(index+1).padStart(2,'0') }}</span><div><p>{{ item.dateLabel || '我的创作' }}<span v-if="item.visibility"> · {{ item.visibility }}</span></p><h3>{{ item.title }}</h3><p v-if="index===0 && item.description" class="exhibit-description">{{ item.description }}</p></div><span class="open-mark" aria-hidden="true">↗</span></div>
             </button>
           </div>
@@ -33,7 +33,7 @@
           <nav v-if="collections.length" class="collection-filters" aria-label="收藏类别"><button v-for="filter in collectionFilters" :key="filter.id" :aria-pressed="collectionFilter===filter.id" @click="setCollectionFilter(filter.id)">{{ filter.label }}<span>{{ filter.count }}</span></button></nav>
           <div v-if="collectionLoading" class="loading-shelf" role="status"><i></i><p>正在整理你的收藏…</p></div>
           <div v-else-if="collectionError" class="error-note" role="status">收藏暂未加载成功，已有内容会为你保留。<button class="text-link" @click="loadCollections">重新加载收藏 ↗</button></div>
-          <div v-if="collections.length && !collectionLoading" class="collection-grid"><button v-for="item in visibleCollections" :key="item.key" class="collection-card" @click="selectedItem=item"><div class="collection-image"><img v-if="item.image && !brokenImages[item.image]" :src="item.image" :alt="item.title" loading="lazy" @error="brokenImages[item.image]=true"><span v-else class="image-placeholder">暂未提供影像</span></div><div><p class="card-category">{{ item.category }}</p><h3>{{ item.title }}</h3><p class="card-description">{{ item.description || '留住这一份喜欢，下次再来细读。' }}</p><span class="card-read">查看收藏 ↗</span></div></button></div>
+          <div v-if="collections.length && !collectionLoading" class="collection-grid"><button v-for="item in visibleCollections" :key="item.key" class="collection-card" @click="selectedItem=item"><div class="collection-image"><img v-media-guard v-if="item.image && !brokenImages[item.image]" :src="item.image" :alt="item.title" loading="lazy" @error="brokenImages[item.image]=true"><span v-else class="image-placeholder">暂未提供影像</span></div><div><p class="card-category">{{ item.category }}</p><h3>{{ item.title }}</h3><p class="card-description">{{ item.description || '留住这一份喜欢，下次再来细读。' }}</p><span class="card-read">查看收藏 ↗</span></div></button></div>
           <div v-else-if="!collectionLoading && !collectionError" class="collection-empty"><span aria-hidden="true">藏</span><div><h3>遇见喜欢的，就留在这里</h3><p>收藏一门手艺、一幅作品，给下一次创作积攒灵感。</p><router-link to="/culture" class="text-link">去发现第一份灵感 ↗</router-link></div></div>
           <button v-if="filteredCollections.length>6" class="more-collections" :aria-expanded="showAllCollections" @click="showAllCollections=!showAllCollections">{{ showAllCollections ? '收起收藏 −' : `展开全部 ${filteredCollections.length} 则收藏 +` }}</button>
         </section>
@@ -150,12 +150,19 @@
         </div>
       </template>
     </el-dialog>
-<el-dialog :model-value="!!selectedItem" @update:model-value="selectedItem=null" :title="selectedItem?.title" width="min(760px, calc(100vw - 32px))" class="profile-read-dialog" destroy-on-close><article v-if="selectedItem" class="detail-article"><img v-if="selectedItem.image && !brokenImages[selectedItem.image]" :src="selectedItem.image" :alt="selectedItem.title" @error="brokenImages[selectedItem.image]=true"><p class="eyebrow">{{selectedItem.category}}</p><p>{{selectedItem.content || '这份内容暂未提供文字介绍。'}}</p></article></el-dialog>
+<el-dialog :model-value="!!selectedItem" @update:model-value="selectedItem=null" :title="selectedItem?.title" width="min(760px, calc(100vw - 32px))" class="profile-read-dialog" destroy-on-close><article v-if="selectedItem" class="detail-article"><img v-media-guard loading="lazy" v-if="selectedItem.image && !brokenImages[selectedItem.image]" :src="selectedItem.image" :alt="selectedItem.title" @error="brokenImages[selectedItem.image]=true"><p class="eyebrow">{{selectedItem.category}}</p><p>{{selectedItem.content || '这份内容暂未提供文字介绍。'}}</p></article></el-dialog>
 </main></template>
 <script setup>
 import { ref, reactive, computed, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElAvatar, ElButton, ElDialog, ElDropdown, ElDropdownItem, ElDropdownMenu, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus'
+import 'element-plus/es/components/avatar/style/css'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/dropdown/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/input/style/css'
+import 'element-plus/es/components/message/style/css'
 import BrandButton from '@/components/BrandButton.vue'
 import { authApi, userWorkApi, collectionApi, removeToken } from '@/utils/api'
 const router=useRouter()

@@ -1,6 +1,6 @@
 <template>
   <div class="atlas-art" :style="{ '--art-ink': visual.ink, '--art-paper': visual.paper }" :class="{ 'has-photo': source && !failed }">
-    <img v-if="source && !failed" :src="source" :style="{ '--cover-position': media.position || '50% 50%', '--cover-position-mobile': media.mobilePosition || media.position || '50% 50%', '--photo-fit': media.fit || 'cover' }" :alt="media.alt || title" :loading="priority ? 'eager' : 'lazy'" :fetchpriority="priority ? 'high' : 'auto'" decoding="async" @load="emit('photo-state', true)" @error="failed = true; emit('photo-state', false)" />
+    <img v-media-guard v-if="source && !failed" :src="source" :style="{ '--cover-position': media.position || '50% 50%', '--cover-position-mobile': media.mobilePosition || media.position || '50% 50%', '--photo-fit': media.fit || 'cover' }" :alt="media.alt || title" loading="lazy" :fetchpriority="priority ? 'high' : 'auto'" decoding="async" @load="emit('photo-state', true)" @error="failed = true; emit('photo-state', false)" />
     <div v-else-if="media.kind && !thumbnail" class="media-reservation" :data-media-slot="`${media.entryId}:${media.kind}`">
       <span class="reservation-kicker">{{ media.kind === 'detail' ? '细看 / DETAIL' : '观物 / PORTRAIT' }}</span>
       <span class="reservation-title">{{ title }}</span>

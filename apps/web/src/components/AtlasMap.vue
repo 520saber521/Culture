@@ -32,7 +32,6 @@
       </button>
     </div>
     <div v-if="debugOcean && !fallback" v-show="active && phase === 'overview' && !waterFocus" ref="oceanPanel" class="ocean-panel" data-atlas-scroll />
-    <span v-if="!ready" class="map-loading" role="status">正在展开江苏山水…</span>
     <span v-if="waterTip && active && phase === 'overview'" class="water-tip" :style="{left:`${tipPosition.x}px`,top:`${tipPosition.y}px`}" role="tooltip">{{ waterStories[waterTip].title }}<small>点击读水岸故事 ↗</small></span>
   </div>
 </template>
@@ -332,11 +331,18 @@ function draw(now) {
     model.lastGroundZ = groundZ
     model.group.visible = visible
   }
-  if (!stage?.draw(now, elapsed, props.reduced, oceanOpacity)) {
-    ocean?.update(elapsed, props.reduced, oceanOpacity, camera, scene.environment)
-    renderer.render(scene, camera)
+  let staged
+  try {
+    staged = stage?.draw(now, elapsed, props.reduced, oceanOpacity)
+    if (!staged && ready.value) {
+      ocean?.update(elapsed, props.reduced, oceanOpacity, camera, scene.environment)
+      renderer.render(scene, camera)
+    }
+  } catch {
+    enableFallback()
+    return
   }
-  if (!ready.value) { ready.value = true; emit('ready') }
+  if (staged && !ready.value) { ready.value = true; emit('ready') }
   if (labelsVisible.value) {
     const visibleLandmarks = miniatures.filter(model => model.group.visible)
     const landmarkLift = visibleLandmarks.map(model => `${model.id}:${Math.round(model.group.parent.position.z / 2)}`).join(',')
@@ -498,7 +504,7 @@ onBeforeUnmount(() => {
 <style scoped>
 @font-face{font-family:"Atlas City Serif";src:url('/fonts/atlas-city-serif.woff2') format('woff2');font-weight:600;font-style:normal;font-display:swap}
 .atlas-map{position:absolute;inset:80px 0 100px;isolation:isolate}
-.atlas-map canvas{width:100%;height:100%;display:block;opacity:0;transition:opacity 1s}
+.atlas-map canvas{width:100%;height:100%;display:block;opacity:0}
 .map-ready canvas{opacity:1}
 .city-labels,.city-label-leaders{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .city-labels{
@@ -537,7 +543,6 @@ onBeforeUnmount(() => {
 .flat-map path.flat-water-hit{fill:transparent;stroke:none;pointer-events:fill;cursor:pointer}
 .water-tip{position:absolute;z-index:4;pointer-events:none;background:var(--brand-surface);border:1px solid var(--brand-line);border-left:2px solid var(--brand-red);padding:9px 12px;font:16px var(--brand-serif);color:var(--brand-deep-green)}
 .water-tip small{display:block;margin-top:4px;font:10px var(--brand-sans);color:var(--brand-muted)}
-.map-loading{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);color:#7f7157;letter-spacing:.2em;font-size:13px}
 @media(max-width:720px){.atlas-map{inset:165px 0 168px}.city-map-label{font-size:14px}
 
 }

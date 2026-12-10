@@ -16,20 +16,16 @@
     "install:clean": "rimraf node_modules package-lock.json && npm install"
   },
   "dependencies": {
-    "@element-plus/icons-vue": "^2.3.2",
     "@react-three/drei": "^10.7.9",
     "@react-three/fiber": "^9.8.2",
     "@react-three/postprocessing": "^3.2.2",
-    "@surely-vue/table": "^5.0.12",
     "@tiptap/pm": "^3.33.0",
     "@tiptap/starter-kit": "^3.33.0",
     "@tiptap/vue-3": "^3.33.0",
     "echarts": "^6.1.0",
     "element-plus": "^2.11.4",
-    "fullpage.js": "^4.0.37",
     "leva": "^0.10.1",
     "maplibre-gl": "^6.17.0",
-    "motion-v": "^2.11.1",
     "postprocessing": "^6.39.6",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
@@ -39,8 +35,6 @@
   },
   "devDependencies": {
     "@vitejs/plugin-vue": "^6.0.1",
-    "cheerio": "^1.2.0",
-    "less": "^4.4.2",
     "node-fetch": "^3.3.2",
     "vite": "^7.1.7"
   }

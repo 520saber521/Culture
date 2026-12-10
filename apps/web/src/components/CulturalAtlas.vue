@@ -2,7 +2,7 @@
   <div ref="root" class="cultural-atlas" :class="{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus }" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]" @pointermove.passive="clouds?.scatter($event)" @pointerleave="clouds?.settle()">
     <AtlasLandscape />
     <AtlasClouds ref="clouds" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
-    <AtlasMap :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @select="enterCity" @hover="hover = $event" />
+    <AtlasMap :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event" />
     <div class="overview-ui" :inert="phase !== 'overview' || !active">
       <nav class="water-entries" aria-label="水系近景">
         <span>观水</span><button v-for="(story,id) in waterStories" :key="id" :ref="el=>waterButtons[id]=el" :aria-pressed="waterFocus===id" @click="openWater(id)">{{ story.name }}</button>
@@ -95,7 +95,7 @@ let storage;try {storage=window.sessionStorage} catch {}
 const reading=ref(loadReading(storage)),category=ref('全部'),notice=ref(''),manualLink=ref('')
 let readingTimer=null,noticeTimer=null,navigationEpoch=0,restoring=false
 const props = defineProps({ active: Boolean })
-const emit = defineEmits(['navigation-lock'])
+const emit = defineEmits(['navigation-lock', 'ready'])
 const heroPhotoReady=ref(false)
 const mapRef=ref(null),root=ref(null),cityPanel=ref(null),detailPanel=ref(null),cityBack=ref(null),detailBack=ref(null)
 const clouds = ref(null)

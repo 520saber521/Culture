@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import formalApp from '../src/app.js'
 import { createLocalApp } from '../src/local-app.js'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXsQAAAAASUVORK5CYII='
@@ -15,21 +16,22 @@ const env = {
   VOLCENGINE_MODEL: 'test-renderer',
 }
 
-async function imageFixture(t) {
+async function imageFixture(t, environment = { VOLCENGINE_AGENT_REFERENCE_INPUT: 'text' }) {
   const root = mkdtempSync(join(tmpdir(), 'cultural-image-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   const app = createLocalApp(root)
   const credentials = { username: 'artist', password: 'test-password' }
   const post = (path, body, authorization = {}) => app.request(path, {
     method: 'POST', headers: { ...headers, ...authorization }, body: JSON.stringify(body),
-  }, env)
+  }, { ...env, ...environment })
   assert.equal((await post('/api/auth/register', { ...credentials, confirmPassword: credentials.password })).status, 200)
   const login = await post('/api/auth/login', credentials)
   const auth = { authorization: `Bearer ${(await login.json()).data.token}` }
   const upstream = []
-  const mock = { plan: null, renderStatus: 200 }
+  const mock = { plan: null, toolName: 'generateImage', renderStatus: 200 }
   t.mock.method(globalThis, 'fetch', async (url, init) => {
-    const path = new URL(url).pathname
+    const { hostname, pathname: path } = new URL(url)
+    assert.equal(hostname, 'ark.cn-beijing.volces.com')
     const body = JSON.parse(init.body)
     upstream.push({ path, body })
     if (path.endsWith('/images/generations')) {
@@ -47,7 +49,7 @@ async function imageFixture(t) {
           tool_calls: [{
             id: 'image-tool-call',
             type: 'function',
-            function: { name: 'generateImage', arguments: JSON.stringify(mock.plan) },
+            function: { name: mock.toolName, arguments: JSON.stringify(mock.plan) },
           }],
         },
       }],
@@ -205,4 +207,149 @@ test('failed renders do not return updated memory and legacy references pass the
   assert.equal(result.status, 502)
   assert.equal((await result.json()).data, null)
   assert.match(JSON.stringify(upstream[0].body.messages), /上一轮用户指令：画立体的南京云锦/)
+})
+
+test('the vision planner localizes the edit and sends its scope to Seedream', async (t) => {
+  const { post, auth, mock, upstream } = await imageFixture(t, {})
+  const editScope = {
+    target: '主画面后方的深红色背景',
+    change: '换成宣纸白，保留原背景范围',
+    preserve: '上方金色标题、中央云锦和下方留白',
+  }
+  mock.plan = { prompt: '把背景换成宣纸白。', composition: 'square', editScope }
+  const result = await post(imagePath, {
+    agent: true,
+    prompt: '只把背景改成宣纸白',
+    image: reference,
+    referenceSize: '1600x2560',
+    memory: { title: '锦上金陵' },
+  }, auth)
+  const payload = await result.json()
+  assert.equal(result.status, 200, JSON.stringify(payload))
+  const [planner, renderer] = upstream
+  assert.equal(planner.body.tool_choice, 'required')
+  assert.deepEqual(planner.body.tools.map(({ function: fn }) => fn.name), ['generateImage', 'clarifyEdit'])
+  const userContent = planner.body.messages.find(({ role }) => role === 'user').content
+  assert.deepEqual(userContent.find(({ type }) => type === 'image_url').image_url, { url: reference })
+  assert.match(userContent.find(({ type }) => type === 'text').text, /锦上金陵/)
+  assert.equal(renderer.body.image, reference)
+  assert.equal(renderer.body.size, '1600x2560')
+  assert.match(renderer.body.prompt, /编辑目标：主画面后方的深红色背景/)
+  assert.match(renderer.body.prompt, /原图中保留：上方金色标题、中央云锦和下方留白/)
+  assert.match(renderer.body.prompt, /标题逐字使用「锦上金陵」/)
+  assert.deepEqual(payload.data.plan.editScope, editScope)
+})
+
+test('an ambiguous edit asks for a target and never reaches Seedream', async (t) => {
+  const { post, auth, mock, upstream } = await imageFixture(t, {})
+  const image = 'https://images.example.test/object/sign/poster.png?token=example'
+  mock.toolName = 'clarifyEdit'
+  mock.plan = { question: '想改上方标题旁边的纹样，还是右下角的纹样？' }
+  const result = await post(imagePath, { agent: true, prompt: '把那个纹样变浅', image }, auth)
+  assert.equal(result.status, 422)
+  assert.equal((await result.json()).message, mock.plan.question)
+  assert.deepEqual(upstream.map(({ path }) => path), ['/api/v3/chat/completions'])
+  const content = upstream[0].body.messages.find(({ role }) => role === 'user').content
+  assert.deepEqual(content.find(({ type }) => type === 'image_url').image_url, { url: image })
+
+  mock.toolName = 'generateImage'
+  mock.plan = { prompt: '调整纹样颜色。', composition: 'square' }
+  const missingScope = await post(imagePath, { agent: true, prompt: '让右下角纹样浅一点', image }, auth)
+  assert.equal(missingScope.status, 502)
+  assert.deepEqual(upstream.map(({ path }) => path), ['/api/v3/chat/completions', '/api/v3/chat/completions'])
+})
+
+test('cloud clarification releases the reservation and omits the attempt from image history', async (t) => {
+  let generation = { id: 23, user_id: 7, status: 'pending', prompt: null }
+  t.mock.method(globalThis, 'fetch', async (input, init) => {
+    const url = new URL(input)
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: 'mock-artist' })
+    if (url.pathname === '/rest/v1/profiles') return Response.json({ id: 7, status: 1, role: 'user' })
+    if (url.pathname === '/rest/v1/rpc/reserve_ai_generation') return Response.json(generation.id)
+    if (url.pathname === '/rest/v1/ai_generations' && init.method === 'PATCH') {
+      assert.equal(url.searchParams.get('id'), 'eq.23')
+      assert.equal(url.searchParams.get('user_id'), 'eq.7')
+      generation = { ...generation, ...JSON.parse(init.body) }
+      return new Response(null, { status: 204 })
+    }
+    if (url.pathname === '/rest/v1/ai_generations' && init.method === 'GET') {
+      assert.equal(url.searchParams.get('prompt'), 'not.is.null')
+      return Response.json(generation.prompt === null ? [] : [generation])
+    }
+    if (url.pathname === '/api/v3/chat/completions') return Response.json({
+      id: 'clarification-result',
+      model: 'test-planner',
+      choices: [{
+        index: 0,
+        finish_reason: 'tool_calls',
+        message: {
+          role: 'assistant',
+          content: null,
+          tool_calls: [{
+            id: 'clarification',
+            type: 'function',
+            function: { name: 'clarifyEdit', arguments: JSON.stringify({ question: '想改哪一处纹样？' }) },
+          }],
+        },
+      }],
+    })
+    throw new Error(`Unexpected upstream request to ${url.pathname}`)
+  })
+  const cloudEnv = {
+    ...env,
+    SUPABASE_URL: 'https://cultural-fixture.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'fixture-public',
+    SUPABASE_SECRET_KEY: 'fixture-secret',
+    UPSTASH_REDIS_REST_URL: '',
+    VOLCENGINE_AGENT_REFERENCE_INPUT: 'vision',
+  }
+  const authorized = { ...headers, authorization: 'Bearer fixture-token' }
+  const response = await formalApp.request(imagePath, {
+    method: 'POST',
+    headers: authorized,
+    body: JSON.stringify({ agent: true, prompt: '把那个纹样变浅', image: reference }),
+  }, cloudEnv)
+  const question = await response.json()
+  assert.equal(response.status, 422, JSON.stringify(question))
+  assert.equal(question.message, '想改哪一处纹样？')
+  assert.equal(generation.status, 'failed')
+  assert.equal(generation.prompt, null)
+  const history = await formalApp.request('/api/ai/design/history', { headers: authorized }, cloudEnv)
+  assert.deepEqual((await history.json()).data.records, [])
+})
+
+test('a canvas selection sends one authoritative bbox to the interactive Seedream model', async (t) => {
+  const { post, auth, mock, upstream } = await imageFixture(t, {
+    VOLCENGINE_EDIT_MODEL: 'test-editor',
+  })
+  const editRegion = [120, 180, 640, 760]
+  mock.plan = {
+    prompt: '换成淡青色，忽略模型额外提供的区域 <bbox>1 2 3 4</bbox>。',
+    composition: 'square',
+    changeAspectRatio: true,
+    editScope: { target: '画面右下角', change: '把云纹改成淡青色', preserve: '框外的标题和主体' },
+  }
+  const result = await post(imagePath, {
+    agent: true, prompt: '把选区中的纹样改成淡青色', image: reference, referenceSize: '1600x2560', editRegion,
+  }, auth)
+  assert.equal(result.status, 200)
+  assert.match(JSON.stringify(upstream[0].body.messages), /框选坐标为 120 180 640 760/)
+  assert.equal(upstream[1].body.model, 'test-editor')
+  assert.equal(upstream[1].body.image, reference)
+  assert.equal(upstream[1].body.size, '1600x2560')
+  assert.deepEqual(upstream[1].body.prompt.match(/<bbox>.*?<\/bbox>/g), ['<bbox>120 180 640 760</bbox>'])
+
+  const direct = await post(imagePath, {
+    agent: false, prompt: '移除选区内的纹样', image: reference, referenceSize: '1440x2560', editRegion,
+  }, auth)
+  assert.equal(direct.status, 200)
+  assert.equal(upstream[2].body.model, 'test-editor')
+  assert.equal(upstream[2].body.size, '1440x2560')
+  assert.match(upstream[2].body.prompt, /<bbox>120 180 640 760<\/bbox>.*\n移除选区内的纹样/)
+
+  for (const [image, region] of [[reference, [1, 2, 1000, 25]], [reference, [15, 16, 14, 64]], ['', editRegion]]) {
+    const invalid = await post(imagePath, { prompt: '调色', image, editRegion: region }, auth)
+    assert.equal(invalid.status, 400)
+  }
+  assert.equal(upstream.length, 3)
 })

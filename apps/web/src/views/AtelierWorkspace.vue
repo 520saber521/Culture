@@ -1,5 +1,8 @@
 <script setup>
 import BrandButton from '@/components/BrandButton.vue'
+import ArtworkEditBoard from '@/components/ArtworkEditBoard.vue'
+import { ElDialog } from 'element-plus'
+import 'element-plus/es/components/dialog/style/css'
 import { computed, nextTick, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { del, get, post, getToken } from '@/utils/api/request'
@@ -15,6 +18,8 @@ const attachmentTurnId = ref(null)
 const busy = ref(false)
 const error = ref('')
 const preview = ref('')
+const editDraft = ref(null)
+const openingEditor = ref(false)
 const sidebarOpen = ref(false)
 const historyOpen = ref(false)
 const historyLoading = ref(false)
@@ -183,11 +188,22 @@ async function generate(turn) {
     const result = await post('/ai/image/generate', {
       prompt: turn.prompt,
       image: turn.source || undefined,
-      referenceSize: sourceTurn?.plan?.size ?? (sourceTurn && !sourceTurn.agent ? '2048x2048' : undefined),
+      editRegion: turn.editRegion || undefined,
+      referenceSize: turn.referenceSize || (sourceTurn?.plan?.size ?? (sourceTurn && !sourceTurn.agent ? '2048x2048' : undefined)),
       memory: turn.agent ? sourceTurn?.plan?.memory : undefined,
       previousInstruction: turn.agent && !sourceTurn?.plan?.memory ? sourceTurn?.prompt : undefined,
       agent: turn.agent === true,
     })
+    if (result.code === 422 && active.value?.id === session.id) {
+      if (turn.editor) reopenEdit(turn, result.message)
+      else {
+        prompt.value = turn.prompt
+        attachment.value = turn.source
+        attachmentTurnId.value = turn.sourceTurnId ?? null
+        attachmentName.value = turn.sourceName || '参考图片'
+        nextTick(() => composerInput.value?.focus())
+      }
+    }
     if (result.code !== 200 || !result.data?.url) throw new Error(result.message || '图片生成失败')
     turn.output = result.data.url
     turn.plan = result.data.plan
@@ -207,26 +223,29 @@ async function generate(turn) {
 }
 function send() {
   if (!canSend.value) return
+  const draft = {
+    prompt: prompt.value.trim(),
+    source: attachment.value || latestArtwork.value?.output || '',
+    sourceTurnId: attachment.value ? attachmentTurnId.value : latestArtwork.value?.id,
+    sourceName: attachmentName.value,
+    agent: useImageAgent.value,
+  }
+  prompt.value = ''
+  removeAttachment()
+  startGeneration(draft)
+}
+function startGeneration(draft) {
   if (!active.value) newSession(false)
-  const value = prompt.value.trim()
-  const source = attachment.value || latestArtwork.value?.output || ''
-  const sourceTurnId = attachment.value ? attachmentTurnId.value : latestArtwork.value?.id
   const session = active.value
   session.turns.push({
     id: crypto.randomUUID(),
-    prompt: value,
-    source,
-    sourceTurnId,
-    sourceName: attachmentName.value,
-    agent: useImageAgent.value,
+    ...draft,
     output: '',
     status: 'loading',
     error: '',
     createdAt: Date.now(),
   })
-  if (active.value.title === '未题画稿') active.value.title = value.slice(0, 18)
-  prompt.value = ''
-  removeAttachment()
+  if (session.title === '未题画稿') session.title = draft.prompt.slice(0, 18)
   generate(session.turns.at(-1))
 }
 function retry(turn, direct = false) {
@@ -234,15 +253,56 @@ function retry(turn, direct = false) {
   if (direct) turn.agent = false
   generate(turn)
 }
-async function continueFrom(turn) {
+async function openArtworkEditor(turn) {
+  if (busy.value || openingEditor.value) return
   const currentId = activeId.value
-  const output = await refreshOutput(turn)
-  if (activeId.value !== currentId) return
-  attachment.value = output
-  attachmentTurnId.value = turn.id
-  attachmentName.value = '上一轮作品'
-  prompt.value = '请基于这张图片继续修改：'
-  nextTick(() => composerInput.value?.focus())
+  openingEditor.value = true
+  try {
+    const image = await refreshOutput(turn)
+    if (activeId.value === currentId && !busy.value && image) {
+      editDraft.value = { image, sourceTurnId: turn.id, sourceName: '参考画稿' }
+    }
+  } finally {
+    openingEditor.value = false
+  }
+}
+function openAttachmentEditor() {
+  editDraft.value = {
+    image: attachment.value,
+    sourceTurnId: attachmentTurnId.value,
+    sourceName: attachmentName.value,
+    instruction: prompt.value,
+    fromComposer: true,
+  }
+}
+function reopenEdit(turn, question) {
+  editDraft.value = {
+    image: turn.source,
+    sourceTurnId: turn.sourceTurnId,
+    sourceName: turn.sourceName,
+    region: turn.editRegion,
+    ...turn.editor,
+    question,
+  }
+}
+function applyEdit(change) {
+  const draft = editDraft.value
+  if (!draft || busy.value) return
+  editDraft.value = null
+  if (draft.fromComposer) {
+    prompt.value = ''
+    removeAttachment()
+  }
+  startGeneration({
+    prompt: change.prompt,
+    source: draft.image,
+    sourceTurnId: draft.sourceTurnId,
+    sourceName: draft.sourceName,
+    referenceSize: change.referenceSize,
+    editRegion: change.region,
+    editor: { instruction: change.instruction, operation: change.operation },
+    agent: true,
+  })
 }
 async function download(turn) {
   const url = await refreshOutput(turn)
@@ -296,6 +356,7 @@ async function deleteHistory(item) {
   await loadHistory(historyRecords.value.length === 1 ? Math.max(1, historyPage.value - 1) : historyPage.value)
 }
 watch(activeId, () => {
+  editDraft.value = null
   for (const turn of turns.value) {
     if (turn.status === 'done' && turn.generationId) refreshOutput(turn)
   }
@@ -342,7 +403,7 @@ onMounted(async () => {
 
       <div ref="stream" class="studio-stream">
         <div v-if="!turns.length" class="welcome">
-          <div class="welcome-art"><img src="/jiangnan-atelier-hero.png" alt="江南画案与园林水乡的原创手绘插画"><span class="art-stamp">灵感<br>入画</span></div>
+          <div class="welcome-art"><img v-media-guard loading="lazy" src="/jiangnan-atelier-hero.png" alt="江南画案与园林水乡的原创手绘插画"><span class="art-stamp">灵感<br>入画</span></div>
           <div class="welcome-copy"><div class="eyebrow"><span></span> 以画为笺，与 AI 共作</div><h2>以一纸灵感，<br><em>绘万象新意。</em></h2><p>上传一张旧图，或从一句想象开始。每一次对话，都是画面生长的新一笔。</p></div>
           <div class="ideas-heading"><span>灵感题签</span><span>选一题落笔，或在下方自由描述</span></div>
           <div class="ideas">
@@ -354,19 +415,31 @@ onMounted(async () => {
           <article v-for="(turn, index) in turns" :key="turn.id" class="turn">
             <div class="turn-rail"><span>{{ String(index + 1).padStart(2, '0') }}</span><i></i></div>
             <div class="turn-body">
-              <div class="turn-label">我的创作指令 <span>· {{ dateLabel(turn.createdAt) }}</span></div>
-              <div class="request-card"><p>{{ turn.prompt }}</p><button v-if="turn.source" class="source-image" @click="preview = turn.source"><img :src="turn.source" alt="本轮参考图片"><span>参考画稿 ↗</span></button></div>
+              <div class="turn-label">{{ turn.editRegion ? '局部编辑' : '我的创作指令' }} <span>· {{ dateLabel(turn.createdAt) }}</span></div>
+              <div class="request-card"><p>{{ turn.prompt }}</p><button v-if="turn.source" class="source-image" @click="preview = turn.source"><img v-media-guard loading="lazy" :src="turn.source" alt="本轮参考图片"><span>参考画稿 ↗</span></button></div>
               <div class="reply-label"><span class="reply-seal">造</span><span>造物手帖</span><span class="reply-sub">· 本轮作品</span></div>
               <div v-if="turn.status === 'loading'" class="generating" role="status"><span class="ink-loader"></span><div><strong>正在研墨作画</strong><small>{{ turn.agent ? '正在整理指令并生成图片…' : '画面生成中，请稍候片刻…' }}</small></div></div>
               <div v-else-if="turn.status === 'error'" class="generation-error">
                 <strong>此笔未成</strong><span>{{ turn.error }}</span>
                 <template v-if="getToken()">
+                  <button v-if="turn.editor" :disabled="busy" @click="reopenEdit(turn)">调整编辑 ↗</button>
                   <button :disabled="busy" @click="retry(turn)">重新生成 ↗</button>
                   <button v-if="turn.agent" :disabled="busy" @click="retry(turn, true)">直接生成 ↗</button>
                 </template>
                 <button v-else @click="router.push('/login?redirect=/design')">前往登录 ↗</button>
               </div>
-              <div v-else class="artwork-card"><button class="artwork-image" @click="previewOutput(turn)"><img :src="turn.output" :alt="'第' + (index + 1) + '轮生成作品'"><span>查看大图 ↗</span></button><div class="artwork-footer"><div><span class="artwork-number">作品 {{ String(index + 1).padStart(2, '0') }}</span><strong>画意已成</strong></div><div class="artwork-actions"><button @click="previewOutput(turn)">查看大图</button><button @click="download(turn)">下载</button><button :disabled="busy" @click="retry(turn)">重新生成</button><button class="continue-button" @click="continueFrom(turn)">继续修改 ↗</button></div></div></div>
+              <div v-else class="artwork-card">
+                <button type="button" class="artwork-image" @click="previewOutput(turn)"><img v-media-guard loading="lazy" :src="turn.output" :alt="'第' + (index + 1) + '轮生成作品'"><span>查看大图 ↗</span></button>
+                <div class="artwork-footer">
+                  <div><span class="artwork-number">作品 {{ String(index + 1).padStart(2, '0') }}</span><strong>画意已成</strong></div>
+                  <div class="artwork-actions">
+                    <button type="button" @click="previewOutput(turn)">查看大图</button>
+                    <button type="button" @click="download(turn)">下载</button>
+                    <button type="button" :disabled="busy" @click="retry(turn)">重新生成</button>
+                    <button type="button" class="continue-button" :disabled="busy || openingEditor" @click="openArtworkEditor(turn)">编辑画板 ↗</button>
+                  </div>
+                </div>
+              </div>
               <details v-if="turn.status === 'done' && turn.plan" class="artwork-plan">
                 <summary>查看生图指令 <span>{{ turn.plan.size.replace('x', ' × ') }}</span></summary>
                 <p>{{ turn.plan.prompt }}</p>
@@ -379,7 +452,7 @@ onMounted(async () => {
       <div class="composer-wrap" @dragover.prevent @drop.prevent="handleDrop">
         <div v-if="error" class="composer-error" role="alert">{{ error }} <button aria-label="关闭提示" @click="error = ''">×</button></div>
         <div class="composer">
-          <div v-if="attachment" class="attachment"><button class="attachment-preview" @click="preview = attachment"><img :src="attachment" alt="待创作的参考图"></button><span>{{ attachmentName || '参考图片' }}</span><button class="remove-attachment" aria-label="移除图片" @click="removeAttachment">×</button></div>
+          <div v-if="attachment" class="attachment"><button class="attachment-preview" @click="preview = attachment"><img v-media-guard loading="lazy" :src="attachment" alt="待创作的参考图"></button><span>{{ attachmentName || '参考图片' }}</span><button type="button" class="attachment-edit" :disabled="busy" @click="openAttachmentEditor">编辑画板</button><button class="remove-attachment" aria-label="移除图片" @click="removeAttachment">×</button></div>
           <textarea ref="composerInput" v-model="prompt" rows="2" maxlength="2000" placeholder="写下你的画面想法，或上传图片后描述想修改的地方…" :disabled="busy" @keydown="handleKeydown"></textarea>
           <div class="composer-toolbar">
             <div>
@@ -394,13 +467,14 @@ onMounted(async () => {
       </div>
     </main>
 
+    <ArtworkEditBoard v-if="editDraft" :draft="editDraft" @apply="applyEdit" @close="editDraft = null" />
     <el-dialog v-model="historyOpen" title="云端创作记录" width="min(680px, calc(100vw - 32px))">
       <p v-if="historyLoading" role="status">正在加载…</p>
       <p v-if="historyError" role="status">{{ historyError }}</p>
       <p v-else-if="!historyLoading && !historyRecords.length">{{ historyLocal ? '本地作品保存在当前浏览器的创作档案。' : '暂无云端创作记录。' }}</p>
       <ul class="cloud-history-list">
         <li v-for="item in historyRecords" :key="item.id">
-          <a v-if="item.url" :href="item.url" target="_blank" rel="noopener noreferrer"><img :src="item.url" alt="生成图片" loading="lazy"></a>
+          <a v-if="item.url" :href="item.url" target="_blank" rel="noopener noreferrer"><img v-media-guard :src="item.url" alt="生成图片" loading="lazy"></a>
           <div><p>{{ item.prompt }}</p><small>{{ dateLabel(new Date(item.createTime)) }} · {{ ({ succeeded: '已完成', failed: '生成失败', pending: '生成中' })[item.status] }}</small></div>
           <button v-if="item.status !== 'pending'" :disabled="deletingRecord !== null" @click="deleteHistory(item)">删除</button>
         </li>
@@ -410,11 +484,19 @@ onMounted(async () => {
         <button :disabled="historyPage === historyPages || historyLoading" @click="loadHistory(historyPage + 1)">下一页</button>
       </nav>
     </el-dialog>
-    <div v-if="preview" class="preview-modal" role="dialog" aria-modal="true" aria-label="查看作品大图" @click.self="preview = ''"><button class="preview-close" aria-label="关闭大图" @click="preview = ''">×</button><img :src="preview" alt="作品大图"></div>
+    <div v-if="preview" class="preview-modal" role="dialog" aria-modal="true" aria-label="查看作品大图" @click.self="preview = ''"><button class="preview-close" aria-label="关闭大图" @click="preview = ''">×</button><img v-media-guard loading="lazy" :src="preview" alt="作品大图"></div>
   </div>
 </template>
 
 <style scoped>
+.attachment > span { min-width: 0; overflow-wrap: anywhere; }
+.attachment-edit {
+  flex-shrink: 0;
+  padding: 4px 8px;
+  color: var(--brand-red);
+  background: transparent;
+  border: 1px solid var(--brand-line);
+}
 .agent-toggle {
   padding: 5px 8px;
   color: var(--brand-muted);

@@ -137,7 +137,13 @@ app.post('/api/ai/image/generate', async (c) => {
     return ok(c, { id: generationId, url: signed.data.signedUrl, ...(plan ? { plan } : {}) }, '图像生成成功')
   } catch (error) {
     if (imagePath) await admin.storage.from(generationBucket).remove([imagePath])
-    await admin.from('ai_generations').update({ status: 'failed', error_message: '生成或保存失败', updated_at: new Date().toISOString() }).eq('id', generationId)
+    const needsClarification = error instanceof AppError && error.status === 422
+    await admin.from('ai_generations').update({
+      status: 'failed',
+      error_message: needsClarification ? null : '生成或保存失败',
+      ...(needsClarification ? { prompt: null } : {}),
+      updated_at: new Date().toISOString(),
+    }).eq('id', generationId).eq('user_id', profile.id)
     throw error
   }
 })

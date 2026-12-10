@@ -53,7 +53,7 @@
         <div v-if="!loading && filteredHeritages.length" class="projects-grid">
           <article v-for="heritage in filteredHeritages" :key="heritage.id" class="project-card">
             <div v-if="heritage.imageUrl && !failedImages.has(heritage.imageUrl)" class="card-image">
-              <img :src="heritage.imageUrl" :alt="heritage.name" loading="lazy" @error="failedImages.add(heritage.imageUrl)">
+              <img v-media-guard :src="heritage.imageUrl" :alt="heritage.name" loading="lazy" @error="failedImages.add(heritage.imageUrl)">
             </div>
             <div class="card-content">
               <p class="project-meta">{{ [heritage.level, heritage.category, heritage.region].filter(Boolean).join(' · ') }}</p>
@@ -75,7 +75,7 @@
       destroy-on-close
     >
       <article v-if="selectedHeritage" class="detail-content">
-        <img
+        <img v-media-guard loading="lazy"
           v-if="selectedHeritage.imageUrl && !failedImages.has(selectedHeritage.imageUrl)"
           class="detail-image"
           :src="selectedHeritage.imageUrl"
@@ -116,6 +116,12 @@
 
 <script setup>
 import { computed, onMounted, ref } from 'vue'
+import { ElButton, ElDialog, ElForm, ElFormItem, ElInput, ElOption, ElSelect } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/input/style/css'
+import 'element-plus/es/components/select/style/css'
 import CultureChapterHeader from '@/components/CultureChapterHeader.vue'
 import CulturePageState from '@/components/CulturePageState.vue'
 import { heritageApi } from '@/utils/api/heritage'

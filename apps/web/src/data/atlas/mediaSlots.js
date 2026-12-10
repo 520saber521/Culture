@@ -1,4 +1,5 @@
-import mediaAssets from './mediaAssets.json' with { type: 'json' }
+import { assets } from '../assets.config.js'
+const mediaAssets = assets.atlas
 // Two independent image slots per featured entry. Keep src null until an asset
 // and its provenance have been supplied; never substitute a city hero here.
 export const priorityMedia = [

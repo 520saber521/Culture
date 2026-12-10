@@ -6,11 +6,12 @@
     </section>
 
     <section class="atlas-page home-page" :aria-hidden="activeSection !== 1" :inert="activeSection !== 1">
-      <CulturalAtlas v-if="featuresVisible" :active="activeSection === 1" @navigation-lock="atlasLocked = $event" />
+      <component :is="atlasView" v-if="atlasView" :active="activeSection === 1" :inert="!atlasRevealed" @ready="atlasReady = true" @navigation-lock="atlasLocked = $event" />
+      <AtlasScrollReveal v-if="activeSection === 1" :ready="atlasReady" :failed="atlasLoadFailed" @revealed="atlasRevealed = true" @retry="reloadAtlas" />
     </section>
     </div>
 
-    <nav v-show="activeSection === 1" class="fullpage-nav" aria-label="首页模块导航">
+    <nav v-show="activeSection === 1 && atlasRevealed" class="fullpage-nav" aria-label="首页模块导航">
       <button
         v-for="(section, index) in homeSections"
         :key="section.id"
@@ -28,7 +29,7 @@
       </button>
     </nav>
 
-    <div v-show="activeSection === 1" class="fullpage-progress" aria-hidden="true">
+    <div v-show="activeSection === 1 && atlasRevealed" class="fullpage-progress" aria-hidden="true">
       <span :style="{ height: `${((activeSection + 1) / homeSections.length) * 100}%` }"></span>
     </div>
   </div>
@@ -36,13 +37,18 @@
 
 <script setup>
 import HomeVideoCarousel from '@/components/HomeVideoCarousel.vue'
+import AtlasScrollReveal from '@/components/AtlasScrollReveal.vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ref, onMounted, onUnmounted, computed, defineAsyncComponent, watch } from 'vue'
+import { ref, shallowRef, onMounted, onUnmounted, computed, watch } from 'vue'
 
 
 const route=useRoute(),router=useRouter()
 const isAtlasRoute=()=>route.query.atlas==='1'||!!route.query.city||!!route.query.item
-const CulturalAtlas = defineAsyncComponent(() => import('@/components/CulturalAtlas.vue'))
+const atlasView = shallowRef(null)
+const atlasReady = ref(false)
+const atlasRevealed = ref(false)
+const atlasLoadFailed = ref(false)
+const reloadAtlas = () => window.location.reload()
 const atlasLocked = ref(false)
 const homeContainerRef = ref(null)
 const homeSections = [
@@ -59,6 +65,11 @@ let touchStartY = 0
 let touchedPage = null
 
 const featuresVisible = ref(isAtlasRoute())
+watch(featuresVisible, async (visible) => {
+  if (!visible) return
+  try { atlasView.value = (await import('@/components/CulturalAtlas.vue')).default }
+  catch { atlasLoadFailed.value = true }
+}, { immediate: true })
 
 
 function notifyHomeSectionChange(index) {

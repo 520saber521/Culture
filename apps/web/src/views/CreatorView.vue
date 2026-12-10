@@ -2,6 +2,8 @@
 import { ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BrandButton from '@/components/BrandButton.vue'
+import { ElAvatar } from 'element-plus'
+import 'element-plus/es/components/avatar/style/css'
 import { del, get, getToken, put } from '@/utils/api/request'
 
 const route = useRoute()
@@ -71,7 +73,7 @@ watch(() => route.params.id, () => { creator.value = null; load() }, { immediate
       <div v-else class="creator-works">
         <article v-for="work in creator.works.records" :key="work.id">
           <a v-if="work.imageUrl" :href="work.imageUrl" target="_blank" rel="noopener noreferrer">
-            <img :src="work.imageUrl" :alt="work.title" loading="lazy">
+            <img v-media-guard :src="work.imageUrl" :alt="work.title" loading="lazy">
           </a>
           <h3>{{ work.title }}</h3>
           <p v-if="work.description">{{ work.description }}</p>

@@ -19,6 +19,7 @@
     "cleanup-local-images": "node scripts/cleanup-local-images.mjs",
     "cleanup-work-images": "node scripts/cleanup-work-images.mjs",
     "publish-gallery-exhibit": "node scripts/publish-gallery-exhibit.mjs",
+    "eval:image-edit": "node --env-file-if-exists=.env scripts/compare-image-edits.mjs",
     "smoke:formal": "node scripts/smoke-formal.mjs"
   },
   "dependencies": {

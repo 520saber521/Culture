@@ -38,7 +38,7 @@
               </div>
               <p>{{ selectedCity.intro }}</p>
             </div>
-            <img :src="cityCover.src" :alt="cityCover.alt" :style="{ objectPosition: cityCover.position }">
+            <img v-media-guard loading="lazy" :src="cityCover.src" :alt="cityCover.alt" :style="{ objectPosition: cityCover.position }">
           </header>
 
           <section v-if="picturedEntries.length" class="city-group city-atlas" aria-labelledby="city-atlas-title">
@@ -47,7 +47,7 @@
               <RouterLink v-for="{ entry, media } in picturedEntries" :key="entry.id" class="feature-card"
                 :to="{ path: '/', query: { atlas: '1', city: selectedCity.id, item: entry.id } }">
                 <figure>
-                  <img :src="media.src" :alt="media.alt" loading="lazy"
+                  <img v-media-guard :src="media.src" :alt="media.alt" loading="lazy"
                     :style="{ objectFit: media.fit, objectPosition: media.position }">
                   <figcaption>{{ [media.caption, media.credit].filter(Boolean).join(' · ') }}</figcaption>
                 </figure>
@@ -148,6 +148,8 @@
 import { computed, onMounted, onUnmounted, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BrandButton from '@/components/BrandButton.vue'
+import { ElDialog } from 'element-plus'
+import 'element-plus/es/components/dialog/style/css'
 import CultureChapterNav from '@/components/CultureChapterNav.vue'
 import CultureMedia from '@/components/CultureMedia.vue'
 import CityMuseumLinks from '@/components/CityMuseumLinks.vue'

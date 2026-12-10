@@ -1,3 +1,10 @@
+*, *::before, *::after { box-sizing: border-box; }
+html { font-family: sans-serif; line-height: 1.15; -webkit-text-size-adjust: 100%; }
+body { margin: 0; }
+button, input, select, textarea { font: inherit; }
+h1, h2, h3, h4, h5, h6 { margin: 0 0 .5em; font-weight: 500; }
+p, ol, ul, dl { margin-top: 0; margin-bottom: 1em; }
+
 /* Ma Shan Zheng, SIL OFL. Subset for the brand display copy; body text uses system fonts. */
 @font-face{font-family:"Jiangnan Display";src:url("/fonts/jiangnan-display.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 :root {
@@ -93,3 +100,9 @@
 @media(max-width:360px){:root{--brand-gutter:10px}}
 
 @font-face{font-family:"Jiangnan Chapters";src:url("/fonts/jiangnan-chapters.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+img.media-unavailable, video.media-unavailable {
+  background: #ede8dd;
+  min-width: 32px;
+  min-height: 32px;
+  object-fit: contain;
+}

@@ -9,7 +9,7 @@
         </div>
         <p>{{ chapter.description }}</p>
       </div>
-      <img class="chapter-illustration" :src="`/images/chapter-covers/${kind}.webp`"
+      <img v-media-guard loading="lazy" class="chapter-illustration" :src="`/images/chapter-covers/${kind}.webp`"
         width="960" height="640" alt="" decoding="async">
     </header>
     <CultureChapterNav :current="kind" />

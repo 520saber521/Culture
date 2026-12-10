@@ -41,7 +41,7 @@
             @click="showDetail(art)"
           >
             <div v-if="art.imageUrl" class="card-image">
-              <img :src="art.imageUrl" :alt="art.name" loading="lazy" @error="art.imageUrl = ''">
+              <img v-media-guard :src="art.imageUrl" :alt="art.name" loading="lazy" @error="art.imageUrl = ''">
             </div>
             <div class="card-content">
               <div class="art-title-block">
@@ -70,7 +70,7 @@
         <div v-if="selectedArt" class="art-detail">
           <div class="detail-header">
             <div v-if="selectedArt.imageUrl" class="detail-image">
-              <img :src="selectedArt.imageUrl" :alt="selectedArt.name">
+              <img v-media-guard loading="lazy" :src="selectedArt.imageUrl" :alt="selectedArt.media?.alt || selectedArt.name">
             </div>
             <div class="detail-info">
               <h3>{{ selectedArt.name }}</h3>
@@ -79,9 +79,14 @@
               <p class="detail-region">{{ selectedArt.region }}</p>
             </div>
           </div>
+          <p v-if="selectedArt.media" class="media-credit">
+            {{ selectedArt.media.alt }} · {{ selectedArt.media.credit }}
+            <a :href="selectedArt.media.sourceUrl" target="_blank" rel="noopener noreferrer">图片来源</a>
+            <a v-if="selectedArt.media.licenseUrl" :href="selectedArt.media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ selectedArt.media.license }}</a>
+          </p>
           <div class="detail-content">
             <div v-if="selectedArt.images.length" class="art-details-gallery">
-              <figure v-for="src in selectedArt.images" :key="src"><img :src="src" :alt="selectedArt.name + '的补充图像'" loading="lazy"></figure>
+              <figure v-for="src in selectedArt.images" :key="src"><img v-media-guard :src="src" :alt="selectedArt.name + '的补充图像'" loading="lazy"></figure>
             </div>
             <h4>艺术简介</h4>
             <p>{{ selectedArt.description }}</p>
@@ -107,9 +112,15 @@
 </template>
 
 <script setup>
+import { catalogueMedia } from "@/data/assets.config.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted } from 'vue'
+import { ElButton, ElDialog, ElForm, ElFormItem, ElOption, ElSelect } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/select/style/css'
 import { get } from '@/utils/api/request'
 
 // 筛选条件
@@ -141,8 +152,9 @@ async function loadPage() {
     history: item.history || '',
     features: Array.isArray(item.features) ? item.features : [],
     representatives: Array.isArray(item.representatives) ? item.representatives : [],
-    imageUrl: item.coverImage || '',
-    images: Array.isArray(item.images)
+    media: item.coverImage ? null : catalogueMedia(item.name),
+    imageUrl: item.coverImage || catalogueMedia(item.name)?.src || '',
+    images: catalogueMedia(item.name, 'detail') ? [catalogueMedia(item.name, 'detail').src] : Array.isArray(item.images)
       ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
       : [],
   }))
@@ -180,6 +192,9 @@ function showDetail(art) {
 </script>
 
 <style scoped>
+.media-credit { font-size: 12px; line-height: 1.8; color: #6d6556; overflow-wrap: anywhere; }
+.media-credit a { margin-inline-start: 8px; color: #9b263c; }
+
 /* 全局样式 */
 :root {
   --primary-color: #333333; /* 主色调 */

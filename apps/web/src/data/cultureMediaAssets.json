@@ -2,7 +2,9 @@
   "culture:hero": {
     "src": "/images/culture/water-town-cover.webp",
     "alt": "手绘水乡河道、石拱桥、船只和白墙黛瓦",
-    "credit": "江苏水乡 · 主题插画"
+    "credit": "江苏水乡 · 主题插画",
+    "width": 1536,
+    "height": 1024
   },
   "culture:%E8%8B%8F%E5%B7%9E:attraction:suzhou-humble-garden:cover": {
     "src": "/images/culture/humble-garden-overview.webp",
@@ -10,7 +12,9 @@
     "credit": "Kevin Dooley",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Humble_Administrator%27s_Garden_in_Suzhou_(9429307492).jpg",
     "license": "CC BY 2.0 · 转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "width": 1024,
+    "height": 683
   },
   "culture:%E8%8B%8F%E5%B7%9E:attraction:suzhou-humble-garden:detail": {
     "src": "/images/culture/humble-garden-lotus.webp",
@@ -18,7 +22,9 @@
     "credit": "Kevin Dooley",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Humble_Administrator%27s_Garden_in_Suzhou_(9429306734).jpg",
     "license": "CC BY 2.0 · 转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "width": 1024,
+    "height": 1024
   },
   "culture:%E8%8B%8F%E5%B7%9E:activity:suzhou-water-lanes:cover": {
     "src": "/images/culture/pingjiang-riverfront.webp",
@@ -26,7 +32,9 @@
     "credit": "song songroov",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Riverside_of_Pingjiang_Road,_Gusu,_Suzhou,_Jiangsu,_China,_215000.jpg",
     "license": "CC BY 3.0 · 缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "width": 2160,
+    "height": 1215
   },
   "culture:%E8%8B%8F%E5%B7%9E:attraction:suzhou-lingering-garden:cover": {
     "src": "/images/culture/lingering-garden-overview.webp",
@@ -34,7 +42,9 @@
     "credit": "颐园居",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lingering_Garden_-_Cloud-Capped_Peak_20220904.jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 2160,
+    "height": 1440
   },
   "culture:%E8%8B%8F%E5%B7%9E:attraction:suzhou-lingering-garden:detail": {
     "src": "/images/culture/lingering-garden-detail.webp",
@@ -42,6 +52,22 @@
     "credit": "颐园居",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lingering_Garden_-_%E6%B9%96%E7%9F%B3%E5%86%A0%E4%BA%91%E5%B3%B0_20220904.jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1440,
+    "height": 1920
+  },
+  "culture:%E8%8B%8F%E5%B7%9E:food:suzhou-noodles:cover": {
+    "src": "/images/atlas/entries/suzhou-noodles-overview.webp",
+    "alt": "一碗苏式汤面，面上配有香菇等素浇头",
+    "caption": "香菇素浇头",
+    "credit": "Shwangtianyuan",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%8B%8F%E5%BC%8F%E6%B1%A4%E9%9D%A2.JPG",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/%E8%8B%8F%E5%BC%8F%E6%B1%A4%E9%9D%A2.JPG/1280px-%E8%8B%8F%E5%BC%8F%E6%B1%A4%E9%9D%A2.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 956,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "food"
   }
 }

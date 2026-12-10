@@ -1,7 +1,7 @@
 <template>
   <figure class="culture-media" :class="[`media-${role}`, `media-${item?.featureType || 'hero'}`]" :data-media-slot="media.key">
     <template v-if="media.src && !failed">
-      <img :src="media.src" :alt="media.alt" :loading="role === 'hero' ? 'eager' : 'lazy'" :fetchpriority="role === 'hero' ? 'high' : 'auto'" @error="failed = true" />
+      <img v-media-guard :src="media.src" :alt="media.alt" loading="lazy" :fetchpriority="role === 'hero' ? 'high' : 'auto'" @error="failed = true" />
       <figcaption v-if="media.credit">{{ media.credit }}</figcaption>
     </template>
     <div v-else class="culture-media-placeholder">

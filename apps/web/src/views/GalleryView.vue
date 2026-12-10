@@ -5,7 +5,7 @@
 
     <div class="main-content">
       <div class="community-sidebar" v-if="activeUsers.length || popularTags.length">
-        <div class="sidebar-section active-users">
+        <div v-if="activeUsers.length" class="sidebar-section active-users">
           <h3 class="sidebar-title">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
               <path d="M17 21V19C17 17.9391 16.5786 16.9217 15.8284 16.1716C15.0783 15.4214 14.0609 15 13 15H5C3.93913 15 2.92172 15.4214 2.17157 16.1716C1.42143 16.9217 1 17.9391 1 19V21" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
@@ -23,7 +23,7 @@
               @click="viewUserProfile(user)"
             >
               <div class="user-avatar-wrapper" :class="{ online: user.isOnline }">
-                <img :src="user.avatar" :alt="user.name" class="user-avatar">
+                <img v-media-guard loading="lazy" :src="user.avatar" :alt="user.name" class="user-avatar">
                 <span class="online-dot" v-if="user.isOnline"></span>
               </div>
               <div class="user-info">
@@ -76,7 +76,7 @@
               <input 
                 type="text" 
                 v-model="searchQuery" 
-                placeholder="搜索作品、作者或标签..." 
+                placeholder="搜索图片、作者或城市..."
                 @input="handleSearch"
               >
               <button v-if="searchQuery" class="clear-btn" @click="clearSearch">
@@ -136,7 +136,11 @@
 
         <transition name="fade" mode="out-in">
           <div :key="filterKey" class="gallery-content" ref="galleryContent">
-            <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredWorks.length" :filtered="Boolean(selectedCategory || searchQuery.trim() || selectedTags.length)" unpublished="公开作品尚未发布" @retry="loadWorks" @reset="clearGalleryFilters" />
+            <p v-if="loadError && galleryAssets.length" class="gallery-notice" role="status">
+              社区作品暂时无法加载，文化图片可正常浏览。
+              <button type="button" :disabled="pageLoading" @click="loadWorks">重试</button>
+            </p>
+            <CulturePageState :loading="pageLoading && !galleryAssets.length" :error="galleryAssets.length ? '' : loadError" :empty="!filteredWorks.length" :filtered="Boolean(selectedCategory || searchQuery.trim() || selectedTags.length)" unpublished="公开作品尚未发布" @retry="loadWorks" @reset="clearGalleryFilters" />
 
             <div v-if="filteredWorks.length" :class="['works-grid', viewMode]">
               <div 
@@ -147,14 +151,17 @@
                 @click="openWorkDetail(work)"
               >
                 <div class="work-image">
-                  <img 
+                  <img v-media-guard
                     :src="work.imageUrl" 
-                    :alt="work.title" 
+                    :alt="work.alt || work.title"
+                    :width="work.width"
+                    :height="work.height"
+                    :style="{ objectFit: work.fit || 'cover' }"
                     loading="lazy"
                     :data-src="work.imageUrl"
                     @error="handleImageError"
                   >
-                  <div class="image-overlay">
+                  <div v-if="!work.isAsset" class="image-overlay">
                     <div class="overlay-actions">
                       <button class="action-btn" @click.stop="likeWork(work)">
                         <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
@@ -183,9 +190,13 @@
                   <div class="work-tags" v-if="work.tags && work.tags.length > 0">
                     <span class="work-tag" v-for="tag in work.tags.slice(0, 3)" :key="tag">{{ tag }}</span>
                   </div>
-                  <div class="work-meta">
+                  <div v-if="work.isAsset" class="asset-credit">
+                    <span>{{ work.author }}</span>
+                    <span v-if="work.license">{{ work.license.split(' · ')[0] }}</span>
+                  </div>
+                  <div v-else class="work-meta">
                     <div class="author-info" @click.stop="viewUserProfile(work)">
-                      <img :src="work.authorAvatar || defaultAvatar" :alt="work.author" class="author-avatar">
+                      <img v-media-guard loading="lazy" :src="work.authorAvatar || defaultAvatar" :alt="work.author" class="author-avatar">
                       <div class="author-details">
                         <span class="author-name">{{ work.author }}</span>
                         <span class="upload-time">{{ formatTime(work.createTime) }}</span>
@@ -216,6 +227,9 @@
               <span>加载更多作品...</span>
             </div>
 
+            <button v-if="hasMore" type="button" class="gallery-load-more" :disabled="isLoadingMore" @click="loadMore">
+              {{ isLoadingMore ? '正在加载…' : '加载更多' }} · {{ displayedWorks.length }} / {{ filteredWorks.length }}
+            </button>
             <div v-if="!hasMore && filteredWorks.length > 0" class="no-more">
               <span>已经到底啦 ~</span>
             </div>
@@ -268,7 +282,7 @@
               class="preview-item"
               :class="{ 'uploading': file.status === 'uploading', 'success': file.status === 'success', 'error': file.status === 'error' }"
             >
-              <img :src="file.preview" :alt="file.name">
+              <img v-media-guard loading="lazy" :src="file.preview" :alt="file.name">
               <div class="preview-overlay">
                 <div v-if="file.status === 'uploading'" class="progress-ring">
                   <svg viewBox="0 0 36 36">
@@ -395,17 +409,17 @@
     <el-dialog
       v-model="showDetailDialog"
       :title="selectedWork?.title || '作品详情'"
-      width="900px"
+      width="min(1000px, calc(100vw - 24px))"
       class="detail-dialog"
       destroy-on-close
     >
       <div v-if="selectedWork" class="work-detail">
         <div class="detail-image">
-          <img :src="selectedWork.imageUrl" :alt="selectedWork.title">
+          <img v-media-guard loading="lazy" :src="selectedWork.imageUrl" :alt="selectedWork.alt || selectedWork.title">
         </div>
         <div class="detail-info">
-          <div class="detail-author">
-            <img :src="selectedWork.authorAvatar || defaultAvatar" :alt="selectedWork.author">
+          <div v-if="!selectedWork.isAsset" class="detail-author">
+            <img v-media-guard loading="lazy" :src="selectedWork.authorAvatar || defaultAvatar" :alt="selectedWork.author">
             <div class="author-meta">
               <span class="author-name">{{ selectedWork.author }}</span>
               <span class="publish-time">{{ selectedWork.createTime }}</span>
@@ -423,7 +437,14 @@
           <div class="detail-tags" v-if="selectedWork.tags && selectedWork.tags.length > 0">
             <span class="detail-tag" v-for="tag in selectedWork.tags" :key="tag">{{ tag }}</span>
           </div>
-          <div class="detail-stats">
+          <div v-if="selectedWork.isAsset" class="asset-provenance">
+            <p>{{ selectedWork.author }}</p>
+            <p v-if="selectedWork.license">
+              <a :href="selectedWork.licenseUrl" target="_blank" rel="noopener noreferrer">{{ selectedWork.license }}</a>
+            </p>
+            <a v-if="selectedWork.sourceUrl" :href="selectedWork.sourceUrl" target="_blank" rel="noopener noreferrer">查看图片来源 ↗</a>
+          </div>
+          <div v-else class="detail-stats">
             <div class="stat-item">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" stroke="currentColor" stroke-width="2"/>
@@ -445,19 +466,19 @@
             </div>
           </div>
           <div class="detail-actions">
-            <button class="action-btn primary" @click="likeWork(selectedWork)">
+            <button v-if="!selectedWork.isAsset" class="action-btn primary" @click="likeWork(selectedWork)">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M20.84 4.61C20.3292 4.099 19.7228 3.69364 19.0554 3.41708C18.3879 3.14052 17.6725 2.99817 16.95 2.99817C16.2275 2.99817 15.5121 3.14052 14.8446 3.41708C14.1772 3.69364 13.5708 4.099 13.06 4.61L12 5.67L10.94 4.61C9.9083 3.57831 8.50903 2.99871 7.05 2.99871C5.59096 2.99871 4.19169 3.57831 3.16 4.61C2.1283 5.64169 1.54871 7.04097 1.54871 8.5C1.54871 9.95903 2.1283 11.3583 3.16 12.39L4.22 13.45L12 21.23L19.78 13.45L20.84 12.39C21.351 11.8792 21.7563 11.2728 22.0329 10.6054C22.3095 9.93789 22.4518 9.22249 22.4518 8.5C22.4518 7.77751 22.3095 7.0621 22.0329 6.39464C21.7563 5.72718 21.351 5.12075 20.84 4.61Z" :fill="selectedWork.isLiked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"/>
               </svg>
               {{ selectedWork.isLiked ? '已喜欢' : '喜欢' }}
             </button>
-            <button class="action-btn" @click="collectWork(selectedWork)">
+            <button v-if="!selectedWork.isAsset" class="action-btn" @click="collectWork(selectedWork)">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M19 21L12 16L5 21V5C5 4.46957 5.21071 3.96086 5.58579 3.58579C5.96086 3.21071 6.46957 3 7 3H17C17.5304 3 18.0391 3.21071 18.4142 3.58579C18.7893 3.96086 19 4.46957 19 5V21Z" :fill="selectedWork.isCollected ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2"/>
               </svg>
               {{ selectedWork.isCollected ? '已收藏' : '收藏' }}
             </button>
-            <button class="action-btn" @click="openCommentPanel(selectedWork)">
+            <button v-if="!selectedWork.isAsset" class="action-btn" @click="openCommentPanel(selectedWork)">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
                 <path d="M21 15C21 15.5304 20.7893 16.0391 20.4142 16.4142C20.0391 16.7893 19.5304 17 19 17H7L3 21V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H19C19.5304 3 20.0391 3.21071 20.4142 3.58579C20.7893 3.96086 21 4.46957 21 5V15Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
@@ -529,7 +550,7 @@
     >
       <div v-if="commentWork" class="comment-panel">
         <div class="comment-input-area">
-          <img :src="currentUserAvatar" class="comment-avatar">
+          <img v-media-guard loading="lazy" alt="用户头像" :src="currentUserAvatar" class="comment-avatar">
           <div class="comment-input-wrapper">
             <textarea 
               v-model="newComment" 
@@ -548,7 +569,7 @@
             :key="comment.id" 
             class="comment-item"
           >
-            <img :src="comment.userAvatar" class="comment-avatar">
+            <img v-media-guard loading="lazy" alt="用户头像" :src="comment.userAvatar" class="comment-avatar">
             <div class="comment-content">
               <div class="comment-header">
                 <span class="comment-username">{{ comment.userName }}</span>
@@ -608,8 +629,13 @@ import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted, onUnmounted, h, nextTick } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage, ElMessageBox } from 'element-plus'
+import { ElDialog, ElDrawer, ElMessage, ElMessageBox } from 'element-plus'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/drawer/style/css'
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/message-box/style/css'
 import { del, get, post, put, upload } from '@/utils/api/request'
+import { galleryAssets } from '@/data/assets.config.js'
 
 const titleChars = '江苏图库'.split('')
 const router = useRouter()
@@ -681,7 +707,7 @@ const categories = [
 
 const popularTags = computed(() => {
   const counts = new Map()
-  for (const work of works.value) for (const tag of work.tags || []) counts.set(tag, (counts.get(tag) || 0) + 1)
+  for (const work of [...galleryAssets, ...works.value]) for (const tag of work.tags || []) counts.set(tag, (counts.get(tag) || 0) + 1)
   return [...counts].sort((a, b) => b[1] - a[1]).slice(0, 10).map(([name, count]) => ({ name, count }))
 })
 
@@ -747,7 +773,7 @@ function clearGalleryFilters() { searchQuery.value = ''; selectedCategory.value 
 const filterKey = computed(() => `${selectedCategory.value}-${selectedTags.value.join(',')}-${searchQuery.value}`)
 
 const filteredWorks = computed(() => {
-  let result = works.value.filter(w => w.isPublic)
+  let result = [...galleryAssets, ...works.value.filter(w => w.isPublic)]
   
   if (selectedCategory.value) {
     result = result.filter(w => w.category === selectedCategory.value)
@@ -760,9 +786,10 @@ const filteredWorks = computed(() => {
   }
   
   if (searchQuery.value) {
-    const query = searchQuery.value.toLowerCase()
+    const query = searchQuery.value.trim().toLowerCase()
     result = result.filter(w => 
       w.title.toLowerCase().includes(query) ||
+      (w.description || '').toLowerCase().includes(query) ||
       w.author.toLowerCase().includes(query) ||
       w.tags.some(tag => tag.toLowerCase().includes(query))
     )
@@ -845,13 +872,14 @@ async function collectWork(work) {
 function downloadWork(work) {
   const link = document.createElement('a')
   link.href = work.imageUrl
-  link.download = `${work.title}.jpg`
+  const extension = work.imageUrl.split('?')[0].match(/\.(webp|png|jpe?g|gif)$/i)?.[1] || 'jpg'
+  link.download = `${work.title}.${extension}`
   link.click()
   ElMessage.success('开始下载')
 }
 
 function isAuthor(work) {
-  return currentUserId.value != null && Number(work.userId) === currentUserId.value
+  return !work.isAsset && currentUserId.value != null && Number(work.userId) === currentUserId.value
 }
 
 function editWork(work) {
@@ -1193,6 +1221,40 @@ onUnmounted(() => {
 </script>
 
 <style scoped>
+.asset-credit {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 5px 12px;
+  padding-top: 12px;
+  border-top: 1px solid var(--brand-line);
+  color: var(--brand-muted);
+  font-size: 12px;
+  line-height: 1.6;
+}
+.asset-provenance {
+  border-block: 1px solid var(--brand-line);
+  padding: 12px 0;
+  margin: 18px 0;
+  font-size: 13px;
+  line-height: 1.7;
+  overflow-wrap: anywhere;
+}
+.asset-provenance p { margin: 0 0 6px; }
+.asset-provenance a, .gallery-notice button { color: var(--brand-red-dark); text-decoration: underline; }
+.gallery-notice { color: var(--brand-muted); font-size: 13px; line-height: 1.7; }
+.gallery-notice button { border: 0; background: transparent; cursor: pointer; }
+.gallery-load-more {
+  display: block;
+  margin: 28px auto;
+  padding: 12px 24px;
+  color: var(--brand-ink);
+  background: transparent;
+  border: 1px solid var(--brand-line);
+  font: 14px var(--brand-sans);
+  cursor: pointer;
+}
+.gallery-load-more:disabled { opacity: .6; cursor: wait; }
 .gallery-container {
   --primary-color: #2D3436;
   --accent-color: #FF6B35;
@@ -1796,6 +1858,7 @@ onUnmounted(() => {
 }
 
 .works-grid.waterfall {
+  display: block;
   column-count: 3;
   column-gap: 24px;
 }
@@ -1835,6 +1898,7 @@ onUnmounted(() => {
 
 .work-image {
   position: relative;
+  background: var(--brand-paper);
   width: 100%;
   height: 200px;
   overflow: hidden;
@@ -2472,14 +2536,17 @@ onUnmounted(() => {
 
 .detail-image {
   width: 100%;
-  max-height: 400px;
   overflow: hidden;
+  background: var(--brand-paper);
 }
 
 .detail-image img {
+  display: block;
   width: 100%;
-  height: 100%;
-  object-fit: cover;
+  height: auto;
+  max-height: 65vh;
+  min-height: 120px;
+  object-fit: contain;
 }
 
 .detail-info {

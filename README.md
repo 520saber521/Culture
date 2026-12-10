@@ -1,71 +1,222 @@
 # 江苏文化传承与创新平台
 
-这是一个前后端分离的单仓库项目。当前主后端为 Node.js Serverless API；原 Spring Boot 实现保留在 `legacy` 中，便于对照和迁移数据。
+一个围绕**江苏十三市地域文化、非物质文化遗产、传统艺术与文创共创**构建的前后端分离全栈平台。平台整合了 3D/地理交互文化图鉴、多维度文化档案检索、AI 文创视觉画室、创作者社区图库与审编分离的内容管理工作流。
+
+当前主线架构为 **Vue 3 + Vite 前端** 与 **Node.js + Hono Serverless API**（支持本地持久化模式、Supabase 正式模式，以及 Vercel / Cloudflare Workers 部署）；原 Spring Boot + MySQL 后端保留在 `legacy/spring-backend` 中仅供对照和历史数据迁移参考。
+
+---
+
+## 核心功能
+
+### 1. 沉浸式首页与江苏十三市文化图鉴
+- **全屏章节与文化图鉴（`/`）**：融合首页视频轮播、水乡山水画卷展开过渡与江苏十三市交互式文化图鉴，覆盖南京、苏州、无锡、常州、镇江、扬州、泰州、南通、盐城、淮安、宿迁、徐州、连云港十三座城市的风物条目与高清视觉素材。
+- **3D 水乡地标与水体渲染**：基于 Three.js 构建江苏水系、海面光照与代表性地标模型（如阅江楼、北寺塔等），并通过 Vite 自定义插件将大型水系几何数据按块拆分，兼顾细节与首屏加载性能。
+- **文化星图与可选地图漫游**：内置 Apache ECharts 十三市文化星图（概念空间分布，无需地图密钥）；配置 `VITE_MAP_STYLE_URL` 后自动按需加载 MapLibre GL JS 切换底图漫游模式。
+
+### 2. 多维度文化数字档案库
+- **专题浏览与检索**：支持非遗文化（`/feiyi`、`/intangible-heritage`）、文化档案总库（`/culture`）、传统艺术（`/traditional-arts`）、历史名人（`/celebrities`）的分类筛选、城市索引、关键词搜索、热门词统计与个人搜索历史。
+- **博物馆与城市风物导览**：关联城市博物馆链接与已发布的城市景点、节庆活动及特色美食资料。
+
+### 3. AI 文创视觉画室（`/design`）
+- **双模式创作**：默认启用「生图助手」（基于 Vercel AI SDK + 火山方舟），由规划模型（`VOLCENGINE_AGENT_MODEL`）整理创作指令、选择构图尺寸，再调用出图模型（`VOLCENGINE_MODEL`）生成作品；也可关闭助手按原描述直接生图。
+- **看图规划与澄清反问**：传入参考图时，规划模型支持视觉读图，明确目标区域、改动内容与保留要素；指令指向模糊时先提出澄清问题并释放当日额度。
+- **交互式局部重绘画板**：支持在画板上框选区域，将坐标选区提交给支持交互式编辑的模型（`VOLCENGINE_EDIT_MODEL`，默认 Seedream 5.0 Pro）进行局部修改并保留画稿历史版本。
+- **工艺视觉参考与创作记忆**：自动识别云锦、苏绣等江苏传统工艺题材并注入织造/刺绣视觉约束；每次成功生成后维护结构化创作记忆（主体、风格、主标题原文、保留项），续改画稿时自动继承。
+- **额度与历史管理**：数据库级每日生图限额（默认每用户每日 5 次，可通过 `AI_DAILY_LIMIT` 调整），云端模式支持私有 Storage 签名读取与历史记录管理。
+
+### 4. 创作者社区与公共图库
+- **公共图库与作品管理（`/gallery`、`/works`）**：支持登录用户上传 5 MB 以内的 JPG/PNG/WebP 图片（服务端校验文件头魔数），发布公开或私密作品，并支持点赞、评论、收藏与举报治理。
+- **创作者主页与关注（`/creators/:id`、`/profile`）**：展示创作者公开资料与作品集，支持关注/取消关注以及个人收藏、作品与账号资料管理。
+
+### 5. 账号恢复与内容审核工作流
+- **账号兼容与自助找回（`/login`、`/recover`、`/profile/recovery`）**：前端支持用户名直接登录，服务端自动映射至 Supabase Auth 内部邮箱；用户可验证当前密码生成一次性恢复码，忘记密码时自助重置。
+- **审编分离与富文本编辑（`/admin/news`）**：支持 `user / editor / reviewer / admin` 角色权限与 `草稿(0) / 已发布(1) / 已下架(2) / 待审核(3) / 退回(4)` 状态流转，管理员不可审核自己编辑或提交的内容；使用 Tiptap 编辑新闻正文并在读写两端做 HTML 安全白名单清洗。
+
+---
+
+## 技术栈与架构
+
+| 层级 | 技术选型 | 说明 |
+| :--- | :--- | :--- |
+| **前端框架** | Vue 3.5 + Vite 7 + Vue Router 4 | 路由懒加载、按需分包、自定义水系几何分片插件 |
+| **UI 与富文本** | Element Plus + Tiptap 3 | 表单/交互组件与管理员新闻富文本编辑 |
+| **可视化与 3D** | Three.js + ECharts 6 + MapLibre GL JS | 3D 江苏水乡地标图鉴、十三市文化星图、可选底图漫游 |
+| **后端运行时** | Node.js ≥22.12 + Hono 4 + Zod 4 | 统一 HTTP 层，同时适配 Node、Vercel、Cloudflare Workers |
+| **数据与存储** | Supabase (PostgreSQL / Auth / Storage / Edge Functions) | 业务数据、身份认证、私有图片桶与定时孤立图片清理 |
+| **缓存与限流** | Upstash Redis（可选，未配置时自动降级为内存限流） | 登录、恢复、生图、互动与搜索分层限流 |
+| **AI 编排** | Vercel AI SDK (`ai` + `@ai-sdk/openai-compatible`) | 对接火山方舟文本/视觉规划模型与 Seedream 生图/局部编辑模型 |
+| **质量保障** | `node --test` + GitHub Actions CI | 22 项后端自动化测试 + 前端生产构建 + 语法检查 |
+
+---
 
 ## 目录结构
 
 ```text
 Cultural/
 ├── apps/
-│   ├── web/                    # Vue 3 + Vite 前端
-│   └── api/                    # Node.js + Hono Serverless API
-├── docs/
-│   ├── technical/              # 技术实现与页面说明
-│   ├── presentation/           # 项目展示与作品介绍
-│   └── copyright/              # 软件著作权材料
+│   ├── web/                          # Vue 3 + Vite 前端应用
+│   │   ├── public/                   # 静态资源（十三市图鉴 WebP、视频、字体）
+│   │   ├── scripts/                  # 图库抓取与静态预览脚本
+│   │   ├── src/
+│   │   │   ├── components/           # 通用组件、3D 图鉴模块（components/atlas/）、编辑画板
+│   │   │   ├── data/                 # 十三市图鉴内容、水系/地形数据与媒体映射表
+│   │   │   ├── directives/           # 媒体加载保护指令（mediaGuard）
+│   │   │   ├── router/               # 路由配置与登录守卫
+│   │   │   ├── styles/               # 品牌样式与文化章节主题样式
+│   │   │   ├── utils/                # API 请求封装（自动刷新 Token）、常量与工具
+│   │   │   └── views/                # 各业务页面（首页、图鉴、画室、图库、个人中心、后台等）
+│   │   └── vite.config.js            # Vite 构建配置与水系几何分片插件
+│   └── api/                          # Node.js + Hono Serverless API
+│       ├── api/                      # Vercel Serverless 入口
+│       ├── scripts/                  # 角色管理、密码重置、本地管理员、图片清理、冒烟测试、改图评测
+│       ├── src/
+│       │   ├── app.js                # 正式环境 Hono 应用（Supabase）
+│       │   ├── local-app.js          # 本地零依赖开发后端（持久化至 .local-data）
+│       │   ├── image-generation.js   # AI 生图/看图规划/局部编辑编排
+│       │   ├── image-agent-memory.js # 画稿多轮创作记忆结构与合并逻辑
+│       │   ├── image-craft-context.js# 云锦/苏绣工艺视觉参考注入
+│       │   ├── lib.js                # 数据库/Redis/鉴权/限流/响应封装
+│       │   └── worker.js             # Cloudflare Workers 入口
+│       ├── supabase/
+│       │   ├── migrations/           # PostgreSQL 表结构、存储桶、审核工作流、初始数据与清理权限迁移
+│       │   └── functions/            # Supabase Edge Function（cleanup-work-images）
+│       └── test/                     # Node 原生单元测试套件
+├── docs/                             # 产品、规划、视觉规范、技术实现、演示与软著文档
 ├── legacy/
-│   └── spring-backend/         # 原 Spring Boot 后端（只作兼容参考）
-├── .github/workflows/          # 常规构建与测试 CI
-├── package.json                # 根目录统一命令
-└── README.md
+│   └── spring-backend/               # 原 Spring Boot 后端（不参与默认构建，仅作参考）
+├── scripts/                          # 仓库级开发联调脚本与 Python 地理水系构建脚本
+├── .github/workflows/ci.yml          # GitHub Actions 持续集成配置
+└── package.json                      # 根目录统一脚本入口
 ```
+
+---
 
 ## 快速开始
 
-本地体验登录和图库可直接运行 `npm run dev`（启动前端与 API）。未配置 Supabase 时，API 自动使用仅供本机开发的持久化数据目录 `apps/api/.local-data`；首次使用请在登录页注册账号。正式部署需配置 Supabase，并按文件名顺序执行 `apps/api/supabase/migrations/` 下的全部迁移。
+### 环境要求
+- **Node.js 22.12.0 或更高版本**
+- npm 10+
 
-要求 Node.js 22.12.0 或更高版本。
+### 1. 安装依赖
 
 ```bash
-# 安装前端和 API 依赖
 npm run install:all
+```
 
-# 同时启动 API（http://localhost:8787）和前端（http://localhost:3000）
+### 2. 本地零配置体验（推荐开发方式）
+
+未配置 Supabase 凭据时，API 会自动以**本地持久化模式**启动，账号、会话、作品与图片保存在本地忽略目录 `apps/api/.local-data` 中：
+
+```bash
+# 同时启动 API（http://localhost:8787）与前端（http://localhost:3000）
 npm run dev
 ```
 
-如需连接 Supabase，在启动前复制 `apps/api/.env.example` 为 `apps/api/.env` 并填写环境变量。运行数据库迁移后，参照后端文档部署 Edge Function 和注册清理定时任务。
+- 首次体验可直接在前端 `/login` 页面注册普通账号。
+- 如需本地管理员账号，可在 `apps/api` 目录执行 `npm run create-local-admin`（生成一次性初始密码，新建后重启本地 API 生效）。
+- 即使已配置 Supabase 环境变量，也可通过 `LOCAL_API_MODE=1` 强制切换至本地后端。
+
+### 3. 连接正式 Supabase 与 AI 生图服务
+
+1. 在 Supabase SQL Editor 中按文件名顺序执行 `apps/api/supabase/migrations/` 下的全部 SQL 迁移脚本。
+2. 复制环境变量模板并填写凭据：
+   ```bash
+   cp apps/api/.env.example apps/api/.env
+   ```
+3. 启动项目：
+   ```bash
+   npm run dev
+   ```
+4. 检查服务健康状态：
+   - 存活检查：`GET http://localhost:8787/api/health`
+   - 数据库就绪检查：`GET http://localhost:8787/api/health/ready`
+
+---
+
+## 环境变量说明
+
+### 后端环境变量（`apps/api/.env`，仅限服务端，切勿加 `VITE_` 前缀）
+
+| 变量名 | 必填 | 默认值 / 说明 |
+| :--- | :---: | :--- |
+| `SUPABASE_URL` | 正式环境 | Supabase 项目 URL |
+| `SUPABASE_PUBLISHABLE_KEY` | 正式环境 | Supabase 公共密钥（兼容 `SUPABASE_ANON_KEY`） |
+| `SUPABASE_SECRET_KEY` | 正式环境 | Supabase 服务端密钥（兼容 `SUPABASE_SERVICE_ROLE_KEY`，严禁泄露到前端） |
+| `VOLCENGINE_API_KEY` | AI 画室 | 火山方舟 API Key，启用 `/design` 生图与改图功能 |
+| `VOLCENGINE_MODEL` | 否 | 默认 `doubao-seedream-4-5-251128`（常规生图模型） |
+| `VOLCENGINE_EDIT_MODEL` | 否 | 默认 `doubao-seedream-5-0-pro-260628`（支持框选 bbox 的交互编辑模型） |
+| `VOLCENGINE_AGENT_MODEL` | 否 | 默认 `doubao-seed-2-1-lite-260915`（生图助手规划模型） |
+| `VOLCENGINE_AGENT_REFERENCE_INPUT` | 否 | 默认 `vision`（看图规划）；设为 `text` 可切换为纯文字规划 |
+| `AI_DAILY_LIMIT` | 否 | 默认 `5`（每位用户每日生图上限，范围 1–100） |
+| `UPSTASH_REDIS_REST_URL` | 否 | Upstash Redis REST 地址（未配置时仍可运行，限流降级为单实例内存） |
+| `UPSTASH_REDIS_REST_TOKEN` | 否 | Upstash Redis REST Token |
+| `CORS_ORIGINS` | 否 | 默认 `http://localhost:3000`，多个源以逗号分隔 |
+| `PORT` | 否 | 默认 `8787` |
+
+### 前端环境变量（`apps/web/.env.*`）
+
+| 变量名 | 必填 | 说明 |
+| :--- | :---: | :--- |
+| `VITE_API_BASE_URL` | 否 | 后端 API 根地址；开发环境默认 `http://localhost:8787/api`，生产默认 `/api` |
+| `VITE_MAP_STYLE_URL` | 否 | MapLibre 底图样式 JSON URL；配置后首页文化星图显示「地图漫游」切换入口 |
+
+---
 
 ## 常用命令
 
+### 根目录命令
+
 ```bash
-npm run build       # 构建前端并检查 API 语法
-npm test            # 运行 API 测试
-npm run build:web   # 仅构建前端
-npm run check:api   # 仅检查 API
+npm run install:all   # 分别安装 apps/web 与 apps/api 依赖
+npm run dev           # 同时启动本地 API（8787）与前端（3000）
+npm run dev:web       # 仅启动前端开发服务
+npm run dev:api       # 仅启动 API 开发服务
+npm run build         # 执行前端生产构建 + 前端脚本语法检查 + API 语法检查
+npm run build:web     # 仅构建前端产物（apps/web/dist）
+npm run check:web     # 检查前端辅助脚本语法
+npm run check:api     # 检查 API 源码与运维脚本语法
+npm test              # 运行 API 单元测试（node --test）
 ```
 
-更多部署、数据库和接口说明见：
+### 后端运维与评测命令（在 `apps/api` 目录执行）
 
-- [`apps/api/README.md`](apps/api/README.md)
-- [`apps/web/README.md`](apps/web/README.md)
-- [`docs/README.md`](docs/README.md)
-- [`docs/product/PRD.md`](docs/product/PRD.md)
-- [`docs/planning/项目规划.md`](docs/planning/项目规划.md)
-- [`docs/technical/技术实现文档.md`](docs/technical/技术实现文档.md)
+```bash
+npm run set-role -- <用户名> <editor|reviewer|admin|user>   # 为正式环境账号分配角色
+npm run create-local-admin                                  # 创建本地模式管理员账号
+npm run reset-local-password -- <用户名>                    # 重置本地模式账号密码
+npm run reset-password -- <用户名>                          # 管理员辅助重置正式环境密码
+npm run cleanup-local-images -- [--delete]                  # 预览或清理本地孤立图片
+npm run cleanup-work-images -- [--delete]                   # 预览或清理正式 Storage 孤立图片
+npm run publish-gallery-exhibit                             # 发布仓库内置水乡主题展品
+npm run eval:image-edit -- "<图路径>" "<改图要求>" 1600x2560  # 对比文字规划与看图规划改图效果
+npm run smoke:formal                                        # 对正式/预发环境执行端到端冒烟验证
+```
 
-## 说明
+---
 
-- `apps/api` 是当前维护的后端。
-- `legacy/spring-backend` 不参与默认构建。
-- 本地生成的 `node_modules`、`dist`、`target` 和日志不会进入 Git。
+## 部署指南
 
-## 已接入的复用模块
+### 1. API 部署
+- **Vercel**：新建项目并将 Root Directory 设为 `apps/api`，配置上述环境变量后即可通过 `api/index.js` 与 `vercel.json` 自动部署。
+- **Cloudflare Workers**：在 `apps/api` 中通过 `wrangler secret put` 写入 Supabase / Upstash / 方舟等密钥，执行 `npx wrangler deploy`（入口为 `src/worker.js`）。
+- **孤立图片定时清理**：将 `apps/api/supabase/functions/cleanup-work-images` 部署为 Supabase Edge Function，并按 [`apps/api/README.md`](apps/api/README.md) 中的 `cron.schedule` 示例注册定时任务。
 
-- 首页文化星图：Apache ECharts。无需地图密钥，展示十三市的相对位置与文化档案；它是概念星图，不是行政区划地图。
-- 可选地图漫游：MapLibre GL JS。设置前端 `VITE_MAP_STYLE_URL` 为你有权使用的底图样式 URL 后，首页出现模式切换；地图服务、瓦片和样式需另行准备。
-- 城市信息面板动效：Motion for Vue。
-- 作品上传：现有 Supabase JS + Storage，登录后在 `/works` 上传图片并创建作品。运行第二个 SQL migration 后才可上传。
-- 新闻正文编辑：Tiptap，在 `/admin/news` 编辑现有新闻；仅 `profiles.role = 'admin'` 的账户能保存。没有自动创建管理员的开放接口。
+### 2. 前端部署
+- 将前端项目 Root Directory 设为 `apps/web`，构建命令 `npm run build`，输出目录 `dist`。
+- 若前后端独立域名部署，在前端环境变量中设置 `VITE_API_BASE_URL=https://你的后端域名/api`，并在后端 `CORS_ORIGINS` 中加入前端域名。
 
-接入条件、维护边界与部署核对项见 [复用模块说明](docs/technical/复用模块接入.md)。
+---
+
+## 项目文档索引
+
+| 文档 | 说明 |
+| :--- | :--- |
+| [`apps/api/README.md`](apps/api/README.md) | 后端架构、全部已迁移接口列表、AI 画室原理、数据迁移与定时清理配置 |
+| [`apps/web/README.md`](apps/web/README.md) | 前端本地运行、环境变量与辅助脚本说明 |
+| [`docs/README.md`](docs/README.md) | 完整文档目录导航 |
+| [`docs/product/PRD.md`](docs/product/PRD.md) | 产品目标、用户场景与验收口径 |
+| [`docs/planning/项目规划.md`](docs/planning/项目规划.md) | 阶段规划、交付条件与里程碑 |
+| [`docs/design/江苏文创视觉规范.md`](docs/design/江苏文创视觉规范.md) | 全站视觉语言、组件规范与视觉验收标准 |
+| [`docs/design/江苏文创全站视觉审查.md`](docs/design/江苏文创全站视觉审查.md) | 各路由视觉复核与优化记录 |
+| [`docs/technical/技术实现文档.md`](docs/technical/技术实现文档.md) | 核心技术实现说明 |
+| [`docs/technical/复用模块接入.md`](docs/technical/复用模块接入.md) | 地图、作品上传与富文本编辑模块边界与核对项 |

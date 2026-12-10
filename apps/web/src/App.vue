@@ -3,7 +3,6 @@ import { computed } from 'vue'
 import { useRoute } from 'vue-router'
 import SiteFooter from '@/components/SiteFooter.vue'
 import SiteNavigation from '@/components/SiteNavigation.vue'
-import '@surely-vue/table/dist/index.less';
 
 const route = useRoute()
 const isHome = computed(() => route.path === '/')

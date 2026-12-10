@@ -9,13 +9,13 @@
           <label>作品名称<input v-model.trim="form.title" maxlength="200" required placeholder="例如：云锦中的江南" /></label>
           <label>创作说明<textarea v-model.trim="form.description" maxlength="1000" rows="3" placeholder="说说你使用的文化元素与创作想法" /></label>
           <label>作品图片<input ref="fileInput" type="file" accept="image/jpeg,image/png,image/webp" required @change="onFileChange" /></label>
-          <img v-if="preview" :src="preview" alt="作品预览" class="preview" />
+          <img v-media-guard loading="lazy" v-if="preview" :src="preview" alt="作品预览" class="preview" />
           <div class="actions"><span>{{ message }}</span><BrandButton type="submit" :loading="busy">{{ busy ? '正在保存…' : '发布作品' }}</BrandButton></div>
         </form>
       </section>
       <section class="gallery"><div class="gallery-heading"><h2>已保存的作品</h2><input v-model="search" placeholder="搜索作品名称" aria-label="搜索作品名称" /></div>
         <p v-if="loading">正在加载作品…</p><p v-else-if="!filteredWorks.length">暂无作品，上传第一幅创作吧。</p>
-        <div v-else class="work-grid"><article v-for="work in filteredWorks" :key="work.id" class="work-card"><img :src="work.imageUrl" :alt="work.title" /><div><h3>{{ work.title }}</h3><p>{{ work.description }}</p></div></article></div>
+        <div v-else class="work-grid"><article v-for="work in filteredWorks" :key="work.id" class="work-card"><img v-media-guard loading="lazy" :src="work.imageUrl" :alt="work.title" /><div><h3>{{ work.title }}</h3><p>{{ work.description }}</p></div></article></div>
       </section>
     </template>
   </main>

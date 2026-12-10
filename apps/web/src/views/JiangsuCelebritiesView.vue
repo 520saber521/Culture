@@ -59,7 +59,7 @@
             <li v-for="person in period.people" :key="person.id">
               <button type="button" class="person-entry" @click="showDetail(person)">
                 <div v-if="person.imageUrl" class="person-portrait">
-                  <img :src="person.imageUrl" :alt="person.name" loading="lazy" @error="person.imageUrl = ''">
+                  <img v-media-guard :src="person.imageUrl" :alt="person.media?.alt || person.name" loading="lazy" @error="person.imageUrl = ''">
                 </div>
                 <div class="person-copy">
                   <span class="person-meta">{{ [person.years, person.city, person.field].filter(Boolean).join(' · ') }}</span>
@@ -81,8 +81,8 @@
       >
         <div v-if="selectedCelebrity" class="celebrity-detail">
           <div class="detail-header">
-            <div v-if="selectedCelebrity.imageUrl" class="detail-image">
-              <img :src="selectedCelebrity.imageUrl" :alt="selectedCelebrity.name">
+            <div v-if="selectedCelebrity.imageUrl" class="detail-image" :class="{ 'place-image': selectedCelebrity.media }">
+              <img v-media-guard loading="lazy" :src="selectedCelebrity.imageUrl" :alt="selectedCelebrity.media?.alt || selectedCelebrity.name">
             </div>
             <div class="detail-info">
               <h3>{{ selectedCelebrity.name }}</h3>
@@ -92,6 +92,11 @@
               <p v-if="selectedCelebrity.city || selectedCelebrity.birthPlace">相关地点 · {{ selectedCelebrity.city || selectedCelebrity.birthPlace }}</p>
             </div>
           </div>
+          <p v-if="selectedCelebrity.media" class="media-credit">
+            {{ selectedCelebrity.media.alt }} · {{ selectedCelebrity.media.credit }}
+            <a :href="selectedCelebrity.media.sourceUrl" target="_blank" rel="noopener noreferrer">图片来源</a>
+            <a v-if="selectedCelebrity.media.licenseUrl" :href="selectedCelebrity.media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ selectedCelebrity.media.license }}</a>
+          </p>
           <div class="detail-content">
             <ol v-if="selectedCelebrity.birthYear || selectedCelebrity.deathYear" class="life-dates">
               <li v-if="selectedCelebrity.birthYear"><b>{{ formatYear(selectedCelebrity.birthYear) }}</b> 出生</li>
@@ -119,9 +124,15 @@
 </template>
 
 <script setup>
+import { catalogueMedia } from "@/data/assets.config.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted } from 'vue'
+import { ElButton, ElDialog, ElForm, ElFormItem, ElOption, ElSelect } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/select/style/css'
 import { get } from '@/utils/api/request'
 
 // 筛选条件
@@ -152,7 +163,8 @@ async function loadPage() {
     description: item.content || item.description || '',
     achievements: Array.isArray(item.achievements) ? item.achievements : [],
     works: Array.isArray(item.works) ? item.works : [],
-    imageUrl: item.avatar || '',
+    media: item.avatar ? null : catalogueMedia(item.name),
+    imageUrl: item.avatar || catalogueMedia(item.name)?.src || '',
   }))
 }
 onMounted(loadPage)
@@ -211,6 +223,11 @@ function showDetail(celebrity) {
 </script>
 
 <style scoped>
+.detail-image.place-image { width: 100%; max-width: 480px; height: auto; }
+.detail-image.place-image img { width: 100%; height: auto; object-fit: contain; }
+.media-credit { font-size: 12px; line-height: 1.8; color: #6d6556; overflow-wrap: anywhere; }
+.media-credit a { margin-inline-start: 8px; color: #9b263c; }
+
 /* 全局样式 */
 :root {
   --primary-color: #333333; /* 主色调 */

@@ -1,7 +1,10 @@
 <script setup>
 import { ref, computed, watch, onMounted, onUnmounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElAvatar, ElDropdown, ElDropdownItem, ElDropdownMenu, ElMessage } from 'element-plus'
+import 'element-plus/es/components/avatar/style/css'
+import 'element-plus/es/components/dropdown/style/css'
+import 'element-plus/es/components/message/style/css'
 import { removeToken } from '@/utils/api'
 import BrandButton from './BrandButton.vue'
 const router = useRouter()

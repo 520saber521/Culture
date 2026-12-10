@@ -1,121 +1,24 @@
 <template>
-  <div class="feiyi-container culture-chapter" data-chapter-art="heritage" ref="containerRef">
-
-
+  <div class="feiyi-container culture-chapter" data-chapter-art="heritage">
     <CultureChapterHeader kind="heritage" />
-<section v-if="featuredProject && !pageLoading && !loadError && !filtersActive" class="heritage-spotlight" aria-label="非遗专题">
-      <div v-if="featuredProject.imageUrl" class="spotlight-image">
-        <img :src="featuredProject.imageUrl" :alt="featuredProject.name" @error="featuredProject.imageUrl = ''">
-      </div>
-      <div class="spotlight-copy">
-        <p class="spotlight-meta">{{ [featuredProject.region, featuredProject.category, featuredProject.level].filter(Boolean).join(' · ') }}</p>
-        <h2>{{ featuredProject.name }}</h2>
-        <p v-if="featuredProject.description">{{ featuredProject.description }}</p>
-        <BrandButton class="spotlight-action" @click="goToDetail(featuredProject)">阅读项目</BrandButton>
-      </div>
-    </section>
-    <div class="chapter-search-area">        <div class="header-search">
-          <div class="search-wrapper">
-            <svg class="search-icon" width="20" height="20" viewBox="0 0 24 24" fill="none">
-              <circle cx="11" cy="11" r="8" stroke="currentColor" stroke-width="2"/>
-              <path d="M21 21L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-            </svg>
-            <input 
-              type="text" 
-              v-model="searchKeyword" 
-              placeholder="搜索非遗项目、传承人、地区..."
-              class="search-input"
-              @keyup.enter="handleSearch"
-            />
-            <button class="search-btn" @click="handleSearch">
-              <span>搜索</span>
-            </button>
-          </div>
-          <div class="hot-tags">
-            <span class="hot-label">热门：</span>
-            <button 
-              v-for="tag in hotTags" 
-              :key="tag" 
-              class="hot-tag"
-              @click="quickSearch(tag)"
-            >{{ tag }}</button>
-          </div>
-        </div>
-</div>
-
-    <div class="main-content">
+    <main class="main-content heritage-catalogue">
       <div class="left-content">
-        <section class="category-section">
-          <div class="category-header">
-            <h3 class="section-title">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <rect x="3" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-                <rect x="14" y="3" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-                <rect x="3" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-                <rect x="14" y="14" width="7" height="7" rx="1" stroke="currentColor" stroke-width="2"/>
-              </svg>
-              项目分类
-            </h3>
+        <section class="catalogue-tools" aria-label="搜索和筛选项目">
+          <input v-model.trim="searchKeyword" type="search" aria-label="搜索项目、传承人或地区" placeholder="搜索项目、传承人或地区">
+          <div class="catalogue-selects">
+            <label>地区
+              <select v-model="filter.region"><option value="">全部地区</option><option v-for="region in regions" :key="region">{{ region }}</option></select>
+            </label>
+            <label>级别
+              <select v-model="filter.level"><option value="">全部级别</option><option v-for="level in levels" :key="level">{{ level }}</option></select>
+            </label>
+            <button v-if="filtersActive" type="button" class="catalogue-reset" @click="resetFilter">清除筛选</button>
           </div>
-          <div class="category-grid">
-            <button 
-              v-for="cat in categories" 
-              :key="cat.value"
-              class="category-card"
-              :class="{ active: filter.category === cat.value }"
-              @click="selectCategory(cat.value)"
-            >
-              <div class="cat-icon" v-html="cat.icon"></div>
-              <span class="cat-name">{{ cat.label }}</span>
-              <span class="cat-count" v-if="!pageLoading && !loadError">{{ getCategoryCount(cat.value) }}</span>
-            </button>
+          <div v-if="categories.length" class="catalogue-categories" role="group" aria-label="项目分类">
+            <button v-for="category in ['', ...categories]" :key="category" type="button"
+              :aria-pressed="filter.category === category" @click="filter.category = category">{{ category || '全部' }}</button>
           </div>
         </section>
-
-        <section class="filter-section">
-          <div class="filter-header">
-            <div class="filter-icon">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M4 21V14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M4 10V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M12 21V12" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M12 8V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M20 21V16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M20 12V3" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M1 14H7" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M9 8H15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M17 16H23" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-            </div>
-            <h3 class="section-title">高级筛选</h3>
-          </div>
-          <el-form :inline="true" class="filter-form">
-            <el-form-item label="非遗级别">
-              <el-select v-model="filter.level" placeholder="选择级别" class="custom-select">
-                <el-option label="全部级别" value=""/>
-                <el-option label="国家级" value="国家级"/>
-                <el-option label="省级" value="省级"/>
-              </el-select>
-            </el-form-item>
-            <el-form-item label="所在地区">
-              <el-select v-model="filter.region" placeholder="选择地区" class="custom-select">
-                <el-option label="全部地区" value=""/>
-                <el-option v-for="region in regions" :key="region" :label="region" :value="region"/>
-              </el-select>
-            </el-form-item>
-            <el-form-item class="filter-buttons">
-              <el-button type="primary" @click="handleFilter" class="filter-btn">
-                <svg width="16" height="16" viewBox="0 0 24 24" fill="none">
-                  <path d="M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                  <path d="M12 5L19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                </svg>
-                筛选
-              </el-button>
-              <el-button @click="resetFilter" class="reset-btn">重置</el-button>
-            </el-form-item>
-          </el-form>
-        </section>
-
         <section class="projects-section">
           <div class="section-header">
             <h3 class="section-title">
@@ -124,14 +27,15 @@
                 <path d="M3 9H21" stroke="currentColor" stroke-width="2"/>
                 <path d="M9 21V9" stroke="currentColor" stroke-width="2"/>
               </svg>
-              非遗项目列表
+              项目图录
             </h3>
             <div class="view-controls">
-              <span class="result-count" v-if="!pageLoading && !loadError">共 <strong>{{ filteredItems.length }}</strong> 项结果</span>
+              <span aria-live="polite" class="result-count" v-if="!pageLoading && !loadError">共 <strong>{{ filteredItems.length }}</strong> 项结果</span>
               <div class="view-modes">
                 <button 
                   class="view-mode-btn" 
                   :class="{ active: viewMode === 'grid' }"
+                  :aria-pressed="viewMode === 'grid'"
                   @click="viewMode = 'grid'"
                   title="网格视图"
                 >
@@ -145,6 +49,7 @@
                 <button 
                   class="view-mode-btn" 
                   :class="{ active: viewMode === 'list' }"
+                  :aria-pressed="viewMode === 'list'"
                   @click="viewMode = 'list'"
                   title="列表视图"
                 >
@@ -167,47 +72,17 @@
             :class="['projects-container', viewMode === 'grid' ? 'projects-grid' : 'projects-list']"
           >
             <div 
-              v-for="(item, index) in paginatedItems" 
+              v-for="item in paginatedItems"
               :key="item.id" 
-              class="project-card" role="button" tabindex="0" @keydown.enter.self="goToDetail(item)" @keydown.space.self.prevent="goToDetail(item)"
-              :style="{ animationDelay: `${index * 0.08}s` }"
+              class="project-card"
               @click="goToDetail(item)"
-              @mouseenter="hoveredItem = item.id"
-              @mouseleave="hoveredItem = null"
             >
-              <div class="card-image">
-                <img :src="item.imageUrl" :alt="item.name" loading="lazy" @error="handleImageError">
-                <div class="image-overlay">
-                  <div class="overlay-actions">
-                    <button class="overlay-btn" @click.stop="toggleFavorite(item)" :title="item.isFavorite ? '取消收藏' : '收藏'">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                        <path d="M20.84 4.61C20.3292 4.099 19.7228 3.69364 19.0554 3.41708C18.3879 3.14052 17.6725 2.99817 16.95 2.99817C16.2275 2.99817 15.5121 3.14052 14.8446 3.41708C14.1772 3.69364 13.5708 4.099 13.06 4.61L12 5.67L10.94 4.61C9.9083 3.57831 8.50903 2.99871 7.05 2.99871C5.59096 2.99871 4.19169 3.57831 3.16 4.61C2.1283 5.64169 1.54871 7.04097 1.54871 8.5C1.54871 9.95903 2.1283 11.3583 3.16 12.39L4.22 13.45L12 21.23L19.78 13.45L20.84 12.39" 
-                          :fill="item.isFavorite ? '#C00C00' : 'none'"
-                          :stroke="item.isFavorite ? '#C00C00' : 'currentColor'"
-                          stroke-width="2"/>
-                      </svg>
-                    </button>
-                    <button class="overlay-btn" @click.stop="shareItem(item)" title="分享">
-                      <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
-                        <circle cx="18" cy="5" r="3" stroke="currentColor" stroke-width="2"/>
-                        <circle cx="6" cy="12" r="3" stroke="currentColor" stroke-width="2"/>
-                        <circle cx="18" cy="19" r="3" stroke="currentColor" stroke-width="2"/>
-                        <path d="M8.59 13.51L15.42 17.49" stroke="currentColor" stroke-width="2"/>
-                        <path d="M15.41 6.51L8.59 10.49" stroke="currentColor" stroke-width="2"/>
-                      </svg>
-                    </button>
-                  </div>
-                </div>
-                <div class="card-level-badge" :class="getLevelClass(item.level)">
-                  <svg width="12" height="12" viewBox="0 0 24 24" fill="none">
-                    <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" fill="currentColor"/>
-                  </svg>
-                  {{ item.level }}
-                </div>
-                <div class="card-category-tag">{{ item.category }}</div>
+              <div v-if="coverFor(item)" class="card-image">
+                <img v-media-guard :src="coverFor(item).src" :alt="coverFor(item).alt" loading="lazy" @error="markUnavailable($event)">
               </div>
               <div class="card-content">
-                <h4 class="project-title">{{ item.name }}</h4>
+                <p class="print-meta">{{ [item.category, item.level].filter(Boolean).join(' · ') }}</p>
+                <h4 class="project-title"><button type="button" class="project-open" @click.stop="goToDetail(item)">{{ item.name }}</button></h4>
                 <div class="project-meta">
                   <span class="meta-item">
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
@@ -229,13 +104,10 @@
                   <div class="card-tags">
                     <span v-for="tag in (item.tags || []).slice(0, 3)" :key="tag" class="card-tag">{{ tag }}</span>
                   </div>
-                  <span class="view-detail">
-                    查看详情
-                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
-                      <path d="M5 12H19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                      <path d="M12 5L19 12L12 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                    </svg>
-                  </span>
+                  <div class="print-actions">
+                    <button type="button" :aria-pressed="item.isFavorite" @click.stop="toggleFavorite(item)">{{ item.isFavorite ? '已收藏' : '收藏' }}</button>
+                    <button type="button" @click.stop="shareItem(item)">分享</button>
+                  </div>
                 </div>
               </div>
             </div>
@@ -258,99 +130,7 @@
         </section>
       </div>
 
-      <div class="right-sidebar" v-if="featuredItems.length || newsList.length">
-        <div class="sidebar-content">
-          <section v-if="featuredItems.length" class="featured-section sidebar-card">
-            <div class="sidebar-header">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
-              </svg>
-              <h3 class="sidebar-title">精选推荐</h3>
-            </div>
-            <div class="featured-list">
-              <div 
-                v-for="(item, index) in featuredItems" 
-                :key="item.id"
-                class="featured-item"
-                @click="goToDetail(item)"
-              >
-                <span class="featured-rank" :class="'rank-' + (index + 1)">{{ index + 1 }}</span>
-                <div class="featured-image">
-                  <img :src="item.imageUrl" :alt="item.name">
-                </div>
-                <div class="featured-info">
-                  <h5 class="featured-title">{{ item.name }}</h5>
-                  <span class="featured-level" :class="getLevelClass(item.level)">{{ item.level }}</span>
-                </div>
-              </div>
-            </div>
-          </section>
-
-          <section v-if="newsList.length" class="news-section sidebar-card">
-            <div class="sidebar-header">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M19 20H5C3.89543 20 3 19.1046 3 18V6C3 4.89543 3.89543 4 5 4H19C20.1046 4 21 4.89543 21 6V18C21 19.1046 20.1046 20 19 20Z" stroke="currentColor" stroke-width="2"/>
-                <path d="M3 10H21" stroke="currentColor" stroke-width="2"/>
-                <path d="M7 15H7.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                <path d="M11 15H17" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              <h3 class="sidebar-title">新闻动态</h3>
-              <a href="#" class="more-link">更多</a>
-            </div>
-            <ul class="news-list">
-              <li v-for="(news, index) in newsList" :key="index" class="news-item">
-                <span class="news-dot"></span>
-                <div class="news-content">
-                  <a href="#" class="news-link">{{ news.title }}</a>
-                  <span class="news-date">{{ news.date }}</span>
-                </div>
-              </li>
-            </ul>
-          </section>
-
-          <section class="tag-cloud-section sidebar-card">
-            <div class="sidebar-header">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M7 7H7.01M7 3H7.01M7 11H7.01M7 15H7.01M7 19H7.01M11 3H11.01M11 7H11.01M11 11H11.01M11 15H11.01M11 19H11.01M15 3H15.01M15 7H15.01M15 11H15.01M15 15H15.01M15 19H15.01M19 3H19.01M19 7H19.01M19 11H19.01M19 15H19.01M19 19H19.01M3 3H3.01M3 7H3.01M3 11H3.01M3 15H3.01M3 19H3.01" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-              </svg>
-              <h3 class="sidebar-title">热门标签</h3>
-            </div>
-            <div class="tag-cloud">
-              <button 
-                v-for="(tag, index) in cloudTags" 
-                :key="tag.name"
-                class="cloud-tag"
-                :style="{ 
-                  fontSize: tag.size + 'px',
-                  animationDelay: `${index * 0.05}s`
-                }"
-                @click="quickSearch(tag.name)"
-              >{{ tag.name }}</button>
-            </div>
-          </section>
-
-
-
-          <section v-if="forumTopics.length" class="forum-section sidebar-card">
-            <div class="sidebar-header">
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none">
-                <path d="M21 15C21 15.5304 20.7893 16.0391 20.4142 16.4142C20.0391 16.7893 19.5304 17 19 17H7L3 21V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H19C19.5304 3 20.0391 3.21071 20.4142 3.58579C20.7893 3.96086 21 4.46957 21 5V15Z" stroke="currentColor" stroke-width="2"/>
-              </svg>
-              <h3 class="sidebar-title">学术论坛</h3>
-            </div>
-            <ul class="forum-list">
-              <li v-for="(topic, index) in forumTopics" :key="index" class="forum-item">
-                <span class="forum-dot"></span>
-                <div class="forum-content">
-                  <a href="#" class="forum-link">{{ topic.title }}</a>
-                  <span class="forum-date">{{ topic.date }}</span>
-                </div>
-              </li>
-            </ul>
-          </section>
-        </div>
-      </div>
-    </div>
+    </main>
 
     <el-dialog
       v-model="showDetailDialog"
@@ -361,15 +141,18 @@
     >
       <div v-if="selectedItem" class="detail-content">
         <div class="detail-header">
-          <div class="detail-image">
-            <img :src="selectedItem.imageUrl" :alt="selectedItem.name">
-            <span class="detail-level" :class="getLevelClass(selectedItem.level)">
-              {{ selectedItem.level }}
-            </span>
+          <div v-if="coverFor(selectedItem)" class="detail-image">
+            <img v-media-guard loading="lazy" :src="coverFor(selectedItem).src" :alt="coverFor(selectedItem).alt" @error="markUnavailable($event)">
           </div>
           <div class="detail-info">
-            <h3>{{ selectedItem.name }}</h3>
+
+            <p v-if="coverFor(selectedItem)?.credit" class="print-credit">
+              {{ coverFor(selectedItem).credit }}
+              <a v-if="coverFor(selectedItem).sourceUrl" :href="coverFor(selectedItem).sourceUrl" target="_blank" rel="noopener noreferrer">图源</a>
+              <a v-if="coverFor(selectedItem).licenseUrl" :href="coverFor(selectedItem).licenseUrl" target="_blank" rel="noopener noreferrer">{{ coverFor(selectedItem).license }}</a>
+            </p>
             <div class="detail-meta">
+              <span v-if="selectedItem.level" class="meta-tag">{{ selectedItem.level }}</span>
               <span class="meta-tag">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
                   <path d="M4 19.5C4 18.837 4.26339 18.2011 4.73223 17.7322C5.20107 17.2634 5.83696 17 6.5 17H20" stroke="currentColor" stroke-width="2"/>
@@ -408,10 +191,10 @@
             </h4>
             <p>{{ selectedItem.description }}</p>
           </div>
-          <div v-if="selectedItem.images.length" class="detail-section">
+          <div v-if="selectedItem.images.some(src => !unavailable.has(src))" class="detail-section">
             <h4>项目图录</h4>
             <div class="craft-images">
-              <img v-for="src in selectedItem.images" :key="src" :src="src" :alt="selectedItem.name + '项目图像'" loading="lazy">
+              <img v-media-guard v-for="src in selectedItem.images.filter(src => !unavailable.has(src))" @error="markUnavailable($event)" :key="src" :src="src" :alt="selectedItem.name + '项目图像'" loading="lazy">
             </div>
           </div>
           <div v-if="selectedItem.content && selectedItem.content !== selectedItem.description" class="detail-section">
@@ -483,17 +266,18 @@
 </template>
 
 <script setup>
-import BrandButton from "@/components/BrandButton.vue"
+import { catalogueMedia } from "@/data/assets.config.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
-import { ref, computed, onMounted, onUnmounted, h } from 'vue'
-import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
+import { ElDialog, ElMessage, ElPagination } from 'element-plus'
+import 'element-plus/es/components/button/style/css'
+import 'element-plus/es/components/dialog/style/css'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/message/style/css'
+import 'element-plus/es/components/pagination/style/css'
+import 'element-plus/es/components/select/style/css'
 import { get, post, getToken } from '@/utils/api/request'
-
-const router = useRouter()
-const containerRef = ref(null)
-const particlesRef = ref(null)
 
 const filter = ref({
   level: '',
@@ -507,74 +291,23 @@ const pageSize = ref(6)
 const viewMode = ref('grid')
 const showDetailDialog = ref(false)
 const selectedItem = ref(null)
-const hoveredItem = ref(null)
 const showBackTop = ref(false)
 
-const titleChars = '江苏非物质文化遗产'.split('')
-
-const statsData = [
-  { value: 0, label: '非遗项目', icon: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none' }, [
-    h('path', { d: 'M12 2L2 7L12 12L22 7L12 2Z', stroke: 'currentColor', 'stroke-width': 2 }),
-    h('path', { d: 'M2 17L12 22L22 17', stroke: 'currentColor', 'stroke-width': 2 }),
-    h('path', { d: 'M2 12L12 17L22 12', stroke: 'currentColor', 'stroke-width': 2 })
-  ])},
-  { value: 0, label: '国家级', icon: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none' }, [
-    h('path', { d: 'M12 2L15.09 8.26L22 9.27L17 14.14L18.18 21.02L12 17.77L5.82 21.02L7 14.14L2 9.27L8.91 8.26L12 2Z', stroke: 'currentColor', 'stroke-width': 2 })
-  ])},
-  { value: 0, label: '省级', icon: h('svg', { width: 24, height: 24, viewBox: '0 0 24 24', fill: 'none' }, [
-    h('circle', { cx: 12, cy: 12, r: 10, stroke: 'currentColor', 'stroke-width': 2 }),
-    h('path', { d: 'M12 6V12L16 14', stroke: 'currentColor', 'stroke-width': 2 })
-  ])}
-]
-
-const animatedStats = ref([0, 0, 0])
-
-const hotTags = ['苏州园林', '昆曲', '苏绣', '云锦', '紫砂']
-
-const categories = [
-  { value: '', label: '全部', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><rect x="3" y="3" width="18" height="18" rx="2" stroke="currentColor" stroke-width="2"/><path d="M3 9H21M9 21V9" stroke="currentColor" stroke-width="2"/></svg>' },
-  { value: '传统技艺', label: '传统技艺', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M14.7 6.3C14.5168 6.48693 14.4142 6.73825 14.4142 7C14.4142 7.26175 14.5168 7.51307 14.7 7.7L16.3 9.3C16.4869 9.48324 16.7382 9.58583 17 9.58583C17.2618 9.58583 17.5131 9.48324 17.7 9.3L21.47 5.53C21.9728 6.57119 22.1251 7.74079 21.9065 8.87157C21.6878 10.0024 21.1087 11.0345 20.2571 11.8172C19.4055 12.5999 18.3286 13.0908 17.1821 13.2149C16.0357 13.3389 14.8803 13.0894 13.88 12.5L6.59 19.79C6.2109 20.1691 5.6931 20.3824 5.1525 20.3824C4.6119 20.3824 4.0941 20.1691 3.715 19.79C3.3359 19.4109 3.12261 18.8931 3.12261 18.3525C3.12261 17.8119 3.3359 17.2941 3.715 16.915L11 9.63C10.4106 8.62968 10.1611 7.47434 10.2851 6.32789C10.4092 5.18144 10.9001 4.10452 11.6828 3.25292C12.4655 2.40133 13.4976 1.82216 14.6284 1.60353C15.7592 1.3849 16.9288 1.53718 17.97 2.04L14.2 5.81C14.0132 5.99626 13.9077 6.24766 13.9077 6.51C13.9077 6.77234 14.0132 7.02374 14.2 7.21L14.7 6.3Z" stroke="currentColor" stroke-width="2"/></svg>' },
-  { value: '传统美术', label: '传统美术', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M12 19L19 12L22 15L15 22L12 19Z" stroke="currentColor" stroke-width="2"/><path d="M18 13L16.5 5.5L2 2L5.5 16.5L13 18L18 13Z" stroke="currentColor" stroke-width="2"/><path d="M2 2L9.586 9.586" stroke="currentColor" stroke-width="2"/><circle cx="11" cy="11" r="2" stroke="currentColor" stroke-width="2"/></svg>' },
-  { value: '传统戏剧', label: '传统戏剧', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="2"/><path d="M8 14C8 14 9.5 16 12 16C14.5 16 16 14 16 14" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/></svg>' },
-  { value: '曲艺', label: '曲艺', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 18V5L21 3V16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="2"/></svg>' },
-  { value: '传统音乐', label: '传统音乐', icon: '<svg width="20" height="20" viewBox="0 0 24 24" fill="none"><path d="M9 18V5L21 3V16" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" stroke="currentColor" stroke-width="2"/><circle cx="18" cy="16" r="3" stroke="currentColor" stroke-width="2"/></svg>' }
-]
-
-const regions = ['苏州', '南京', '无锡', '扬州', '宜兴', '常州', '南通', '徐州', '连云港', '苏州昆山']
-
-const cloudTags = [
-  { name: '昆曲', size: 16 },
-  { name: '苏绣', size: 14 },
-  { name: '云锦', size: 15 },
-  { name: '紫砂', size: 13 },
-  { name: '园林', size: 14 },
-  { name: '评弹', size: 12 },
-  { name: '剪纸', size: 11 },
-  { name: '漆器', size: 12 },
-  { name: '泥人', size: 11 },
-  { name: '蓝印花布', size: 13 }
-]
-
 const heritageItems = ref([])
-const filtersActive = computed(() => Boolean(searchKeyword.value.trim() || Object.values(filter.value).some(Boolean)))
-const featuredProject = computed(() => (
-  heritageItems.value.find(item => item.isRecommend === 1 || item.isRecommend === true) || heritageItems.value[0]
-))
+const filtersActive = computed(() => Boolean(searchKeyword.value || Object.values(filter.value).some(Boolean)))
+const categories = computed(() => distinctValues('category'))
+const regions = computed(() => distinctValues('region'))
+const levels = computed(() => distinctValues('level'))
 const pageLoading = ref(true)
 const loadError = ref('')
 
-const newsList = ref([])
+function distinctValues(field) {
+  return [...new Set(heritageItems.value.map(item => item[field]).filter(Boolean))]
+}
 
-const forumTopics = ref([])
-
-const featuredItems = computed(() => {
-  return heritageItems.value
-    .filter(item => item.level === '国家级')
-    .slice(0, 4)
+watch([searchKeyword, () => filter.value.category, () => filter.value.level, () => filter.value.region], () => {
+  currentPage.value = 1
 })
-
-const nationalCount = computed(() => heritageItems.value.filter(item => item.level === '国家级').length)
-const provincialCount = computed(() => heritageItems.value.filter(item => item.level === '省级').length)
 
 const filteredItems = computed(() => {
   let result = heritageItems.value
@@ -592,6 +325,7 @@ const filteredItems = computed(() => {
     result = result.filter(item => 
       (item.name || '').toLowerCase().includes(keyword) ||
       (item.category || '').toLowerCase().includes(keyword) ||
+      (item.inheritor || '').toLowerCase().includes(keyword) ||
       (item.region || '').toLowerCase().includes(keyword) ||
       (item.tags && item.tags.some(tag => tag.toLowerCase().includes(keyword)))
     )
@@ -604,44 +338,6 @@ const paginatedItems = computed(() => {
   const end = start + pageSize.value
   return filteredItems.value.slice(start, end)
 })
-
-function getParticleStyle(index) {
-  const size = Math.random() * 6 + 2
-  return {
-    width: size + 'px',
-    height: size + 'px',
-    left: Math.random() * 100 + '%',
-    animationDelay: Math.random() * 10 + 's',
-    animationDuration: (Math.random() * 20 + 15) + 's'
-  }
-}
-
-function getCategoryCount(category) {
-  if (!category) return heritageItems.value.length
-  return heritageItems.value.filter(item => item.category === category).length
-}
-
-function selectCategory(category) {
-  filter.value.category = filter.value.category === category ? '' : category
-  currentPage.value = 1
-}
-
-function handleSearch() {
-  currentPage.value = 1
-  if (searchKeyword.value) {
-    ElMessage.success(`搜索"${searchKeyword.value}"，找到 ${filteredItems.value.length} 个结果`)
-  }
-}
-
-function quickSearch(tag) {
-  searchKeyword.value = tag
-  handleSearch()
-}
-
-function handleFilter() {
-  currentPage.value = 1
-  ElMessage.success(`找到 ${filteredItems.value.length} 个符合条件的项目`)
-}
 
 function resetFilter() {
   filter.value = { level: '', category: '', region: '' }
@@ -659,10 +355,6 @@ function handleCurrentChange(current) {
   scrollToTop()
 }
 
-function getLevelClass(level) {
-  return level === '国家级' ? 'level-national' : 'level-provincial'
-}
-
 function goToDetail(item) {
   selectedItem.value = item
   showDetailDialog.value = true
@@ -676,45 +368,35 @@ async function toggleFavorite(item) {
   ElMessage.success(result.message)
 }
 
-function shareItem(item) {
-  if (navigator.share) {
-    navigator.share({
-      title: item.name,
-      text: item.description,
-      url: window.location.href
-    })
-  } else {
-    ElMessage.success('链接已复制到剪贴板')
+async function shareItem(item) {
+  try {
+    if (navigator.share) {
+      await navigator.share({ title: item.name, text: item.description, url: window.location.href })
+    } else {
+      await navigator.clipboard.writeText(window.location.href)
+      ElMessage.success('链接已复制')
+    }
+  } catch (error) {
+    if (error.name !== 'AbortError') ElMessage.warning('分享失败，请复制页面地址')
   }
 }
 
-function handleImageError(e) {
-  e.target.src = 'data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" width="400" height="200" viewBox="0 0 400 200"%3E%3Crect fill="%23f5f5f5" width="400" height="200"/%3E%3Ctext fill="%23999" font-family="sans-serif" font-size="14" x="50%25" y="50%25" text-anchor="middle" dy=".3em"%3E图片加载失败%3C/text%3E%3C/svg%3E'
+const unavailable = ref(new Set())
+
+function coverFor(item) {
+  if (item.imageUrl && !unavailable.value.has(item.imageUrl)) {
+    return { src: item.imageUrl, alt: item.name }
+  }
+  const asset = catalogueMedia(item.name)
+  return asset && !unavailable.value.has(asset.src) ? asset : null
+}
+
+function markUnavailable(event) {
+  unavailable.value.add(event.currentTarget.getAttribute('src'))
 }
 
 function scrollToTop() {
   window.scrollTo({ top: 0, behavior: 'smooth' })
-}
-
-function animateStats() {
-  statsData.forEach((stat, index) => {
-    const target = stat.value
-    const duration = 2000
-    const startTime = Date.now()
-    
-    function update() {
-      const elapsed = Date.now() - startTime
-      const progress = Math.min(elapsed / duration, 1)
-      const easeOut = 1 - Math.pow(1 - progress, 3)
-      animatedStats.value[index] = Math.floor(target * easeOut)
-      
-      if (progress < 1) {
-        requestAnimationFrame(update)
-      }
-    }
-    
-    update()
-  })
 }
 
 function handleScroll() {
@@ -724,31 +406,32 @@ function handleScroll() {
 async function loadPage() {
   pageLoading.value = true
   loadError.value = ''
-  const [heritage, news] = await Promise.all([
-    get('/heritage/list', { pageSize: 100 }),
-    get('/news/list', { pageSize: 10 }),
-  ])
-  if (heritage.code === 200) {
-    heritageItems.value = (heritage.data.records || []).map((item) => ({
+  const all = []
+  for (let pageNum = 1; ; pageNum++) {
+    const result = await get('/heritage/list', { pageNum, pageSize: 100 })
+    if (result.code !== 200 || !Array.isArray(result.data?.records)) {
+      loadError.value = result.message || '非遗数据加载失败'
+      pageLoading.value = false
+      return
+    }
+    all.push(...result.data.records)
+    if (pageNum >= (Number(result.data.pages) || 1)) break
+  }
+  const levelNames = { 1: '国家级', 2: '省级', 3: '市级' }
+  heritageItems.value = all.map(item => ({
       ...item,
-      level: item.level === 1 ? '国家级' : '省级',
+      level: levelNames[item.level] || '',
       region: item.city || '',
       history: item.history || '',
       features: Array.isArray(item.features) ? item.features : [],
       tags: Array.isArray(item.tags) ? item.tags : [],
       imageUrl: item.coverImage || '',
-      images: Array.isArray(item.images)
+      images: catalogueMedia(item.name, 'detail') ? [catalogueMedia(item.name, 'detail').src] : Array.isArray(item.images)
         ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
         : [],
       isFavorite: false,
     }))
-    statsData[0].value = heritageItems.value.length
-    statsData[1].value = nationalCount.value
-    statsData[2].value = provincialCount.value
-    animateStats()
-  } else loadError.value = heritage.message || '非遗数据加载失败'
   pageLoading.value = false
-  if (news.code === 200) newsList.value = (news.data.records || []).map((item) => ({ title: item.title, date: item.publishTime?.slice(0, 10) || '' }))
 }
 onMounted(() => { loadPage(); window.addEventListener('scroll', handleScroll) })
 
@@ -917,7 +600,7 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.1);
   padding: 16px 24px;
   border-radius: var(--radius-md);
-  backdrop-filter: blur(10px);
+  background: var(--brand-overlay);
   transition: transform 0.3s ease, background 0.3s ease;
 }
 
@@ -1367,100 +1050,6 @@ onUnmounted(() => {
   height: 100%;
   object-fit: cover;
   transition: transform 0.5s ease;
-}
-
-.project-card:hover .card-image img {
-  transform: scale(1.08);
-}
-
-.image-overlay {
-  position: absolute;
-  top: 0;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  background: linear-gradient(to top, rgba(0, 0, 0, 0.6) 0%, transparent 50%);
-  opacity: 0;
-  transition: opacity 0.3s ease;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  padding-bottom: 20px;
-}
-
-.project-card:hover .image-overlay {
-  opacity: 1;
-}
-
-.overlay-actions {
-  display: flex;
-  gap: 12px;
-}
-
-.overlay-btn {
-  width: 40px;
-  height: 40px;
-  background: white;
-  border: none;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--text-color);
-  cursor: pointer;
-  transition: all 0.3s ease;
-  transform: translateY(20px);
-  opacity: 0;
-}
-
-.project-card:hover .overlay-btn {
-  transform: translateY(0);
-  opacity: 1;
-}
-
-.project-card:hover .overlay-btn:nth-child(2) {
-  transition-delay: 0.1s;
-}
-
-.overlay-btn:hover {
-  background: var(--accent-color);
-  color: white;
-  transform: scale(1.1);
-}
-
-.card-level-badge {
-  position: absolute;
-  top: 12px;
-  right: 12px;
-  padding: 6px 14px;
-  border-radius: 20px;
-  font-size: 12px;
-  font-weight: 600;
-  color: white;
-  display: flex;
-  align-items: center;
-  gap: 4px;
-  backdrop-filter: blur(4px);
-}
-
-.level-national {
-  background: linear-gradient(135deg, #FFD700, #FFA500);
-}
-
-.level-provincial {
-  background: linear-gradient(135deg, #4CAF50, #2E7D32);
-}
-
-.card-category-tag {
-  position: absolute;
-  bottom: 12px;
-  left: 12px;
-  padding: 4px 12px;
-  background: rgba(0, 0, 0, 0.6);
-  color: white;
-  border-radius: 20px;
-  font-size: 12px;
-  backdrop-filter: blur(4px);
 }
 
 .card-content {
@@ -2368,3 +1957,38 @@ onUnmounted(() => {
 </style>
 
 <style scoped src="@/styles/culture-chapters.css"></style>
+
+<style scoped>
+.feiyi-container .project-card { background: var(--brand-overlay); }
+@media (min-width: 900px) {
+  .feiyi-container .projects-grid:has(> .project-card:last-child:nth-child(-n+2)) {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+.feiyi-container .project-card:hover img { transform: none; }
+.feiyi-container .card-content { padding: 18px 20px; }
+.print-meta, .print-credit { margin: 0 0 9px; font: 13px/1.6 var(--brand-sans); color: var(--brand-deep-green); }
+.project-open, .print-actions button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
+.project-open { text-align: left; }
+.print-actions { display: flex; gap: 14px; margin-inline-start: auto; }
+.print-actions button { font-size: 13px; color: var(--brand-deep-green); }
+.print-actions button:hover, .project-open:hover, .print-actions [aria-pressed=true] { color: var(--brand-red); }
+.print-actions button:focus-visible, .project-open:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 3px; }
+.print-credit a { color: inherit; text-underline-offset: 3px; }
+.feiyi-container .featured-level { color: var(--brand-deep-green); background: none; padding: 0; }
+</style>
+
+<style scoped>
+.culture-chapter .heritage-catalogue { max-width: 1240px; padding-block: 32px 56px; }
+.catalogue-tools { display:flex; align-items:center; flex-wrap:wrap; gap:16px 32px; margin-bottom:28px; }
+.catalogue-tools input, .catalogue-tools select { box-sizing:border-box; min-height:40px; border:1px solid var(--border-color); border-radius:2px; background:var(--brand-overlay); color:var(--brand-ink); font:14px var(--brand-sans); padding:8px 12px; }
+.catalogue-tools input { flex:1 1 260px; }
+.catalogue-selects, .catalogue-categories { display:flex; align-items:center; flex-wrap:wrap; gap:12px 20px; }
+.catalogue-selects label { display:flex; align-items:center; gap:8px; font:14px var(--brand-serif); }
+.catalogue-categories { flex-basis:100%; border-bottom:1px solid var(--border-color); }
+.catalogue-categories button, .catalogue-reset { color:var(--text-color); border:0; background:none; cursor:pointer; }
+.catalogue-categories button { padding:8px 2px 12px; font:16px var(--brand-serif); border-bottom:2px solid transparent; }
+.catalogue-categories [aria-pressed=true] { border-color:var(--brand-red); color:var(--brand-red); }
+.catalogue-reset { text-decoration:underline; text-underline-offset:3px; }
+.catalogue-tools :focus-visible { outline:2px solid var(--brand-red); outline-offset:2px; }
+</style>

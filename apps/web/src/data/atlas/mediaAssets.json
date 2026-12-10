@@ -1,11 +1,751 @@
 {
+  "yangzhou-printing:overview": {
+    "src": "/images/atlas/entries/yangzhou-printing-overview.webp",
+    "alt": "扬州中国雕版印刷博物馆藏书籍雕版，版面排列着反刻文字",
+    "caption": "雕版全貌",
+    "credit": "User:Vmenkov",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yangzhou_Museum_-_woodblock_for_printing_-_CIMG2878.JPG",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/16/Yangzhou_Museum_-_woodblock_for_printing_-_CIMG2878.JPG/1280px-Yangzhou_Museum_-_woodblock_for_printing_-_CIMG2878.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "license": "CC BY-SA 3.0 · 转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "art"
+  },
+  "yangzhou-printing:detail": {
+    "src": "/images/atlas/entries/yangzhou-printing-detail.webp",
+    "alt": "同馆书籍雕版的文字与刻痕近景",
+    "caption": "字口细节",
+    "credit": "User:Vmenkov",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yangzhou_Museum_-_woodblock_for_printing_-_fragment_-_CIMG2879.JPG",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/60/Yangzhou_Museum_-_woodblock_for_printing_-_fragment_-_CIMG2879.JPG/1280px-Yangzhou_Museum_-_woodblock_for_printing_-_fragment_-_CIMG2879.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "license": "CC BY-SA 3.0 · 转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "art"
+  },
+  "huaian-boli:overview": {
+    "src": "/images/atlas/entries/huaian-boli-overview.webp",
+    "alt": "潘宇在博里画苑为农民画培训班学员授课，身后展示彩色画作",
+    "caption": "博里画苑授课",
+    "credit": "新华社记者 陈建力",
+    "sourceUrl": "https://imgs.xinhuanet.com/culture/20230323/222cecce914a481e8e5305c48d426ece/c.html",
+    "download_url": "https://imgs.xinhuanet.com/culture/20230323/222cecce914a481e8e5305c48d426ece/20230323222cecce914a481e8e5305c48d426ece_20230323da44231a91b04b8982c42a13dda88978.jpg",
+    "width": 1023,
+    "height": 709,
+    "license": "来源报道图片，版权归原权利人；未提供开放许可",
+    "licenseUrl": "",
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "art"
+  },
+  "huaian-boli:detail": {
+    "src": "/images/atlas/entries/huaian-boli-detail.webp",
+    "alt": "潘宇带领学员在博里镇油菜花田旁写生",
+    "caption": "田间写生",
+    "credit": "新华社记者 陈建力",
+    "sourceUrl": "https://imgs.xinhuanet.com/culture/20230323/222cecce914a481e8e5305c48d426ece/c.html",
+    "download_url": "https://imgs.xinhuanet.com/culture/20230323/222cecce914a481e8e5305c48d426ece/20230323222cecce914a481e8e5305c48d426ece_20230323c7a5b434098745f8be0aa209daa8152d.jpg",
+    "width": 1024,
+    "height": 747,
+    "license": "来源报道图片，版权归原权利人；未提供开放许可",
+    "licenseUrl": "",
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "art"
+  },
+  "huaian-huaihai:overview": {
+    "src": "/images/atlas/entries/huaian-huaihai-overview.webp",
+    "alt": "沭阳淮海戏演出现场，戏曲演员在舞台上表演",
+    "caption": "沭阳淮海戏演出",
+    "credit": "交汇点新闻 · 江苏宣传网转载",
+    "sourceUrl": "https://www.jsxc.gov.cn/whwy/wywm/202602/t20260222_90590.shtml",
+    "download_url": "https://jcdn.xhby.net/dams-res/editing/image/202602/21/YgsKFlACnFSUYLG863uokgrG.jpeg?image_process=resize,w_720/format,jpg",
+    "width": 720,
+    "height": 478,
+    "license": "来源报道图片，版权归原权利人；未提供开放许可",
+    "licenseUrl": "",
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "culture"
+  },
+  "huaian-huaihai:detail": {
+    "src": "/images/atlas/entries/huaian-huaihai-detail.webp",
+    "alt": "沭阳淮海戏春节演出现场的观众",
+    "caption": "台下听戏",
+    "credit": "交汇点新闻 · 江苏宣传网转载",
+    "sourceUrl": "https://www.jsxc.gov.cn/whwy/wywm/202602/t20260222_90590.shtml",
+    "download_url": "https://jcdn.xhby.net/dams-res/editing/image/202602/21/zoxR6BPOYvX1XTPVK8oxpbve.jpeg?image_process=resize,w_720/format,jpg",
+    "width": 720,
+    "height": 508,
+    "license": "来源报道图片，版权归原权利人；未提供开放许可",
+    "licenseUrl": "",
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "culture"
+  },
+  "nantong-zhangjian:overview": {
+    "src": "/images/atlas/entries/nantong-zhangjian-overview.webp",
+    "alt": "南通张謇纪念馆本馆外观，灰砖立面与院中题名石同框",
+    "caption": "纪念馆本馆",
+    "credit": "Wangcheni97",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%BC%A0%E8%AC%87%E7%BA%AA%E5%BF%B5%E9%A6%86%E6%9C%AC%E9%A6%86.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ea/%E5%BC%A0%E8%AC%87%E7%BA%AA%E5%BF%B5%E9%A6%86%E6%9C%AC%E9%A6%86.jpg/1280px-%E5%BC%A0%E8%AC%87%E7%BA%AA%E5%BF%B5%E9%A6%86%E6%9C%AC%E9%A6%86.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "culture"
+  },
+  "nantong-zhangjian:detail": {
+    "src": "/images/atlas/entries/nantong-zhangjian-detail.webp",
+    "alt": "南通张謇纪念馆濠阳小筑入口，灰瓦门楼上悬有馆名匾额",
+    "caption": "濠阳小筑入口",
+    "credit": "Kmchang28",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:The_Gate_of_Zhang_Jian_Memorial_Hall.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a8/The_Gate_of_Zhang_Jian_Memorial_Hall.jpg/1280px-The_Gate_of_Zhang_Jian_Memorial_Hall.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "culture"
+  },
+  "yangzhou-lacquer:overview": {
+    "src": "/images/atlas/entries/yangzhou-lacquer-overview.webp",
+    "alt": "扬州螺钿漆器扇形摆件，黑色漆面嵌有楼阁、花木等装饰纹样",
+    "caption": "螺钿扇形摆件",
+    "credit": "Gisling",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yangzhou_lacquer.JPG",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Yangzhou_lacquer.JPG/1280px-Yangzhou_lacquer.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 954,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "art",
+    "fit": "contain"
+  },
+  "yangzhou-canal-city:overview": {
+    "src": "/images/atlas/entries/yangzhou-canal-city-overview.webp",
+    "alt": "扬州中国大运河博物馆入口广场与建筑立面",
+    "caption": "中国大运河博物馆",
+    "credit": "Fool Piasar",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:China_Grand_Canal_Museum.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/China_Grand_Canal_Museum.jpg/1280px-China_Grand_Canal_Museum.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 617,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "culture"
+  },
+  "yangzhou-canal-city:detail": {
+    "src": "/images/atlas/entries/yangzhou-canal-city-detail.webp",
+    "alt": "扬州中国大运河博物馆的大运塔与临水步道",
+    "caption": "大运塔",
+    "credit": "FoolPiasar",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Dayun_Tower.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/42/Dayun_Tower.jpg/1280px-Dayun_Tower.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "culture"
+  },
+  "suzhou-pingtan:overview": {
+    "src": "/images/atlas/entries/suzhou-pingtan-overview.webp",
+    "alt": "苏州平江路院落中的评弹表演，演员持琵琶，观众围坐听曲",
+    "caption": "平江路书声",
+    "credit": "Lt2818",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%B9%B3%E6%B1%9F%E8%B7%AF%E8%AF%84%E5%BC%B9.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/4/43/%E5%B9%B3%E6%B1%9F%E8%B7%AF%E8%AF%84%E5%BC%B9.jpg/3840px-%E5%B9%B3%E6%B1%9F%E8%B7%AF%E8%AF%84%E5%BC%B9.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "culture"
+  },
+  "suzhou-pingtan:detail": {
+    "src": "/images/atlas/entries/suzhou-pingtan-detail.webp",
+    "alt": "木渎评弹表演中的琵琶演奏者，身后为黄色纹样背景",
+    "caption": "木渎弦音",
+    "credit": "Gisling",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%9C%A8%E6%B8%8E%E8%AF%84%E5%BC%B9.JPG",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/84/%E6%9C%A8%E6%B8%8E%E8%AF%84%E5%BC%B9.JPG/1280px-%E6%9C%A8%E6%B8%8E%E8%AF%84%E5%BC%B9.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "culture"
+  },
+  "zhenjiang-pot-noodles:overview": {
+    "src": "/images/atlas/entries/zhenjiang-pot-noodles-overview.webp",
+    "alt": "镇江西津渡李嫂锅盖面的面碗与旁边小碟中的肴肉",
+    "caption": "西津渡一餐",
+    "credit": "Huangchenhai",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Pan_cover_noodles.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c5/Pan_cover_noodles.jpg/1280px-Pan_cover_noodles.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "food"
+  },
+  "zhenjiang-pot-noodles:detail": {
+    "src": "/images/atlas/entries/zhenjiang-pot-noodles-detail.webp",
+    "alt": "锅盖面上铺有煎蛋，汤中可见面条与葱花",
+    "caption": "鸡蛋锅盖面",
+    "credit": "Fumikas Sagisavas",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Egg_pan-cover_noodles.jpg",
+    "license": "CC0 1.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/b/bb/Egg_pan-cover_noodles.jpg/3840px-Egg_pan-cover_noodles.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "food"
+  },
+  "wuxi-spare-ribs:overview": {
+    "src": "/images/atlas/entries/wuxi-spare-ribs-overview.webp",
+    "alt": "无锡陆稿荐制作的酱排骨，浓色酱汁裹在盘中的排骨上",
+    "caption": "陆稿荐酱排骨",
+    "credit": "Wxxw123",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Spareribs_of_Wuxi_Lugaojian.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/8d/Spareribs_of_Wuxi_Lugaojian.jpg/3840px-Spareribs_of_Wuxi_Lugaojian.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "food"
+  },
+  "suzhou-noodles:overview": {
+    "src": "/images/atlas/entries/suzhou-noodles-overview.webp",
+    "alt": "一碗苏式汤面，面上配有香菇等素浇头",
+    "caption": "香菇素浇头",
+    "credit": "Shwangtianyuan",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%8B%8F%E5%BC%8F%E6%B1%A4%E9%9D%A2.JPG",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/75/%E8%8B%8F%E5%BC%8F%E6%B1%A4%E9%9D%A2.JPG/1280px-%E8%8B%8F%E5%BC%8F%E6%B1%A4%E9%9D%A2.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 956,
+    "acquiredAt": "2026-12-08",
+    "galleryCategory": "food"
+  },
+  "nanjing-qinhuai:overview": {
+    "src": "/images/atlas/entries/nanjing-qinhuai-overview.webp",
+    "alt": "秦淮河暮色中的游船、临水街屋与亮起的灯笼",
+    "caption": "灯影初上",
+    "credit": "汮汐",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E7%A7%A6%E6%B7%AE%E6%B2%B3%E5%A4%9C%E6%99%AF.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/ff/%E7%A7%A6%E6%B7%AE%E6%B2%B3%E5%A4%9C%E6%99%AF.jpg/1280px-%E7%A7%A6%E6%B7%AE%E6%B2%B3%E5%A4%9C%E6%99%AF.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 720,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "culture"
+  },
+  "nanjing-qinhuai:detail": {
+    "src": "/images/atlas/entries/nanjing-qinhuai-detail.webp",
+    "alt": "从镇淮东桥望向内秦淮河，河道两侧为街屋、石岸和树木",
+    "caption": "镇淮东桥望河",
+    "credit": "西安兵马俑",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E9%95%87%E6%B7%AE%E4%B8%9C%E6%A1%A5%E4%B8%8A%E7%9C%8B%E5%86%85%E7%A7%A6%E6%B7%AE%E6%B2%B3.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/82/%E9%95%87%E6%B7%AE%E4%B8%9C%E6%A1%A5%E4%B8%8A%E7%9C%8B%E5%86%85%E7%A7%A6%E6%B7%AE%E6%B2%B3.jpg/3840px-%E9%95%87%E6%B7%AE%E4%B8%9C%E6%A1%A5%E4%B8%8A%E7%9C%8B%E5%86%85%E7%A7%A6%E6%B7%AE%E6%B2%B3.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "culture"
+  },
+  "nanjing-confucius:overview": {
+    "src": "/images/atlas/entries/nanjing-confucius-overview.webp",
+    "alt": "夜色中亮灯的南京夫子庙入口，门楼、匾额与台阶同框",
+    "caption": "夫子庙夜景",
+    "credit": "Windmemories",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240118_Gate_of_Fuzi_Miao.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/6/67/20240118_Gate_of_Fuzi_Miao.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "heritage"
+  },
+  "nanjing-confucius:detail": {
+    "src": "/images/atlas/entries/nanjing-confucius-detail.webp",
+    "alt": "夫子庙聚星亭夜景，亭檐灯光映在湿润的铺地上",
+    "caption": "聚星亭",
+    "credit": "Windmemories",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240118_Juxing_Pavilion_of_Fuzi_Miao.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/0/08/20240118_Juxing_Pavilion_of_Fuzi_Miao.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "heritage"
+  },
+  "nanjing-lantern:overview": {
+    "src": "/images/atlas/entries/nanjing-lantern-overview.webp",
+    "alt": "2024年秦淮灯会白鹭洲会场入口，龙形灯彩盘绕在楼阁造型灯组前",
+    "caption": "白鹭洲会场 · 2024",
+    "credit": "Uuongkinghe",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E7%A7%A6%E6%B7%AE%E7%81%AF%E4%BC%9A%E7%99%BD%E9%B9%AD%E6%B4%B2_20240309.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/7e/%E7%A7%A6%E6%B7%AE%E7%81%AF%E4%BC%9A%E7%99%BD%E9%B9%AD%E6%B4%B2_20240309.jpg/3840px-%E7%A7%A6%E6%B7%AE%E7%81%AF%E4%BC%9A%E7%99%BD%E9%B9%AD%E6%B4%B2_20240309.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "folk"
+  },
+  "nanjing-lantern:detail": {
+    "src": "/images/atlas/entries/nanjing-lantern-detail.webp",
+    "alt": "2024年秦淮灯会江南贡院入口，双龙、鱼与莲花灯彩围绕门楼",
+    "caption": "江南贡院灯组 · 2024",
+    "credit": "Uuongkinghe",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E7%A7%A6%E6%B7%AE%E7%81%AF%E4%BC%9A%E6%B1%9F%E5%8D%97%E8%B4%A1%E9%99%A2_20240309.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/0/0e/%E7%A7%A6%E6%B7%AE%E7%81%AF%E4%BC%9A%E6%B1%9F%E5%8D%97%E8%B4%A1%E9%99%A2_20240309.jpg/3840px-%E7%A7%A6%E6%B7%AE%E7%81%AF%E4%BC%9A%E6%B1%9F%E5%8D%97%E8%B4%A1%E9%99%A2_20240309.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "folk"
+  },
+  "wuxi-academy:overview": {
+    "src": "/images/atlas/entries/wuxi-academy-overview.webp",
+    "alt": "无锡东林书院丽泽堂院落，灰瓦厅堂与两侧廊屋围合庭院",
+    "caption": "丽泽堂院落",
+    "credit": "ScareCriterion12",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%B8%9C%E6%9E%97%E4%B9%A6%E9%99%A2%E4%B8%BD%E6%B3%BD%E5%A0%822024.2.jpg",
+    "license": "CC0 1.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/f/f2/%E4%B8%9C%E6%9E%97%E4%B9%A6%E9%99%A2%E4%B8%BD%E6%B3%BD%E5%A0%822024.2.jpg/3840px-%E4%B8%9C%E6%9E%97%E4%B9%A6%E9%99%A2%E4%B8%BD%E6%B3%BD%E5%A0%822024.2.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "heritage"
+  },
+  "wuxi-academy:detail": {
+    "src": "/images/atlas/entries/wuxi-academy-detail.webp",
+    "alt": "东林书院丽泽堂内的匾额、楹联、木桌与座椅陈设",
+    "caption": "丽泽堂内景",
+    "credit": "Huangchenhai",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Li_Ze_Hall_interior.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/archive/3/3c/20170409131953%21Li_Ze_Hall_interior.jpg",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "heritage"
+  },
+  "xuzhou-guishan:overview": {
+    "src": "/images/atlas/entries/xuzhou-guishan-overview.webp",
+    "alt": "徐州龟山汉墓参观入口，台阶与石栏通向悬有景区匾额的门楼",
+    "caption": "参观入口",
+    "credit": "祝鱼贵",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20260723_%E6%B1%9F%E8%8B%8F%E5%BE%90%E5%B7%9E_%E9%BE%9F%E5%B1%B1%E6%B1%89%E5%A2%93%E9%97%A8%E5%8F%A3_01.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/6/6f/20260723_%E6%B1%9F%E8%8B%8F%E5%BE%90%E5%B7%9E_%E9%BE%9F%E5%B1%B1%E6%B1%89%E5%A2%93%E9%97%A8%E5%8F%A3_01.jpg/3840px-20260723_%E6%B1%9F%E8%8B%8F%E5%BE%90%E5%B7%9E_%E9%BE%9F%E5%B1%B1%E6%B1%89%E5%A2%93%E9%97%A8%E5%8F%A3_01.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "heritage"
+  },
+  "xuzhou-guishan:detail": {
+    "src": "/images/atlas/entries/xuzhou-guishan-detail.webp",
+    "alt": "龟山汉墓内凿入岩体的墓道，石壁与狭长甬道形成纵深",
+    "caption": "凿石墓道",
+    "credit": "Yumeto",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tomb_passage_of_Liu_Zhu.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/80/Tomb_passage_of_Liu_Zhu.jpg/3840px-Tomb_passage_of_Liu_Zhu.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "heritage"
+  },
+  "xuzhou-shizishan:overview": {
+    "src": "/images/atlas/entries/xuzhou-shizishan-overview.webp",
+    "alt": "狮子山楚王陵保护棚下的墓葬遗址与参观步道",
+    "caption": "遗址展陈",
+    "credit": "Yumeto",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240809_Shizishan_tomb.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/1b/20240809_Shizishan_tomb.jpg/3840px-20240809_Shizishan_tomb.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "heritage"
+  },
+  "xuzhou-shizishan:detail": {
+    "src": "/images/atlas/entries/xuzhou-shizishan-detail.webp",
+    "alt": "狮子山楚王墓出土的西汉龙纹青玉璧，环形器身上可见浅刻纹饰",
+    "caption": "出土龙纹青玉璧",
+    "credit": "Huanokinhejo",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jade_Bi_Disk_with_Dragon_Design_unearthed_from_the_King%27s_tomb_at_Shizishan_Hill.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/39/Jade_Bi_Disk_with_Dragon_Design_unearthed_from_the_King%27s_tomb_at_Shizishan_Hill.jpg/3840px-Jade_Bi_Disk_with_Dragon_Design_unearthed_from_the_King%27s_tomb_at_Shizishan_Hill.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "heritage",
+    "fit": "contain"
+  },
+  "suzhou-embroidery:overview": {
+    "src": "/images/atlas/entries/suzhou-embroidery-overview.webp",
+    "alt": "上海博物馆藏清代苏绣《博古图镜片》，绣面描绘瓶花与案头器物",
+    "caption": "清代《博古图镜片》",
+    "credit": "上海博物馆藏 · 清代苏绣（作者未详）",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%8B%8F%E7%BB%A3%E5%8D%9A%E5%8F%A4%E5%9B%BE%E9%95%9C%E7%89%87.jpg",
+    "license": "Public Domain Mark 1.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/6/63/%E8%8B%8F%E7%BB%A3%E5%8D%9A%E5%8F%A4%E5%9B%BE%E9%95%9C%E7%89%87.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1082,
+    "height": 1800,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "art",
+    "fit": "contain"
+  },
+  "suzhou-embroidery:detail": {
+    "src": "/images/atlas/entries/suzhou-embroidery-detail.webp",
+    "alt": "上海博物馆藏清代苏绣《灵仙祝寿图》，绣面呈现山石与花卉纹样",
+    "caption": "对照 · 清代《灵仙祝寿图》",
+    "credit": "上海博物馆藏 · 清代苏绣（作者未详）",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%8B%8F%E7%BB%A3%E7%81%B5%E4%BB%99%E7%A5%9D%E5%AF%BF%E5%9B%BE.jpg",
+    "license": "Public Domain Mark 1.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/d/d3/%E8%8B%8F%E7%BB%A3%E7%81%B5%E4%BB%99%E7%A5%9D%E5%AF%BF%E5%9B%BE.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 893,
+    "height": 1800,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "art",
+    "fit": "contain"
+  },
+  "wuxi-clay-figures:overview": {
+    "src": "/images/atlas/entries/wuxi-clay-figures-overview.webp",
+    "alt": "无锡博物馆藏惠山泥人大阿福，圆脸童子端坐于红色底座上",
+    "caption": "大阿福",
+    "credit": "Huangchenhai",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:DaafuWXM.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/cb/DaafuWXM.jpg/3840px-DaafuWXM.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1200,
+    "height": 1800,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "art",
+    "fit": "contain"
+  },
+  "wuxi-clay-figures:detail": {
+    "src": "/images/atlas/entries/wuxi-clay-figures-detail.webp",
+    "alt": "无锡博物馆藏惠山泥人《定军山》，戏曲人物的冠饰、靠旗和服装可见彩绘纹样",
+    "caption": "对照 · 《定军山》",
+    "credit": "Huangchenhai",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:DingjunshanWXM.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9b/DingjunshanWXM.jpg/3840px-DingjunshanWXM.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "art",
+    "fit": "contain"
+  },
+  "changzhou-combs:overview": {
+    "src": "/images/atlas/entries/changzhou-combs-overview.webp",
+    "alt": "常州梳篦四美人题材彩绘梳，人物造型与梳齿结合",
+    "caption": "四美人彩绘梳",
+    "credit": "NNU-10-24100134",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Changzhou_combs.jpg",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/c/c8/Changzhou_combs.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "art",
+    "fit": "contain"
+  },
+  "changzhou-combs:detail": {
+    "src": "/images/atlas/entries/changzhou-combs-detail.webp",
+    "alt": "常州梳篦厂出品的黄杨篦箕，细密梳齿与黄杨木、竹制构件可见",
+    "caption": "黄杨篦箕",
+    "credit": "Cat's diary ( 猫猫的日记本 )",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Changzhou_Double-edged_Fine-toothed_Comb_01_2015-04.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/8/89/Changzhou_Double-edged_Fine-toothed_Comb_01_2015-04.jpg/1920px-Changzhou_Double-edged_Fine-toothed_Comb_01_2015-04.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1196,
+    "height": 1800,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "art",
+    "fit": "contain"
+  },
+  "suzhou-kunqu:overview": {
+    "src": "/images/atlas/entries/suzhou-kunqu-overview.webp",
+    "alt": "单雯与陶一春在南京博物院老茶馆演出昆曲《牡丹亭》，两位演员持扇对戏",
+    "caption": "《牡丹亭》双人演出",
+    "credit": "南枝著未",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%8D%95%E9%9B%AF_%E9%99%B6%E4%B8%80%E6%98%A5%E3%80%8A%E7%89%A1%E4%B8%B9%E4%BA%AD%E3%80%8B%E5%8D%97%E4%BA%AC%E5%8D%9A%E7%89%A9%E9%99%A2%E8%80%81%E8%8C%B6%E9%A6%86_1.jpg",
+    "license": "CC BY 2.5 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/4/49/%E5%8D%95%E9%9B%AF_%E9%99%B6%E4%B8%80%E6%98%A5%E3%80%8A%E7%89%A1%E4%B8%B9%E4%BA%AD%E3%80%8B%E5%8D%97%E4%BA%AC%E5%8D%9A%E7%89%A9%E9%99%A2%E8%80%81%E8%8C%B6%E9%A6%86_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1680,
+    "height": 945,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "culture"
+  },
+  "suzhou-kunqu:detail": {
+    "src": "/images/atlas/entries/suzhou-kunqu-detail.webp",
+    "alt": "单雯在南京博物院老茶馆演出昆曲《牡丹亭》，持扇身段与水袖同框",
+    "caption": "《牡丹亭》身段",
+    "credit": "南枝著未",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%8D%95%E9%9B%AF%E3%80%8A%E7%89%A1%E4%B8%B9%E4%BA%AD%E3%80%8B%E5%8D%97%E4%BA%AC%E5%8D%9A%E7%89%A9%E9%99%A2%E8%80%81%E8%8C%B6%E9%A6%86_1.jpg",
+    "license": "CC BY 2.5 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/8/8c/%E5%8D%95%E9%9B%AF%E3%80%8A%E7%89%A1%E4%B8%B9%E4%BA%AD%E3%80%8B%E5%8D%97%E4%BA%AC%E5%8D%9A%E7%89%A9%E9%99%A2%E8%80%81%E8%8C%B6%E9%A6%86_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 946,
+    "height": 1680,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "culture"
+  },
+  "suzhou-tea:overview": {
+    "src": "/images/atlas/entries/suzhou-tea-overview.webp",
+    "alt": "苏州碧螺春干茶的卷曲形态，茶叶散置于浅色背景上",
+    "caption": "卷曲干茶",
+    "credit": "Qirille",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Suzhou_Biluochun_%E8%8B%8F%E5%B7%9E%E7%A2%A7%E8%9E%BA%E6%98%A5.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/28/Suzhou_Biluochun_%E8%8B%8F%E5%B7%9E%E7%A2%A7%E8%9E%BA%E6%98%A5.jpg/1280px-Suzhou_Biluochun_%E8%8B%8F%E5%B7%9E%E7%A2%A7%E8%9E%BA%E6%98%A5.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 854,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "food"
+  },
+  "suzhou-tea:detail": {
+    "src": "/images/atlas/entries/suzhou-tea-detail.webp",
+    "alt": "盘中盛放的江苏碧螺春干茶，近处可见细叶与芽毫",
+    "caption": "盘中茶叶",
+    "credit": "Verylikerice at en.wikipedia",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Biluochun_(medium_grade,_spring_2007).jpg",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/9/94/Biluochun_%28medium_grade%2C_spring_2007%29.jpg/1280px-Biluochun_%28medium_grade%2C_spring_2007%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 851,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "food"
+  },
+  "huaian-huaiyang:overview": {
+    "src": "/images/atlas/entries/huaian-huaiyang-overview.webp",
+    "alt": "淮安餐馆的秦工肉圆汤，肉圆与青菜盛在砂锅中",
+    "caption": "秦工肉圆",
+    "credit": "N509FZ",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Qingong_Rouyuan_at_a_restaurant_in_Huai%27an_(20250203124037).jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/a/a1/Qingong_Rouyuan_at_a_restaurant_in_Huai%27an_%2820250203124037%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "food"
+  },
+  "huaian-huaiyang:detail": {
+    "src": "/images/atlas/entries/huaian-huaiyang-detail.webp",
+    "alt": "扬州淮扬菜博物馆的大煮干丝展陈，展台前有菜名说明牌",
+    "caption": "大煮干丝展陈",
+    "credit": "猫猫的日记本",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Braised_Shredded_Chicken_with_Ham_and_Dried_Tofu_2011-04.JPG",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e6/Braised_Shredded_Chicken_with_Ham_and_Dried_Tofu_2011-04.JPG/3840px-Braised_Shredded_Chicken_with_Ham_and_Dried_Tofu_2011-04.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06",
+    "galleryCategory": "food"
+  },
+  "huaian-prefecture:overview": {
+    "src": "/images/atlas/entries/huaian-prefecture-overview.webp",
+    "alt": "淮安府署正门前的石狮、铺石广场和灰瓦门楼",
+    "caption": "府署正门",
+    "credit": "ScareCriterion12",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B7%AE%E5%AE%89%E5%BA%9C%E8%A1%99%E6%AD%A3%E9%97%A82019.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/11/%E6%B7%AE%E5%AE%89%E5%BA%9C%E8%A1%99%E6%AD%A3%E9%97%A82019.jpg/3840px-%E6%B7%AE%E5%AE%89%E5%BA%9C%E8%A1%99%E6%AD%A3%E9%97%A82019.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1110,
+    "acquiredAt": "2026-12-06"
+  },
+  "huaian-prefecture:detail": {
+    "src": "/images/atlas/entries/huaian-prefecture-detail.webp",
+    "alt": "淮安府署大堂正面的木构廊柱、灰瓦屋顶和院落",
+    "caption": "府署大堂",
+    "credit": "ScareCriterion12",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B7%AE%E5%AE%89%E5%BA%9C%E8%A1%99%E5%A4%A7%E5%A0%822019.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/7/71/%E6%B7%AE%E5%AE%89%E5%BA%9C%E8%A1%99%E5%A4%A7%E5%A0%822019.jpg/3840px-%E6%B7%AE%E5%AE%89%E5%BA%9C%E8%A1%99%E5%A4%A7%E5%A0%822019.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1098,
+    "acquiredAt": "2026-12-06"
+  },
+  "huaian-hexia:overview": {
+    "src": "/images/atlas/entries/huaian-hexia-overview.webp",
+    "alt": "河下古镇南入口附近的石板街巷，两侧为灰砖街屋",
+    "caption": "石板街巷",
+    "credit": "Kmchang28",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:South_Entrance_of_Hexia_Ancient_Town_in_Huai%27an_City.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/d/d0/South_Entrance_of_Hexia_Ancient_Town_in_Huai%27an_City.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1280,
+    "height": 1706,
+    "acquiredAt": "2026-12-06"
+  },
+  "huaian-hexia:detail": {
+    "src": "/images/atlas/entries/huaian-hexia-detail.webp",
+    "alt": "河下古镇夜景，红灯笼与沿街灯光照亮石板路",
+    "caption": "灯下古巷",
+    "credit": "Whisper of the heart",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B2%B3%E4%B8%8B%E5%8F%A4%E9%95%87%E5%A4%9C%E6%99%AF.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c3/%E6%B2%B3%E4%B8%8B%E5%8F%A4%E9%95%87%E5%A4%9C%E6%99%AF.jpg/3840px-%E6%B2%B3%E4%B8%8B%E5%8F%A4%E9%95%87%E5%A4%9C%E6%99%AF.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "huaian-wu-chengen:overview": {
+    "src": "/images/atlas/entries/huaian-wu-chengen-overview.webp",
+    "alt": "吴承恩故居园内的石栏小桥、柳树、山石与亭榭",
+    "caption": "故居园景",
+    "credit": "Yumeto",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240811_Garden_of_the_former_residence_of_Wu_Cheng%E2%80%99en.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/d/d9/20240811_Garden_of_the_former_residence_of_Wu_Cheng%E2%80%99en.jpg/3840px-20240811_Garden_of_the_former_residence_of_Wu_Cheng%E2%80%99en.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "huaian-wu-chengen:detail": {
+    "src": "/images/atlas/entries/huaian-wu-chengen-detail.webp",
+    "alt": "吴承恩故居内的厅堂陈设，木桌后为花鸟装饰屏和座椅",
+    "caption": "故居陈设",
+    "credit": "Yumeto",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240811_Former_residence_of_Wu_Cheng%E2%80%99en.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e4/20240811_Former_residence_of_Wu_Cheng%E2%80%99en.jpg/3840px-20240811_Former_residence_of_Wu_Cheng%E2%80%99en.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "zhenjiang-jiaoshan:overview": {
+    "src": "/images/atlas/entries/zhenjiang-jiaoshan-overview.webp",
+    "alt": "焦山碑林的白墙圆门，门内可见山石和绿植",
+    "caption": "碑林园门",
+    "credit": "Yumeto",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240806_Jiaoshan_Beilin.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/2a/20240806_Jiaoshan_Beilin.jpg/3840px-20240806_Jiaoshan_Beilin.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "zhenjiang-jiaoshan:detail": {
+    "src": "/images/atlas/entries/zhenjiang-jiaoshan-detail.webp",
+    "alt": "焦山岩壁上的摩崖石刻，文字沿天然石面分布",
+    "caption": "摩崖石刻",
+    "credit": "Cangminzho",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E7%84%A6%E5%B1%B1%E6%91%A9%E5%B4%96%E7%9F%B3%E5%88%BB0781.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c4/%E7%84%A6%E5%B1%B1%E6%91%A9%E5%B4%96%E7%9F%B3%E5%88%BB0781.jpg/3840px-%E7%84%A6%E5%B1%B1%E6%91%A9%E5%B4%96%E7%9F%B3%E5%88%BB0781.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1200,
+    "acquiredAt": "2026-12-06"
+  },
+  "zhenjiang-poetry:overview": {
+    "src": "/images/atlas/entries/zhenjiang-poetry-overview.webp",
+    "alt": "镇江北固楼立于石阶上方，绿树掩映楼身",
+    "caption": "北固楼",
+    "credit": "Yumeto",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Beigu_Lou.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/27/Beigu_Lou.jpg/1920px-Beigu_Lou.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1350,
+    "height": 1800,
+    "acquiredAt": "2026-12-06"
+  },
+  "zhenjiang-poetry:detail": {
+    "src": "/images/atlas/entries/zhenjiang-poetry-detail.webp",
+    "alt": "镇江北固山多景楼与登楼石阶，院墙前可见树木",
+    "caption": "多景楼",
+    "credit": "rheins",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%A4%9A%E6%99%AF%E6%A5%BC_-_Duojing_Tower_-_2015.04_-_panoramio.jpg",
+    "license": "CC BY 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/21/%E5%A4%9A%E6%99%AF%E6%A5%BC_-_Duojing_Tower_-_2015.04_-_panoramio.jpg/3840px-%E5%A4%9A%E6%99%AF%E6%A5%BC_-_Duojing_Tower_-_2015.04_-_panoramio.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "taizhou-qiao-garden:overview": {
+    "src": "/images/atlas/entries/taizhou-qiao-garden-overview.webp",
+    "alt": "泰州乔园又名日涉园，池水、亭榭与叠石相互映衬",
+    "caption": "日涉园池景",
+    "credit": "Howhowforever",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%97%A5%E6%B6%89%E5%9B%AD.jpg",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/9/96/%E6%97%A5%E6%B6%89%E5%9B%AD.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-06"
+  },
+  "taizhou-qiao-garden:detail": {
+    "src": "/images/atlas/entries/taizhou-qiao-garden-detail.webp",
+    "alt": "泰州乔园入口的灰瓦门楼与刻有乔园二字的园石",
+    "caption": "乔园入口",
+    "credit": "猫猫的日记本",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Qiao_Garden_in_Taizhou_2012-10.JPG",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/2/26/Qiao_Garden_in_Taizhou_2012-10.JPG/3840px-Qiao_Garden_in_Taizhou_2012-10.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
   "nanjing-cloud-brocade:overview": {
     "src": "/images/atlas/entries/nanjing-cloud-brocade-overview.webp",
     "alt": "红底云锦上的金色辟邪与彩色云纹",
     "credit": "N509FZ",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yunjin_brocade_of_Bixie_on_CR400BF-AS-3269_(20260623105816).jpg",
     "license": "CC BY-SA 4.0 · 局部裁切、转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 600,
+    "height": 595
   },
   "nanjing-cloud-brocade:detail": {
     "src": "/images/atlas/entries/nanjing-cloud-brocade-detail.webp",
@@ -13,7 +753,9 @@
     "credit": "N509FZ",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Yunjin_brocade_of_Bixie_on_CR400BF-AS-3269_(20260623105816).jpg",
     "license": "CC BY-SA 4.0 · 局部裁切、转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 527,
+    "height": 527
   },
   "wuxi-zisha:overview": {
     "src": "/images/atlas/entries/wuxi-zisha-overview.webp",
@@ -21,7 +763,9 @@
     "credit": "大都会艺术博物馆",
     "sourceUrl": "https://www.metmuseum.org/art/collection/search/50500",
     "license": "CC0 1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "width": 826,
+    "height": 659
   },
   "wuxi-zisha:detail": {
     "src": "/images/atlas/entries/wuxi-zisha-detail.webp",
@@ -29,7 +773,9 @@
     "credit": "大都会艺术博物馆",
     "sourceUrl": "https://www.metmuseum.org/art/collection/search/50500",
     "license": "CC0 1.0",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "width": 437,
+    "height": 385
   },
   "xuzhou-han-stone:overview": {
     "src": "/images/atlas/entries/xuzhou-han-stone-overview.webp",
@@ -38,7 +784,9 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%BD%A6%E9%A9%AC%E5%87%BA%E8%A1%8C00228.jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "fit": "contain"
+    "fit": "contain",
+    "width": 2160,
+    "height": 1216
   },
   "xuzhou-han-stone:detail": {
     "src": "/images/atlas/entries/xuzhou-han-stone-detail.webp",
@@ -48,7 +796,9 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B1%89%E7%94%BB%E5%83%8F%E7%9F%B3_%E5%85%AD%E5%8D%9A1.jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "fit": "contain"
+    "fit": "contain",
+    "width": 2160,
+    "height": 1215
   },
   "changzhou-bamboo:overview": {
     "src": "/images/atlas/entries/changzhou-bamboo-overview.webp",
@@ -58,7 +808,9 @@
     "sourceUrl": "https://www.metmuseum.org/art/collection/search/39625",
     "license": "CC0 1.0 · 裁去部分背景、缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-    "fit": "contain"
+    "fit": "contain",
+    "width": 2160,
+    "height": 2016
   },
   "changzhou-bamboo:detail": {
     "src": "/images/atlas/entries/changzhou-bamboo-detail.webp",
@@ -67,7 +819,9 @@
     "caption": "技法参考 · 笔筒背面",
     "sourceUrl": "https://www.metmuseum.org/art/collection/search/39625",
     "license": "CC0 1.0 · 裁切并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/"
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "width": 1690,
+    "height": 1630
   },
   "suzhou-humble-garden:overview": {
     "src": "/images/atlas/entries/suzhou-humble-garden-overview.webp",
@@ -75,7 +829,9 @@
     "credit": "ScareCriterion12",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%8B%99%E6%94%BF%E5%9B%AD%E8%A7%81%E5%B1%B1%E6%A5%BC2024.11_(1).jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 2160,
+    "height": 1464
   },
   "suzhou-humble-garden:detail": {
     "src": "/images/atlas/entries/suzhou-humble-garden-detail.webp",
@@ -83,7 +839,9 @@
     "credit": "Wynn zheng",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:07.%E6%8B%99%E6%94%BF%E5%9B%AD%E5%BB%8A%E6%AA%90.jpg",
     "license": "CC BY-SA 3.0 · 提亮、缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "width": 1920,
+    "height": 1440
   },
   "nantong-indigo:overview": {
     "src": "/images/atlas/entries/nantong-indigo-overview.webp",
@@ -91,7 +849,9 @@
     "credit": "iGEM 2023 Nanjing-China 团队",
     "sourceUrl": "https://2023.igem.wiki/nanjing-china/hp-art",
     "license": "CC BY 4.0 · 转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+    "width": 1274,
+    "height": 849
   },
   "nantong-indigo:detail": {
     "src": "/images/atlas/entries/nantong-indigo-detail.webp",
@@ -101,7 +861,9 @@
     "sourceUrl": "https://2023.igem.wiki/nanjing-china/hp-art",
     "license": "CC BY 4.0 · 转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
-    "fit": "contain"
+    "fit": "contain",
+    "width": 849,
+    "height": 1274
   },
   "yangzhou-ge-garden:overview": {
     "src": "/images/atlas/entries/yangzhou-ge-garden-overview.webp",
@@ -109,7 +871,9 @@
     "credit": "Cangminzho",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%98%A5%E5%B1%B10966.jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 2160,
+    "height": 1440
   },
   "yangzhou-ge-garden:detail": {
     "src": "/images/atlas/entries/yangzhou-ge-garden-detail.webp",
@@ -117,7 +881,9 @@
     "credit": "Cangminzho",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E7%A7%8B%E5%B1%B10971.jpg",
     "license": "CC BY-SA 4.0 · 局部裁切、缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1920,
+    "height": 1440
   },
   "zhenjiang-xijindu:overview": {
     "src": "/images/atlas/entries/zhenjiang-xijindu-overview.webp",
@@ -125,7 +891,9 @@
     "credit": "rheins",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E8%A5%BF%E6%B4%A5%E6%B8%A1%E5%8E%86%E5%8F%B2%E6%96%87%E5%8C%96%E8%A1%97%E5%8C%BA_-_Xijin_Ferry_Historic_Area_-_2015.04_-_panoramio.jpg",
     "license": "CC BY 3.0 · 缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "width": 2160,
+    "height": 1620
   },
   "zhenjiang-xijindu:detail": {
     "src": "/images/atlas/entries/zhenjiang-xijindu-detail.webp",
@@ -133,7 +901,9 @@
     "credit": "helkonig",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E9%95%87%E6%B1%9F%E8%A5%BF%E6%B4%A5%E6%B8%A1%C2%B7%E7%AA%97_-_panoramio.jpg",
     "license": "CC BY 3.0 · 缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "width": 1920,
+    "height": 1440
   },
   "huaian-grain-transport:overview": {
     "src": "/images/atlas/entries/huaian-grain-transport-overview.webp",
@@ -141,7 +911,9 @@
     "credit": "Yumeto",
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:20240810_Site_of_the_Water_Transport_Governor%E2%80%99s_Office.jpg",
     "license": "CC BY-SA 4.0 · 提亮、缩放并转为 WebP",
-    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/"
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 2048,
+    "height": 1536
   },
   "huaian-grain-transport:detail": {
     "src": "/images/atlas/entries/huaian-grain-transport-detail.webp",
@@ -150,7 +922,9 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%80%BB%E7%9D%A3%E6%BC%95%E8%BF%90%E5%85%AC%E7%BD%B2%E9%81%97%E5%9D%80.jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "position": "50% 68%"
+    "position": "50% 68%",
+    "width": 1920,
+    "height": 1272
   },
   "taizhou-mei-opera:overview": {
     "src": "/images/atlas/entries/taizhou-mei-opera-overview.webp",
@@ -159,7 +933,9 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%BB%98%E4%BD%B3%E3%80%8A%E8%B4%B5%E5%A6%83%E9%86%89%E9%85%92%E3%80%8B%E6%A2%85%E5%85%B0%E8%8A%B3%E5%A4%A7%E5%89%A7%E9%99%A2_10.jpg",
     "license": "CC BY 2.5 · 缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
-    "caption": "北京梅兰芳大剧院 · 2022"
+    "caption": "北京梅兰芳大剧院 · 2022",
+    "width": 2160,
+    "height": 1440
   },
   "taizhou-mei-opera:detail": {
     "src": "/images/atlas/entries/taizhou-mei-opera-detail.webp",
@@ -168,28 +944,36 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E4%BB%98%E4%BD%B3%E3%80%8A%E8%B4%B5%E5%A6%83%E9%86%89%E9%85%92%E3%80%8B%E6%A2%85%E5%85%B0%E8%8A%B3%E5%A4%A7%E5%89%A7%E9%99%A2_2.jpg",
     "license": "CC BY 2.5 · 局部裁切、缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by/2.5/",
-    "caption": "北京梅兰芳大剧院 · 2022"
+    "caption": "北京梅兰芳大剧院 · 2022",
+    "width": 1920,
+    "height": 1440
   },
   "lianyungang-gongdiao:overview": {
     "src": "/images/atlas/entries/lianyungang-gongdiao-overview-illustration.webp",
     "alt": "海州五大宫调示意插画，坐唱的艺人与弹拨乐器的伴奏者同框",
     "caption": "示意插画",
     "credit": "江苏文创 · AI 绘制",
-    "position": "50% 48%"
+    "position": "50% 48%",
+    "width": 1536,
+    "height": 1024
   },
   "lianyungang-gongdiao:detail": {
     "src": "/images/atlas/entries/lianyungang-gongdiao-detail-illustration.webp",
     "alt": "伴奏示意插画，手指拨动无品长柄乐器的琴弦",
     "caption": "示意插画",
     "credit": "江苏文创 · AI 绘制",
-    "position": "50% 72%"
+    "position": "50% 72%",
+    "width": 1122,
+    "height": 1402
   },
   "yancheng-hair-embroidery:overview": {
     "src": "/images/atlas/entries/yancheng-hair-embroidery-overview-illustration.webp",
     "alt": "东台发绣示意插画，木绷架上的浅色绣底呈现墨色鹤纹与芦苇",
     "caption": "示意插画",
     "credit": "江苏文创 · AI 绘制",
-    "position": "50% 50%"
+    "position": "50% 50%",
+    "width": 1536,
+    "height": 1024
   },
   "yancheng-hair-embroidery:detail": {
     "src": "/images/atlas/entries/yancheng-hair-embroidery-detail-illustration.webp",
@@ -197,21 +981,27 @@
     "caption": "示意插画",
     "credit": "江苏文创 · AI 绘制",
     "position": "50% 50%",
-    "fit": "contain"
+    "fit": "contain",
+    "width": 1122,
+    "height": 1402
   },
   "suqian-palace:overview": {
     "src": "/images/atlas/entries/suqian-palace-overview-illustration.webp",
     "alt": "龙王庙行宫主题示意插画，以石径串联红墙、黄瓦与层叠院落",
     "caption": "示意插画",
     "credit": "江苏文创 · AI 绘制",
-    "position": "50% 58%"
+    "position": "50% 58%",
+    "width": 1536,
+    "height": 1024
   },
   "suqian-palace:detail": {
     "src": "/images/atlas/entries/suqian-palace-detail-illustration.webp",
     "alt": "古建筑檐下木构示意插画，红色椽子、木梁和格窗相接",
     "caption": "示意插画",
     "credit": "江苏文创 · AI 绘制",
-    "position": "50% 41%"
+    "position": "50% 41%",
+    "width": 1024,
+    "height": 1536
   },
   "lianyungang-journey-west:overview": {
     "src": "/images/atlas/entries/lianyungang-journey-west-overview.webp",
@@ -221,7 +1011,9 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Monkeys_at_Huaguo_Mountain_(2026.06)_(51408).jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "position": "50% 62%"
+    "position": "50% 62%",
+    "width": 1600,
+    "height": 1200
   },
   "lianyungang-journey-west:detail": {
     "src": "/images/atlas/entries/lianyungang-journey-west-detail.webp",
@@ -231,7 +1023,9 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:Monkey_King%27s_Homeland_-_Mount_Huaguo.jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "position": "50% 49%"
+    "position": "50% 49%",
+    "width": 1600,
+    "height": 1200
   },
   "yancheng-sea-salt:overview": {
     "src": "/images/atlas/entries/yancheng-sea-salt-overview.webp",
@@ -241,7 +1035,9 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:BL_Add_16359_(L)_Map_of_the_Salt-transport_Canals_in_Jiangsu_Province.png",
     "license": "公有领域 · 局部裁切、缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
-    "position": "50% 50%"
+    "position": "50% 50%",
+    "width": 1600,
+    "height": 881
   },
   "yancheng-sea-salt:detail": {
     "src": "/images/atlas/entries/yancheng-sea-salt-detail.webp",
@@ -252,7 +1048,9 @@
     "license": "公有领域 · 缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/publicdomain/mark/1.0/",
     "position": "50% 50%",
-    "fit": "contain"
+    "fit": "contain",
+    "width": 1563,
+    "height": 2550
   },
   "suqian-canal:overview": {
     "src": "/images/atlas/entries/suqian-canal-overview.webp",
@@ -262,7 +1060,9 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B3%97%E9%98%B3%E5%8E%BF_%E4%B8%AD%E8%BF%90%E6%B2%B3%E5%8C%97%E5%B2%B8%E7%9A%84%E4%BC%97%E5%85%B4_2021-02.jpg",
     "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "position": "50% 57%"
+    "position": "50% 57%",
+    "width": 1600,
+    "height": 900
   },
   "suqian-canal:detail": {
     "src": "/images/atlas/entries/suqian-canal-detail.webp",
@@ -272,6 +1072,243 @@
     "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E6%B3%97%E9%98%B3%E5%8E%BF_%E4%BA%AC%E6%9D%AD%E5%A4%A7%E8%BF%90%E6%B2%B3%E4%B8%8A%E7%9A%84%E8%B4%A7%E8%88%B9_2021-01.jpg",
     "license": "CC BY-SA 4.0 · 局部裁切、缩放并转为 WebP",
     "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
-    "position": "50% 57%"
+    "position": "50% 57%",
+    "width": 1600,
+    "height": 887
+  },
+  "nanjing-city-wall:overview": {
+    "src": "/images/atlas/entries/nanjing-city-wall-overview.webp",
+    "alt": "南京城墙步道、垛墙和沿线台阶，远处可见城市楼宇",
+    "caption": "城墙步道",
+    "credit": "xiquinhosilva",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nanjing_City_Wall_01.jpg",
+    "license": "CC BY 2.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/2/2c/Nanjing_City_Wall_01.jpg",
+    "width": 1800,
+    "height": 1200
+  },
+  "nanjing-city-wall:detail": {
+    "src": "/images/atlas/entries/nanjing-city-wall-detail.webp",
+    "alt": "南京城墙墙体与玄武湖，近处可见砖砌坡面和城门入口",
+    "caption": "城墙与玄武湖",
+    "credit": "xiquinhosilva",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nanjing_City_Wall_03.jpg",
+    "license": "CC BY 2.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/2.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/f/f0/Nanjing_City_Wall_03.jpg",
+    "width": 1800,
+    "height": 1200
+  },
+  "nanjing-salt-duck:overview": {
+    "src": "/images/atlas/entries/nanjing-salt-duck-overview.webp",
+    "alt": "白盘中切块装盘的南京盐水鸭",
+    "caption": "南京盐水鸭",
+    "credit": "AddisWang",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nanjing_Salted_Duck.jpg",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/0/0d/Nanjing_Salted_Duck.jpg",
+    "width": 1800,
+    "height": 1192
+  },
+  "suzhou-water-lanes:overview": {
+    "src": "/images/culture/pingjiang-riverfront.webp",
+    "alt": "苏州平江路的河道、石岸、沿河树木和街屋",
+    "credit": "song songroov",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Riverside_of_Pingjiang_Road,_Gusu,_Suzhou,_Jiangsu,_China,_215000.jpg",
+    "license": "CC BY 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "width": 2160,
+    "height": 1215
+  },
+  "suzhou-lingering-garden:overview": {
+    "src": "/images/culture/lingering-garden-overview.webp",
+    "alt": "苏州留园的冠云峰庭院，庭石位于廊亭和绿植之间",
+    "credit": "颐园居",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lingering_Garden_-_Cloud-Capped_Peak_20220904.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 2160,
+    "height": 1440
+  },
+  "suzhou-lingering-garden:detail": {
+    "src": "/images/culture/lingering-garden-detail.webp",
+    "alt": "苏州留园冠云峰近景，湖石可见穿孔和层叠的纹理",
+    "credit": "颐园居",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Lingering_Garden_-_%E6%B9%96%E7%9F%B3%E5%86%A0%E4%BA%91%E5%B3%B0_20220904.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "width": 1440,
+    "height": 1920
+  },
+  "wuxi-jichang:overview": {
+    "src": "/images/atlas/entries/wuxi-jichang-overview.webp",
+    "alt": "无锡寄畅园池畔的亭榭、白墙与临水树木",
+    "caption": "池畔亭榭",
+    "credit": "EditQ",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Jichang_Garden_1.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c7/Jichang_Garden_1.jpg/1280px-Jichang_Garden_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-06"
+  },
+  "wuxi-jichang:detail": {
+    "src": "/images/atlas/entries/wuxi-jichang-detail.webp",
+    "alt": "寄畅园含贞斋内的匾额、木构与园林图",
+    "caption": "含贞斋内景",
+    "credit": "Huang",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Hanzhen_Pavilion_interior.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/3/3b/Hanzhen_Pavilion_interior.jpg/1280px-Hanzhen_Pavilion_interior.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 853,
+    "acquiredAt": "2026-12-06"
+  },
+  "wuxi-qingming-bridge:overview": {
+    "src": "/images/atlas/entries/wuxi-qingming-bridge-overview.webp",
+    "alt": "无锡清名桥石拱跨越古运河，桥洞映入水面",
+    "caption": "石拱与运河",
+    "credit": "賈夢龍",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Wuxi_Qingming_Bridge_2019-10-14.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/5/58/Wuxi_Qingming_Bridge_2019-10-14.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "wuxi-qingming-bridge:detail": {
+    "src": "/images/atlas/entries/wuxi-qingming-bridge-detail.webp",
+    "alt": "清名桥桥头的石阶、石栏和文保标识",
+    "caption": "桥头石阶",
+    "credit": "EditQ",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Qingming_Bridge_1.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/0/07/Qingming_Bridge_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "changzhou-tianning:overview": {
+    "src": "/images/atlas/entries/changzhou-tianning-overview.webp",
+    "alt": "常州天宁寺大雄宝殿、庭院与古树",
+    "caption": "大雄宝殿",
+    "credit": "Slyronit",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tianning_Temple,_Changzhou_14.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/e/e2/Tianning_Temple%2C_Changzhou_14.jpg/1280px-Tianning_Temple%2C_Changzhou_14.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-06"
+  },
+  "changzhou-tianning:detail": {
+    "src": "/images/atlas/entries/changzhou-tianning-detail.webp",
+    "alt": "从常州天宁寺院落仰望天宁宝塔，前景为木构廊庑与飞檐",
+    "caption": "檐角与宝塔",
+    "credit": "Slyronit",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Tianning_Temple,_Changzhou_12.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/1/12/Tianning_Temple%2C_Changzhou_12.jpg/960px-Tianning_Temple%2C_Changzhou_12.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 960,
+    "height": 1280,
+    "acquiredAt": "2026-12-06"
+  },
+  "changzhou-qingguo:overview": {
+    "src": "/images/atlas/entries/changzhou-qingguo-overview.webp",
+    "alt": "常州青果巷与东下塘之间的河道、沿河街屋及倒影",
+    "caption": "沿河街屋",
+    "credit": "MNXANL",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:201907_Qingguo_Lane_and_Dongxiatang.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/a/ac/201907_Qingguo_Lane_and_Dongxiatang.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "changzhou-qingguo:detail": {
+    "src": "/images/atlas/entries/changzhou-qingguo-detail.webp",
+    "alt": "常州青果巷唐荆川宅贞和堂入口的牌坊与石板巷道",
+    "caption": "贞和堂入口",
+    "credit": "MNXANL",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:201907_Entrance_of_the_Tang_Jingchuan%27s_Residence_on_Qingguo_Lane,_Changzhou.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/a4/201907_Entrance_of_the_Tang_Jingchuan%27s_Residence_on_Qingguo_Lane%2C_Changzhou.jpg/1280px-201907_Entrance_of_the_Tang_Jingchuan%27s_Residence_on_Qingguo_Lane%2C_Changzhou.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-06"
+  },
+  "nantong-museum:overview": {
+    "src": "/images/atlas/entries/nantong-museum-overview.webp",
+    "alt": "南通博物苑展馆的坡屋顶、玻璃立面与周边园地",
+    "caption": "展馆外景",
+    "credit": "© Peter Potrowl",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nantong_Museum_1.jpg",
+    "license": "CC BY 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "download_url": "https://upload.wikimedia.org/wikipedia/commons/6/6d/Nantong_Museum_1.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=original",
+    "width": 1800,
+    "height": 1350,
+    "acquiredAt": "2026-12-06"
+  },
+  "nantong-museum:detail": {
+    "src": "/images/atlas/entries/nantong-museum-detail.webp",
+    "alt": "南通博物苑临水展馆立面及墙面题字",
+    "caption": "临水展馆",
+    "credit": "© Peter Potrowl",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Nantong_Museum_2.jpg",
+    "license": "CC BY 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by/3.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ae/Nantong_Museum_2.jpg/1280px-Nantong_Museum_2.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-06"
+  },
+  "nantong-water-garden:overview": {
+    "src": "/images/atlas/entries/nantong-water-garden-overview.webp",
+    "alt": "如皋水绘园入口门楼的匾额、砖雕与瓦檐",
+    "caption": "水绘园入口",
+    "credit": "Lichunni",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Big_door.jpg",
+    "license": "CC0 1.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/a/ac/Big_door.jpg/1280px-Big_door.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-06"
+  },
+  "yangzhou-he-garden:overview": {
+    "src": "/images/atlas/entries/yangzhou-he-garden-overview.webp",
+    "alt": "扬州何园水心亭与池水，后方为两层回廊",
+    "caption": "水心亭",
+    "credit": "Nnu-11-22100527",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:Shuixin_paviliom.JPG",
+    "license": "CC BY-SA 3.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/3.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/5/56/Shuixin_paviliom.JPG/1280px-Shuixin_paviliom.JPG?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 960,
+    "acquiredAt": "2026-12-06"
+  },
+  "yangzhou-he-garden:detail": {
+    "src": "/images/atlas/entries/yangzhou-he-garden-detail.webp",
+    "alt": "从何园复道回廊上层望向庭院，檐廊、栏杆与楼房相连",
+    "caption": "复道回廊",
+    "credit": "大买家",
+    "sourceUrl": "https://commons.wikimedia.org/wiki/File:%E5%A4%8D%E9%81%93%E5%9B%9E%E5%BB%8A1065.jpg",
+    "license": "CC BY-SA 4.0 · 缩放并转为 WebP",
+    "licenseUrl": "https://creativecommons.org/licenses/by-sa/4.0/",
+    "download_url": "https://thumb.wikimedia.org/wikipedia/commons/thumb/c/c1/%E5%A4%8D%E9%81%93%E5%9B%9E%E5%BB%8A1065.jpg/1280px-%E5%A4%8D%E9%81%93%E5%9B%9E%E5%BB%8A1065.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail",
+    "width": 1280,
+    "height": 853,
+    "acquiredAt": "2026-12-06"
   }
 }

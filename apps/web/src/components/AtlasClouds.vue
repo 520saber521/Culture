@@ -5,7 +5,7 @@
       opacity: cloud.opacity, '--sway': `${cloud.sway}px`, '--tilt': `${cloud.tilt}deg`,
       '--period': `${26 + index % 4 * 4}s`, '--delay': `${-index * 3.7}s`,
     }">
-      <img :src="`/images/atlas/clouds/relief-${cloud.form}.webp`" alt="" decoding="async" draggable="false" />
+      <img v-media-guard loading="lazy" :src="`/images/atlas/clouds/relief-${cloud.form}.webp`" alt="" decoding="async" draggable="false" />
     </div>
   </div>
 </template>

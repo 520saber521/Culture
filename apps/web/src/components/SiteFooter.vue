@@ -55,7 +55,7 @@ function returnToTop() {
             <span class="footer-wordmark">江苏文创</span>
           </RouterLink>
           <p v-if="!compact" class="footer-tagline">AI 文化设计平台</p>
-          <img
+          <img v-media-guard
             v-if="compact"
             class="footer-vignette"
             src="/images/culture/water-town-cover.webp"
@@ -66,7 +66,7 @@ function returnToTop() {
             decoding="async"
           >
           <RouterLink v-else :to="exploreLink.to" class="footer-explore">
-            <img
+            <img v-media-guard
               class="footer-explore-art"
               src="/images/culture/water-town-cover.webp"
               alt=""

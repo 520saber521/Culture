@@ -7,7 +7,7 @@
           <div class="brand-heading"><h1 class="brand-title">把江苏，<br><em>写进新意。</em></h1><span class="vertical-note">一方水土<br>万般灵感</span></div>
           <p class="brand-subtitle">拾起千年的文化灵感，写下属于你的新篇。</p>
           <figure class="garden-art">
-            <img :src="baseUrl + 'jiangsu-login-tea-watercolor.png'" alt="水彩茶点雅集：折扇、茶饮、糕点与园林窗景相映" />
+            <img v-media-guard loading="lazy" :src="baseUrl + 'jiangsu-login-tea-watercolor.png'" alt="水彩茶点雅集：折扇、茶饮、糕点与园林窗景相映" />
             <figcaption><span>以文化为底色 · 以创意续新章</span><span class="art-seal">江苏<br>新作</span></figcaption>
           </figure>
           <div class="brand-features">
@@ -248,7 +248,10 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElMessage } from 'element-plus'
+import { ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus'
+import 'element-plus/es/components/form/style/css'
+import 'element-plus/es/components/input/style/css'
+import 'element-plus/es/components/message/style/css'
 import { authApi, setToken } from '@/utils/api'
 import BrandButton from '@/components/BrandButton.vue'
 

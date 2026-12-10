@@ -1,28 +1,29 @@
 <template>
   <div class="film-stage" role="region" aria-label="首页影像">
-    <video
-      v-if="visited && !reduced && !failed"
+    <video v-media-guard loading="lazy"
+      v-if="visited && videoEnabled && !failed && (active || !posterFirst)"
       :key="film.file"
       ref="player"
       class="film-frame"
-      :src="base + film.file + '.mp4'"
+      :src="film.src"
       :poster="poster"
       :style="{ '--focus': film.focus }"
       :aria-label="film.name"
-      muted playsinline preload="metadata"
+      :alt="film.name"
+      muted playsinline preload="none"
       @ended="advance"
       @error="onVideoError"
     />
-    <img v-else-if="visited" class="film-frame" :src="poster" :alt="film.name" :style="{ '--focus': film.focus }">
+    <img v-media-guard loading="lazy" v-else-if="visited" class="film-frame" :src="poster" :alt="film.name" :style="{ '--focus': film.focus }" fetchpriority="high">
     <div class="film-tools">
       <div class="film-controls" role="group" aria-label="影像切换">
         <button v-for="(clip, i) in films" :key="clip.file" class="film-selector" type="button"
           :aria-current="index === i ? 'true' : undefined" :aria-label="`第${i + 1}段，${clip.name}`"
           @click="select(i)"><span aria-hidden="true"></span></button>
         <button v-if="!reduced" class="film-toggle" type="button"
-          :aria-label="paused ? '继续播放' : '暂停播放'" :title="paused ? '继续播放' : '暂停播放'"
-          @click="paused = !paused">
-          <span :class="paused ? 'play-symbol' : 'pause-symbol'" aria-hidden="true"></span>
+          :aria-label="playbackLabel" :title="playbackLabel"
+          @click="togglePlayback">
+          <span :class="!videoEnabled || paused ? 'play-symbol' : 'pause-symbol'" aria-hidden="true"></span>
         </button>
       </div>
       <BrandButton class="map-entry" @click="$emit('enter-map')">进入文化地图</BrandButton>
@@ -33,27 +34,39 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import BrandButton from './BrandButton.vue'
+import { homeFilms as films } from '@/data/assets.config'
 
 const props = defineProps({ active: Boolean })
 defineEmits(['enter-map'])
-const base = import.meta.env.BASE_URL
-const films = [
-  { file: 'Homepagebackgroundvideo1', name: '江苏山水', focus: '50%' },
-  { file: 'backgroundvideo3', name: '古建庭院', focus: '50%' },
-  { file: 'backgroundvideo2', name: '戏曲与手艺', focus: '63%' },
-  { file: 'backgroundvideo4', name: '姑苏园林', focus: '55%' },
-]
 const index = ref(0)
 const film = computed(() => films[index.value])
-const poster = computed(() => base + 'images/home-films/' + film.value.file + '.webp')
+const poster = computed(() => film.value.poster)
 const player = ref(null)
 const preference = window.matchMedia('(prefers-reduced-motion: reduce)')
+const mobile = window.matchMedia('(max-width: 720px), (max-width: 1024px) and (pointer: coarse)')
+const connection = navigator.connection
 const reduced = ref(preference.matches)
+const posterFirst = ref(shouldStartWithPoster())
+const requestedVideo = ref(false)
 const visible = ref(!document.hidden)
 const paused = ref(false)
 const failed = ref(false)
 const visited = ref(props.active)
-const playing = computed(() => props.active && visible.value && !paused.value && !reduced.value)
+const videoEnabled = computed(() => !reduced.value && (!posterFirst.value || requestedVideo.value))
+const playing = computed(() => props.active && visible.value && !paused.value && videoEnabled.value)
+const playbackLabel = computed(() => !videoEnabled.value ? '播放影像' : paused.value ? '继续播放' : '暂停播放')
+
+function shouldStartWithPoster() {
+  return mobile.matches || connection?.saveData === true || ['slow-2g', '2g', '3g'].includes(connection?.effectiveType)
+}
+function updateNetworkPreference() { posterFirst.value = shouldStartWithPoster() }
+
+function togglePlayback() {
+  if (!videoEnabled.value) {
+    requestedVideo.value = true
+    paused.value = false
+  } else paused.value = !paused.value
+}
 
 function select(i) {
   if (index.value === i) return
@@ -89,11 +102,15 @@ watch([player, playing, failed], ([video, shouldPlay, showPoster], _, onCleanup)
 onMounted(() => {
   document.addEventListener('visibilitychange', updateVisibility)
   preference.addEventListener('change', updateMotion)
+  mobile.addEventListener('change', updateNetworkPreference)
+  connection?.addEventListener('change', updateNetworkPreference)
 })
 onBeforeUnmount(() => {
   player.value?.pause()
   document.removeEventListener('visibilitychange', updateVisibility)
   preference.removeEventListener('change', updateMotion)
+  mobile.removeEventListener('change', updateNetworkPreference)
+  connection?.removeEventListener('change', updateNetworkPreference)
 })
 </script>
 

@@ -1,4 +1,5 @@
-import assets from './cultureMediaAssets.json' with { type: 'json' }
+import { assets as media } from './assets.config.js'
+const assets = media.culture
 
 export function cultureMediaKey(item, role = 'cover') {
   if (!item) return 'culture:hero'
