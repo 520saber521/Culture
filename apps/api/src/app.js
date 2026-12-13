@@ -828,6 +828,51 @@ app.post('/api/works', async (c) => {
   return ok(c, data.id, '创建成功')
 })
 
+app.post('/api/works/from-generation', async (c) => {
+  const { profile, admin } = await requireUser(c)
+  const body = await jsonObject(c)
+  const generationId = Number(body.generationId)
+  if (!Number.isSafeInteger(generationId) || generationId < 1) throw new AppError(400, '无效的创作记录 ID')
+  const title = String(body.title || '').trim()
+  if (!title || title.length > 200) throw new AppError(400, '标题长度应为 1-200 个字符')
+  if (String(body.description || '').length > 1000) throw new AppError(400, '说明不能超过 1000 个字符')
+  if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 5 || body.tags.some((tag) => typeof tag !== 'string' || tag.length > 30))) {
+    throw new AppError(400, '标签最多 5 个，每个不超过 30 字')
+  }
+  const gen = assertDb(await admin.from('ai_generations').select('id,prompt,image_path,status')
+    .eq('id', generationId).eq('user_id', profile.id).maybeSingle())
+  if (!gen || gen.status !== 'succeeded' || !gen.image_path) throw new AppError(404, '创作记录不存在或尚未生成完成')
+  const downloaded = await admin.storage.from(generationBucket).download(gen.image_path)
+  if (downloaded.error || !downloaded.data) throw new AppError(502, '创作图片读取失败')
+  const bytes = new Uint8Array(await downloaded.data.arrayBuffer())
+  const mime = bytes[0] === 0x89 && bytes[1] === 0x50 ? 'image/png'
+    : bytes[0] === 0xff && bytes[1] === 0xd8 ? 'image/jpeg'
+      : bytes[0] === 0x52 && bytes[1] === 0x49 ? 'image/webp'
+        : (downloaded.data.type || 'image/png')
+  const extension = imageExtensions[mime] || 'png'
+  if (bytes.length < 1 || bytes.length > 5 * 1024 * 1024) throw new AppError(400, '作品图片超过 5 MB 限制')
+  const path = `${profile.id}/${crypto.randomUUID()}.${extension}`
+  const uploaded = await admin.storage.from(workBucket).upload(path, bytes, { contentType: mime, upsert: false })
+  if (uploaded.error) throw new AppError(502, `作品图片转存失败：${uploaded.error.message}`)
+  const values = {
+    ...snakeObject(body, workFields),
+    title,
+    prompt: body.prompt || gen.prompt || null,
+    image_url: path,
+    user_id: profile.id,
+    status: 1,
+  }
+  if ('is_public' in values) values.is_public = values.is_public ? 1 : 0
+  const inserted = await admin.from('user_works').insert(values).select('id').single()
+  if (inserted.error) {
+    await admin.storage.from(workBucket).remove([path]).catch(() => {})
+    await recordMetric(admin, 'work_save', false)
+    throw new AppError(500, '作品保存失败')
+  }
+  await recordMetric(admin, 'work_save', true)
+  return ok(c, { id: inserted.data.id, path }, '发布成功')
+})
+
 app.put('/api/works', async (c) => {
   const { profile, admin } = await requireUser(c)
   const body = await jsonObject(c)

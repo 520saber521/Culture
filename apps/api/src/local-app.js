@@ -27,7 +27,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   mkdirSync(join(root, 'images'), { recursive: true })
   const dbFile = join(root, 'data.json')
   const db = existsSync(dbFile) ? JSON.parse(readFileSync(dbFile, 'utf8')) : { secret: randomBytes(32).toString('hex'), users: [], sessions: [], works: [], comments: [], collections: [], likes: [] }
-  for (const name of ['heritage', 'arts', 'celebrities', 'news', 'cityFeatures', 'categories', 'reports', 'searchHistory', 'operationLogs', 'metricEvents']) db[name] ||= []
+  for (const name of ['heritage', 'arts', 'celebrities', 'news', 'cityFeatures', 'categories', 'reports', 'searchHistory', 'operationLogs', 'metricEvents', 'generations']) db[name] ||= []
   db.cities ||= cities.map((name, index) => ({ id: index + 1, name: `${name}市`, code: String(index + 1).padStart(2, '0'), status: 1, deleted: false }))
   db.idCounters ||= {}
   const save = () => {
@@ -217,6 +217,45 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     db.metricEvents.push({ type: 'work_save', succeeded: true, createTime: new Date().toISOString() })
     save()
     return reply(c, work.id, '创建成功')
+  })
+  app.post('/api/works/from-generation', async (c) => {
+    const { user } = auth(c)
+    const body = await jsonObject(c)
+    const generationId = Number(body.generationId)
+    if (!Number.isSafeInteger(generationId) || generationId < 1) throw error(400, '无效的创作记录 ID')
+    const title = String(body.title || '').trim()
+    if (!title || title.length > 200) throw error(400, '作品名称应为 1-200 字')
+    if (String(body.description || '').length > 1000) throw error(400, '说明不能超过 1000 字')
+    if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 5 || body.tags.some((tag) => typeof tag !== 'string' || tag.length > 30))) {
+      throw error(400, '标签最多 5 个，每个不超过 30 字')
+    }
+    const gen = db.generations.find((item) => item.id === generationId && item.userId === user.id && item.status === 'succeeded')
+    if (!gen || !gen.imagePath || !existsSync(join(root, 'images', gen.imagePath))) throw error(404, '创作记录不存在或图片不可用')
+    const ext = gen.imagePath.split('.').pop() || 'png'
+    const path = `${user.id}/${randomUUID()}.${ext}`
+    const destination = join(root, 'images', path)
+    mkdirSync(dirname(destination), { recursive: true })
+    writeFileSync(destination, readFileSync(join(root, 'images', gen.imagePath)))
+    const work = {
+      id: nextId(db.works),
+      userId: user.id,
+      title,
+      description: String(body.description || '').slice(0, 1000),
+      prompt: body.prompt || gen.prompt || '',
+      culturalElement: String(body.culturalElement || '').slice(0, 100),
+      imagePath: path,
+      category: body.category || 'art',
+      tags: Array.isArray(body.tags) ? body.tags.slice(0, 5) : [],
+      isPublic: body.isPublic !== false,
+      allowDownload: body.allowDownload === true,
+      status: 1,
+      createTime: new Date().toISOString(),
+      viewCount: 0,
+    }
+    db.works.push(work)
+    db.metricEvents.push({ type: 'work_save', succeeded: true, createTime: new Date().toISOString() })
+    save()
+    return reply(c, { id: work.id, path }, '发布成功')
   })
   app.put('/api/works', async (c) => {
     const { user } = auth(c)

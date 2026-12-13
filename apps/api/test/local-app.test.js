@@ -1,6 +1,6 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import { mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
+import { mkdirSync, mkdtempSync, rmSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { createLocalApp } from '../src/local-app.js'
@@ -99,5 +99,56 @@ test('local content, search and reports follow publication and ownership rules',
     assert.equal((await req('/api/admin/metrics', 'GET', null, editor)).body.data.last7Days.searchRequests, 1)
     assert.equal((await req(`/api/admin/content/heritage/${id}/status`, 'POST', { status: 2 }, editor)).status, 200)
     assert.equal((await req('/api/heritage/list')).body.data.total, 0)
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('publishing a work from an AI generation enforces ownership and copies into gallery', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cultural-gen-work-'))
+  try {
+    const app = createLocalApp(dir)
+    const req = async (path, method = 'GET', body, token) => {
+      const headers = { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      const response = await app.request(`http://localhost${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined })
+      return { status: response.status, body: await response.json() }
+    }
+    await req('/api/auth/register', 'POST', { username: 'creator1', password: 'password123', confirmPassword: 'password123' })
+    await req('/api/auth/register', 'POST', { username: 'creator2', password: 'password123', confirmPassword: 'password123' })
+    const t1 = (await req('/api/auth/login', 'POST', { username: 'creator1', password: 'password123' })).body.data.token
+    const t2 = (await req('/api/auth/login', 'POST', { username: 'creator2', password: 'password123' })).body.data.token
+
+    // Seed a local generation record for creator1
+    const dbFile = join(dir, 'data.json')
+    const data = JSON.parse(readFileSync(dbFile, 'utf8'))
+    const imgPath = '1/00000000-0000-4000-8000-000000000001.png'
+    mkdirSync(join(dir, 'images', '1'), { recursive: true })
+    writeFileSync(join(dir, 'images', imgPath), Buffer.from([137, 80, 78, 71, 13, 10, 26, 10, 0, 0, 0, 13]))
+    data.generations.push({ id: 1, userId: 1, prompt: '苏州园林青绿插画', imagePath: imgPath, status: 'succeeded', createTime: new Date().toISOString() })
+    writeFileSync(dbFile, JSON.stringify(data, null, 2))
+    const reloaded = createLocalApp(dir)
+    const req2 = async (path, method = 'GET', body, token) => {
+      const headers = { ...(body ? { 'Content-Type': 'application/json' } : {}), ...(token ? { Authorization: `Bearer ${token}` } : {}) }
+      const response = await reloaded.request(`http://localhost${path}`, { method, headers, body: body ? JSON.stringify(body) : undefined })
+      return { status: response.status, body: await response.json() }
+    }
+
+    assert.equal((await req2('/api/works/from-generation', 'POST', { generationId: 1, title: '未登录' })).status, 401)
+    assert.equal((await req2('/api/works/from-generation', 'POST', { generationId: 1, title: '越权测试' }, t2)).status, 404)
+
+    const published = await req2('/api/works/from-generation', 'POST', {
+      generationId: 1,
+      title: '拙政园春晓',
+      description: '以苏州园林为灵感的 AI 文创',
+      category: 'art',
+      culturalElement: '苏州',
+      tags: ['苏州', '园林'],
+      isPublic: true,
+    }, t1)
+    assert.equal(published.status, 200)
+    assert.ok(published.body.data.id >= 1)
+
+    const gallery = await req2('/api/works/list')
+    assert.equal(gallery.body.data.total, 1)
+    assert.equal(gallery.body.data.records[0].title, '拙政园春晓')
+    assert.equal(gallery.body.data.records[0].culturalElement, '苏州')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

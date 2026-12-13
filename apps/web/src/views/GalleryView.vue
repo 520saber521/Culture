@@ -419,8 +419,8 @@
         </div>
         <div class="detail-info">
           <div v-if="!selectedWork.isAsset" class="detail-author">
-            <img v-media-guard loading="lazy" :src="selectedWork.authorAvatar || defaultAvatar" :alt="selectedWork.author">
-            <div class="author-meta">
+            <img v-media-guard loading="lazy" :src="selectedWork.authorAvatar || defaultAvatar" :alt="selectedWork.author" class="detail-author-link" @click="viewUserProfile(selectedWork)">
+            <div class="author-meta detail-author-link" @click="viewUserProfile(selectedWork)">
               <span class="author-name">{{ selectedWork.author }}</span>
               <span class="publish-time">{{ selectedWork.createTime }}</span>
             </div>
@@ -483,6 +483,16 @@
                 <path d="M21 15C21 15.5304 20.7893 16.0391 20.4142 16.4142C20.0391 16.7893 19.5304 17 19 17H7L3 21V5C3 4.46957 3.21071 3.96086 3.58579 3.58579C3.96086 3.21071 4.46957 3 5 3H19C19.5304 3 20.0391 3.21071 20.4142 3.58579C20.7893 3.96086 21 4.46957 21 5V15Z" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
               </svg>
               评论
+            </button>
+            <button class="action-btn" type="button" @click="openWorkMockup(selectedWork)">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
+                <rect x="3" y="4" width="18" height="16" rx="1" stroke="currentColor" stroke-width="2"/>
+                <path d="M7 15L11 11L14 14L17 10L20 15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+              文创样机
+            </button>
+            <button class="action-btn action-btn--remix" type="button" @click="remixWork(selectedWork)">
+              以此灵感再创作 ↗
             </button>
             <button class="action-btn" @click="downloadWork(selectedWork)" v-if="selectedWork.allowDownload">
               <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -620,6 +630,11 @@
         </div>
       </div>
     </transition>
+    <MockupPreviewModal
+      v-model="mockupOpen"
+      :src="selectedWork?.imageUrl || ''"
+      :title="selectedWork?.title || '江苏文创作品'"
+    />
   </div>
 </template>
 
@@ -627,8 +642,9 @@
 import BrandButton from "@/components/BrandButton.vue"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
-import { ref, computed, onMounted, onUnmounted, h, nextTick } from 'vue'
-import { useRouter } from 'vue-router'
+import MockupPreviewModal from "@/components/MockupPreviewModal.vue"
+import { ref, computed, onMounted, onUnmounted, watch, h, nextTick } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { ElDialog, ElDrawer, ElMessage, ElMessageBox } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/drawer/style/css'
@@ -638,6 +654,7 @@ import { del, get, post, put, upload } from '@/utils/api/request'
 import { galleryAssets } from '@/data/assets.config.js'
 
 const titleChars = '江苏图库'.split('')
+const route = useRoute()
 const router = useRouter()
 const defaultAvatar = 'https://api.dicebear.com/9.x/avataaars/svg?seed=user'
 const showBackTop = ref(false)
@@ -652,6 +669,7 @@ const isLoadingMore = ref(false)
 
 const showUploadDialog = ref(false)
 const showDetailDialog = ref(false)
+const mockupOpen = ref(false)
 const showEditDialog = ref(false)
 const editForm = ref({ id: null, title: '', description: '', category: '', isPublic: true })
 const isSavingEdit = ref(false)
@@ -843,6 +861,21 @@ function clearSearch() {
 function openWorkDetail(work) {
   selectedWork.value = work
   showDetailDialog.value = true
+}
+
+function openWorkMockup(work) {
+  if (!work?.imageUrl) return
+  selectedWork.value = work
+  mockupOpen.value = true
+}
+
+function remixWork(work) {
+  if (!work) return
+  const tags = Array.isArray(work.tags) && work.tags.length ? `，融合${work.tags.slice(0, 3).join('、')}元素` : ''
+  const desc = work.description ? `参考意象：${work.description.slice(0, 120)}。` : ''
+  const prompt = `以「${work.title}」为灵感创作一幅当代江苏文创插画${tags}。${desc}采用宣纸暖白底色与东方手绘设色质感，构图克制雅致，留有呼吸感。`
+  showDetailDialog.value = false
+  router.push({ path: '/design', query: { prompt } })
 }
 
 async function likeWork(work) {
@@ -1209,7 +1242,18 @@ function animateStats() {
   })
 }
 
+function applyRouteSearch() {
+  const q = typeof route.query.q === 'string' ? route.query.q.trim() : ''
+  if (q) {
+    searchQuery.value = q
+    displayCount.value = pageSize
+  }
+}
+
+watch(() => route.query.q, applyRouteSearch)
+
 onMounted(() => {
+  applyRouteSearch()
   loadWorks()
   if (isLoggedIn.value) loadGalleryAccount()
   window.addEventListener('scroll', handleScroll)
@@ -2626,10 +2670,21 @@ onUnmounted(() => {
   color: var(--accent-color);
 }
 
+.detail-author-link {
+  cursor: pointer;
+}
+.detail-author-link:hover .author-name {
+  color: var(--brand-red);
+}
 .detail-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
   margin-bottom: 16px;
+}
+.detail-actions .action-btn--remix {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
 }
 
 .detail-actions .action-btn {

@@ -1,11 +1,13 @@
 <script setup>
 import BrandButton from '@/components/BrandButton.vue'
 import ArtworkEditBoard from '@/components/ArtworkEditBoard.vue'
+import MockupPreviewModal from '@/components/MockupPreviewModal.vue'
 import { ElDialog } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { del, get, postStream, getToken } from '@/utils/api/request'
+import { del, get, post, postStream, upload, getToken } from '@/utils/api/request'
+import { cities } from '@/data/atlas/content'
 
 const route = useRoute()
 const router = useRouter()
@@ -49,6 +51,31 @@ const historyPages = ref(0)
 const deletingRecord = ref(null)
 const renameDialog = ref({ open: false, item: null, value: '' })
 const confirmDialog = ref({ open: false, title: '', message: '', action: null })
+const mockupState = ref({ open: false, src: '', title: '' })
+const publishCategories = [
+  { value: 'art', label: '艺术创作' },
+  { value: 'culture', label: '历史文化' },
+  { value: 'heritage', label: '名胜古迹' },
+  { value: 'landscape', label: '地理风貌' },
+  { value: 'folk', label: '民俗风情' },
+  { value: 'food', label: '美食文化' },
+  { value: 'modern', label: '现代发展' },
+]
+const cityOptions = cities.map(c => c.name)
+const publishDialog = ref({
+  open: false,
+  turn: null,
+  previewSrc: '',
+  title: '',
+  description: '',
+  city: '',
+  category: 'art',
+  tagsText: '',
+  isPublic: true,
+  busy: false,
+  error: '',
+  publishedId: null,
+})
 const fileInput = ref(null)
 const composerInput = ref(null)
 const stream = ref(null)
@@ -210,6 +237,117 @@ async function refreshOutput(turn) {
 }
 async function previewOutput(turn) {
   preview.value = await refreshOutput(turn)
+}
+async function openMockup(turn) {
+  const src = await refreshOutput(turn)
+  if (!src) return
+  const title = active.value?.title && active.value.title !== '未题画稿'
+    ? active.value.title
+    : (turn.prompt || '江苏文创作品').slice(0, 24)
+  mockupState.value = { open: true, src, title }
+}
+async function openPublishDialog(turn) {
+  if (!getToken()) {
+    router.push('/login?redirect=/design')
+    return
+  }
+  const src = await refreshOutput(turn)
+  const promptText = turn.prompt || ''
+  const matchedCity = cityOptions.find(name => promptText.includes(name)) || ''
+  const defaultTitle = active.value?.title && active.value.title !== '未题画稿'
+    ? active.value.title
+    : (promptText || '江苏文创作品').slice(0, 24)
+  const initialTags = [matchedCity, 'AI创作', '江苏文创'].filter(Boolean).slice(0, 4).join('、')
+  publishDialog.value = {
+    open: true,
+    turn,
+    previewSrc: src || turn.output || '',
+    title: defaultTitle,
+    description: promptText.slice(0, 200),
+    city: matchedCity,
+    category: 'art',
+    tagsText: initialTags,
+    isPublic: true,
+    busy: false,
+    error: '',
+    publishedId: null,
+  }
+}
+function parsePublishTags(tagsText, city) {
+  const raw = String(tagsText || '')
+    .split(/[,，、\s]+/)
+    .map(item => item.trim().slice(0, 30))
+    .filter(Boolean)
+  const merged = city ? [city, ...raw] : raw
+  return [...new Set(merged)].slice(0, 5)
+}
+async function fetchImageAsFile(url, title) {
+  const response = await fetch(url)
+  if (!response.ok) throw new Error('无法读取画稿图像，请先下载后手动上传')
+  const blob = await response.blob()
+  const mime = ['image/png', 'image/jpeg', 'image/webp'].includes(blob.type) ? blob.type : 'image/png'
+  const ext = { 'image/jpeg': 'jpg', 'image/webp': 'webp' }[mime] || 'png'
+  const safeName = (title || 'jiangsu-work').replace(/[^\w\u4e00-\u9fa5-]+/g, '_').slice(0, 32) || 'jiangsu-work'
+  return new File([blob], `${safeName}.${ext}`, { type: mime })
+}
+async function submitPublish() {
+  const form = publishDialog.value
+  if (form.busy || !form.turn) return
+  const title = form.title.trim()
+  if (!title) {
+    form.error = '请填写作品标题'
+    return
+  }
+  if (!getToken()) {
+    router.push('/login?redirect=/design')
+    return
+  }
+  form.busy = true
+  form.error = ''
+  let uploadedPath = ''
+  try {
+    const tags = parsePublishTags(form.tagsText, form.city)
+    if (form.turn.generationId) {
+      const result = await post('/works/from-generation', {
+        generationId: form.turn.generationId,
+        title,
+        description: form.description.trim(),
+        category: form.category || 'art',
+        culturalElement: form.city,
+        tags,
+        isPublic: form.isPublic,
+      })
+      if (result.code !== 200) throw new Error(result.message || '作品发布失败')
+      form.publishedId = result.data?.id ?? true
+    } else {
+      const file = await fetchImageAsFile(form.previewSrc || form.turn.output, title)
+      const uploaded = await upload('/works/upload', file)
+      if (uploaded.code !== 200 || !uploaded.data?.path) {
+        throw new Error(uploaded.message || '图片上传失败')
+      }
+      uploadedPath = uploaded.data.path
+      const saved = await post('/works', {
+        title,
+        description: form.description.trim(),
+        prompt: form.turn.prompt || '',
+        imagePath: uploadedPath,
+        category: form.category || 'art',
+        culturalElement: form.city,
+        tags,
+        isPublic: form.isPublic,
+      })
+      if (saved.code !== 200) throw new Error(saved.message || '作品保存失败')
+      uploadedPath = ''
+      form.publishedId = saved.data?.id ?? true
+    }
+  } catch (err) {
+    if (uploadedPath) {
+      await del(`/works/upload?path=${encodeURIComponent(uploadedPath)}`).catch(() => {})
+    }
+    form.error = err.message || '作品发布失败，请稍后重试'
+  } finally {
+    form.busy = false
+  }
 }
 async function generate(turn) {
   const session = active.value
@@ -604,6 +742,8 @@ onBeforeUnmount(() => {
                   <div><span class="artwork-number">作品 {{ String(index + 1).padStart(2, '0') }}</span><strong>画意已成</strong></div>
                   <div class="artwork-actions">
                     <button type="button" @click="previewOutput(turn)">查看大图</button>
+                    <button type="button" @click="openMockup(turn)">文创样机</button>
+                    <button type="button" class="publish-button" :disabled="busy" @click="openPublishDialog(turn)">发布作品</button>
                     <button type="button" @click="download(turn)">下载</button>
                     <button type="button" :disabled="busy" @click="retry(turn)">重新生成</button>
                     <button type="button" class="continue-button" :disabled="busy || openingEditor" @click="openArtworkEditor(turn)">编辑画板 ↗</button>
@@ -702,6 +842,75 @@ onBeforeUnmount(() => {
         <button type="button" class="ui-btn-danger" @click="runConfirmAction">确认删除</button>
       </div>
     </el-dialog>
+
+    <el-dialog v-model="publishDialog.open" title="发布至江苏图库与个人作品" width="min(620px, calc(100vw - 32px))" destroy-on-close>
+      <div v-if="publishDialog.publishedId" class="publish-success">
+        <p class="publish-success__eyebrow">PUBLISH COMPLETE</p>
+        <h3>作品已收录入册</h3>
+        <p>「{{ publishDialog.title }}」已保存到你的个人作品档案{{ publishDialog.isPublic ? '，并同步公开至江苏图库' : '' }}。</p>
+        <div class="publish-success__actions">
+          <router-link to="/gallery" class="ui-btn-secondary publish-link" @click="publishDialog.open = false">前往社区图库 ↗</router-link>
+          <router-link to="/works" class="ui-btn-secondary publish-link" @click="publishDialog.open = false">管理我的作品 ↗</router-link>
+          <BrandButton serif class="dialog-confirm-btn" @click="publishDialog.open = false">继续创作</BrandButton>
+        </div>
+      </div>
+      <form v-else class="publish-form" @submit.prevent="submitPublish">
+        <div class="publish-preview">
+          <img v-media-guard v-if="publishDialog.previewSrc" :src="publishDialog.previewSrc" :alt="publishDialog.title || '待发布作品'">
+          <div>
+            <p class="publish-preview__hint">将当前 AI 画稿直接发布到作品集，无需重新上传图片。</p>
+            <button type="button" class="ui-btn-text" @click="mockupState = { open: true, src: publishDialog.previewSrc, title: publishDialog.title || '江苏文创作品' }">先看文创样机效果 ↗</button>
+          </div>
+        </div>
+
+        <label class="dialog-field">
+          <span>作品标题 *</span>
+          <input v-model.trim="publishDialog.title" class="ui-input" maxlength="60" required placeholder="例如：秦淮灯影 · 水墨插画" />
+        </label>
+
+        <div class="publish-row">
+          <label class="dialog-field">
+            <span>作品分类</span>
+            <select v-model="publishDialog.category" class="ui-input">
+              <option v-for="cat in publishCategories" :key="cat.value" :value="cat.value">{{ cat.label }}</option>
+            </select>
+          </label>
+          <label class="dialog-field">
+            <span>关联城市 / 文化元素</span>
+            <select v-model="publishDialog.city" class="ui-input">
+              <option value="">江苏全域</option>
+              <option v-for="name in cityOptions" :key="name" :value="name">{{ name }}</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="dialog-field">
+          <span>作品说明</span>
+          <textarea v-model="publishDialog.description" class="ui-textarea" rows="3" maxlength="500" placeholder="记录创作灵感、画面意象或非遗元素…"></textarea>
+        </label>
+
+        <label class="dialog-field">
+          <span>标签（顿号或逗号分隔，最多 5 个）</span>
+          <input v-model="publishDialog.tagsText" class="ui-input" maxlength="100" placeholder="例如：苏州、古典园林、AI创作" />
+        </label>
+
+        <label class="publish-checkbox">
+          <input v-model="publishDialog.isPublic" type="checkbox" />
+          <span>公开展示在江苏图库（取消勾选则仅保存在「我的作品」）</span>
+        </label>
+
+        <p v-if="publishDialog.error" class="dialog-state dialog-state--error" role="alert">{{ publishDialog.error }}</p>
+
+        <div class="dialog-footer">
+          <button type="button" class="ui-btn-secondary" :disabled="publishDialog.busy" @click="publishDialog.open = false">取消</button>
+          <BrandButton type="submit" serif class="dialog-confirm-btn" :loading="publishDialog.busy" :disabled="publishDialog.busy || !publishDialog.title.trim()">
+            {{ publishDialog.busy ? '发布中…' : '确认发布' }}
+          </BrandButton>
+        </div>
+      </form>
+    </el-dialog>
+
+    <MockupPreviewModal v-model="mockupState.open" :src="mockupState.src" :title="mockupState.title" />
 
     <div v-if="preview" class="preview-modal" role="dialog" aria-modal="true" aria-label="查看作品大图" @click.self="preview = ''">
       <button type="button" class="preview-close" aria-label="关闭大图" @click="preview = ''">×</button>
@@ -1148,6 +1357,8 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   white-space: nowrap;
 }
 .artwork-actions button:hover { color: var(--brand-red); background: var(--surface-overlay); }
+.artwork-actions .publish-button { color: var(--brand-deep-green); border-color: var(--brand-deep-green); background: var(--surface-overlay); }
+.artwork-actions .publish-button:hover { color: var(--brand-red); border-color: var(--brand-red); }
 .artwork-actions .continue-button { color: var(--brand-red); border-color: var(--brand-red); }
 .artwork-plan {
   margin-top: var(--sp-3);
@@ -1324,6 +1535,42 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
 .dialog-confirm-copy { margin: 0 0 var(--sp-6); font-size: 14px; line-height: 1.7; color: var(--ink-primary); }
 .dialog-footer { display: flex; justify-content: flex-end; align-items: center; gap: var(--sp-3); }
 .dialog-confirm-btn { min-height: 40px; min-width: 104px; }
+.publish-form { display: grid; gap: var(--sp-4); }
+.publish-form .dialog-field { margin-bottom: 0; }
+.publish-preview {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-4);
+  padding: var(--sp-3);
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  border-radius: var(--radius-sm);
+}
+.publish-preview img {
+  width: 72px;
+  height: 72px;
+  object-fit: cover;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--border-subtle);
+  flex-shrink: 0;
+}
+.publish-preview__hint { margin: 0 0 var(--sp-1); font-size: 13px; line-height: 1.6; color: var(--ink-secondary); }
+.publish-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.publish-checkbox {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: 13px;
+  color: var(--ink-secondary);
+  cursor: pointer;
+}
+.publish-checkbox input { width: 16px; height: 16px; accent-color: var(--brand-red); }
+.publish-success { display: grid; gap: var(--sp-3); padding: var(--sp-2) 0; }
+.publish-success__eyebrow { margin: 0; font-size: 12px; letter-spacing: 2px; color: var(--brand-red); }
+.publish-success h3 { margin: 0; font: 600 22px/1.35 var(--brand-serif); color: var(--ink-primary); }
+.publish-success p { margin: 0; font-size: 14px; line-height: 1.75; color: var(--ink-secondary); }
+.publish-success__actions { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--sp-3); margin-top: var(--sp-3); }
+.publish-link { text-decoration: none; display: inline-flex; align-items: center; justify-content: center; }
 .cloud-history-list { list-style: none; padding: 0; margin: 0; }
 .cloud-history-list li {
   display: flex;
@@ -1399,6 +1646,7 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   .idea-arrow { display: none; }
   .turn { gap: var(--sp-2); }
   .artwork-image { height: 260px; }
+  .publish-row { grid-template-columns: 1fr; }
   .composer-wrap { padding: var(--sp-2) var(--sp-3); }
   .composer-toolbar { padding: 0 var(--sp-2) var(--sp-2) var(--sp-3); gap: var(--sp-2); }
   .composer-toolbar > div { gap: var(--sp-2); }

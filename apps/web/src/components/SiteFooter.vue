@@ -7,9 +7,12 @@ defineProps({
   compact: Boolean,
 })
 
-const cultureLinks = cultureChapters.map(chapter =>
-  chapter.key === 'city' ? { ...chapter, title: '走进江苏' } : chapter
-)
+const cultureLinks = [
+  ...cultureChapters.map(chapter =>
+    chapter.key === 'city' ? { ...chapter, title: '走进江苏' } : chapter
+  ),
+  { key: 'news', to: '/news', title: '文化动态' },
+]
 const myWorksLink = { to: '/works', title: '我的作品' }
 const creationLinks = [
   { to: '/design', title: '参与创作' },
@@ -34,6 +37,7 @@ const exploreLinks = {
   '/celebrities': { to: '/traditional-arts', title: '浏览传统艺术' },
   '/traditional-arts': { to: '/gallery', title: '翻阅影像作品' },
   '/gallery': { to: '/design', title: '打开创作台' },
+  '/news': { to: '/culture', title: '走进江苏各地' },
   '/works': { to: '/gallery', title: '看看影像作品' },
 }
 

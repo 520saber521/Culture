@@ -24,6 +24,7 @@ const routes = [
     { path: '/traditional-arts', component: () => import('../views/TraditionalArtsView.vue') },
     { path: '/intangible-heritage', component: () => import('../views/IntangibleHeritageView.vue') },
     { path: '/gallery', component: () => import('../views/GalleryView.vue') },
+    { path: '/news', component: () => import('../views/NewsView.vue') },
     { path: '/admin/news', component: () => import('../views/NewsEditorView.vue'), meta: { requiresAuth: true } }
 ];
 

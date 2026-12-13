@@ -7,10 +7,12 @@ import 'element-plus/es/components/dropdown/style/css'
 import 'element-plus/es/components/message/style/css'
 import { removeToken } from '@/utils/api'
 import BrandButton from './BrandButton.vue'
+import GlobalSearchModal from './GlobalSearchModal.vue'
 const router = useRouter()
 const route = useRoute()
 const homeSection = ref(0)
 const scrolled = ref(false)
+const searchOpen = ref(false)
 const transparent = computed(() => route.matched.length > 0 && route.path === '/' && homeSection.value === 0 && !scrolled.value)
 function handleScroll() { scrolled.value = window.scrollY > 10 }
 function handleHomeSection(event) { homeSection.value = Number(event.detail?.index || 0) }
@@ -20,6 +22,7 @@ onUnmounted(() => { window.removeEventListener('scroll', handleScroll); window.r
 const menu = [
   { title: '首页', to: '/', paths: ['/'] },
   { title: '走进江苏', to: '/culture', paths: ['/culture', '/feiyi', '/intangible-heritage', '/celebrities', '/traditional-arts', '/gallery'] },
+  { title: '文化动态', to: '/news', paths: ['/news'] },
   { title: '参与创作', to: '/design', paths: ['/design'] }
 ]
 
@@ -80,28 +83,45 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
       </div>
     </div>
 
-    <div v-if="!isLogin" class="login-area">
-      <BrandButton class="nav-entry-button" @click="goLogin">登录</BrandButton>
-    </div>
+    <div class="nav-actions">
+      <button
+        type="button"
+        class="nav-search-btn"
+        aria-label="全站文化检索 (Ctrl+K)"
+        @click="searchOpen = true"
+      >
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+          <circle cx="11" cy="11" r="7.5" stroke="currentColor" stroke-width="2" />
+          <path d="M20 20L16.65 16.65" stroke="currentColor" stroke-width="2" stroke-linecap="round" />
+        </svg>
+        <span class="nav-search-label">检索</span>
+        <kbd class="nav-search-kbd">Ctrl K</kbd>
+      </button>
 
-    <div v-else class="user-area">
-      <el-dropdown trigger="click" placement="bottom-end" popper-class="site-account-popper" :show-arrow="false">
-        <BrandButton class="nav-entry-button" dropdown>账户</BrandButton>
-        <template #dropdown>
-          <el-dropdown-menu>
-            <el-dropdown-item aria-label="个人主页" @click="goProfile">
-              <el-avatar v-if="avatar" :src="avatar" shape="square" :size="24" aria-hidden="true" @error="avatar = ''" />
-              <span class="account-profile">
-                <span>个人主页</span>
-                <span v-if="accountName" class="account-name">{{ accountName }}</span>
-              </span>
-            </el-dropdown-item>
-            <el-dropdown-item @click="goWorks">我的作品</el-dropdown-item>
-            <el-dropdown-item class="account-logout" divided @click="logout">退出登录</el-dropdown-item>
-          </el-dropdown-menu>
-        </template>
-      </el-dropdown>
+      <div v-if="!isLogin" class="login-area">
+        <BrandButton class="nav-entry-button" @click="goLogin">登录</BrandButton>
+      </div>
+
+      <div v-else class="user-area">
+        <el-dropdown trigger="click" placement="bottom-end" popper-class="site-account-popper" :show-arrow="false">
+          <BrandButton class="nav-entry-button" dropdown>账户</BrandButton>
+          <template #dropdown>
+            <el-dropdown-menu>
+              <el-dropdown-item aria-label="个人主页" @click="goProfile">
+                <el-avatar v-if="avatar" :src="avatar" shape="square" :size="24" aria-hidden="true" @error="avatar = ''" />
+                <span class="account-profile">
+                  <span>个人主页</span>
+                  <span v-if="accountName" class="account-name">{{ accountName }}</span>
+                </span>
+              </el-dropdown-item>
+              <el-dropdown-item @click="goWorks">我的作品</el-dropdown-item>
+              <el-dropdown-item class="account-logout" divided @click="logout">退出登录</el-dropdown-item>
+            </el-dropdown-menu>
+          </template>
+        </el-dropdown>
+      </div>
     </div>
+    <GlobalSearchModal v-model="searchOpen" />
   </nav>
 </template>
 <style scoped>
@@ -109,11 +129,19 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
 .navbar-transparent{background:linear-gradient(to bottom,rgb(24 26 22 / 54%),rgb(24 26 22 / 18%) 72%,transparent);border-bottom-color:transparent}.navbar-transparent .nav-item,.navbar-transparent .brand-link{color:var(--surface-card);text-shadow:0 1px 4px rgb(24 26 22 / 65%)}.navbar-transparent .brand-wordmark small{color:rgb(255 255 255 / 88%)}.navbar-transparent .nav-item.active,.navbar-transparent .nav-item:hover{color:var(--surface-card)}.navbar-transparent .nav-item.active:after{background:var(--surface-card)}
 .brand-link{display:flex;align-items:center;gap:var(--sp-3);color:var(--ink-primary);text-decoration:none;flex-shrink:0}.brand-seal{display:grid;place-items:center;width:36px;height:40px;background:var(--brand-red);color:#fff8e9;font:500 15px/1.05 var(--brand-serif);text-align:center;border-radius:var(--radius-sm)}.brand-wordmark{font:400 26px/1.1 var(--brand-display);letter-spacing:2px}.brand-wordmark small{display:block;font:400 12px/1.2 var(--brand-sans);letter-spacing:1px;margin-top:2px;color:var(--ink-muted)}
 .nav-menu{display:flex;align-items:center;gap:var(--sp-8);flex:1}.nav-item{position:relative;display:block;padding:24px var(--sp-2);color:var(--ink-primary);font-size:14px;text-decoration:none;white-space:nowrap;transition:color var(--duration-fast) var(--ease-ui)}.nav-item:hover,.nav-item.active{color:var(--brand-red)}.nav-item.active:after{content:'';position:absolute;bottom:14px;left:50%;width:18px;height:2px;background:var(--brand-red);transform:translateX(-50%)}
-.login-area,.user-area{margin-left:auto;flex-shrink:0}
+.login-area,.user-area{flex-shrink:0}
+.nav-actions{margin-left:auto;display:flex;align-items:center;gap:var(--sp-3);flex-shrink:0}
+.nav-search-btn{display:inline-flex;align-items:center;gap:var(--sp-2);height:38px;padding:0 var(--sp-3);border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-card);color:var(--ink-secondary);font:400 13px/1 var(--brand-sans);cursor:pointer;white-space:nowrap;transition:border-color var(--duration-fast) var(--ease-ui),color var(--duration-fast) var(--ease-ui),background-color var(--duration-fast) var(--ease-ui)}
+.nav-search-btn:hover{border-color:var(--brand-red);color:var(--brand-red)}
+.nav-search-btn:focus-visible{outline:2px solid var(--brand-red);outline-offset:2px}
+.nav-search-kbd{font:400 12px/1 var(--brand-sans);color:var(--ink-muted);padding:2px 5px;border:1px solid var(--border-subtle);border-radius:var(--radius-sm);background:var(--surface-inset)}
+.navbar-transparent .nav-search-btn{background:rgb(24 26 22 / 36%);border-color:rgb(255 255 255 / 42%);color:#fff}
+.navbar-transparent .nav-search-btn:hover{background:rgb(24 26 22 / 56%);border-color:#fff;color:#fff}
+.navbar-transparent .nav-search-kbd{background:rgb(255 255 255 / 14%);border-color:rgb(255 255 255 / 32%);color:rgb(255 255 255 / 92%)}
 .nav-entry-button{height:40px;min-height:40px;min-width:104px;padding:0 14px 0 18px}
 .nav-item:focus-visible,.brand-link:focus-visible{outline:2px solid var(--brand-red);outline-offset:2px}
-@media(max-width:1023px){.navbar{gap:var(--sp-6)}.nav-menu{gap:var(--sp-4)}.brand-wordmark{font-size:24px}}
-@media(max-width:767px){.navbar{gap:var(--sp-3)}.brand-wordmark{display:none}.brand-seal{width:32px;height:36px;font-size:14px}.nav-menu{gap:var(--sp-3);justify-content:center}.nav-item{font-size:13px;padding:20px var(--sp-1)}.nav-entry-button{height:38px;min-height:38px;min-width:80px;padding:0 10px 0 12px;gap:var(--sp-2)}}
+@media(max-width:1023px){.navbar{gap:var(--sp-4)}.nav-menu{gap:var(--sp-4)}.brand-wordmark{font-size:24px}.nav-search-kbd{display:none}}
+@media(max-width:767px){.navbar{gap:var(--sp-2)}.brand-wordmark{display:none}.brand-seal{width:32px;height:36px;font-size:14px}.nav-menu{gap:var(--sp-2);justify-content:center}.nav-item{font-size:13px;padding:20px 2px}.nav-actions{gap:var(--sp-2)}.nav-search-btn{width:36px;height:36px;padding:0;justify-content:center}.nav-search-label{display:none}.nav-entry-button{height:36px;min-height:36px;min-width:74px;padding:0 10px 0 12px;gap:var(--sp-2)}}
 </style>
 
 <style>

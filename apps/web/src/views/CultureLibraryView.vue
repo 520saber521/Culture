@@ -17,7 +17,10 @@
 
       <div id="cities" class="city-layout">
         <nav class="city-index" aria-labelledby="city-index-title">
-          <h2 id="city-index-title" tabindex="-1">十三市目录</h2>
+          <div class="city-index-head">
+            <h2 id="city-index-title" tabindex="-1">十三市目录</h2>
+            <span>{{ cities.length }} 城</span>
+          </div>
           <div class="city-tabs">
             <button
               v-for="city in cities"
@@ -26,6 +29,29 @@
               :aria-pressed="city.id === selectedCity.id"
               @click="selectCity(city)"
             >{{ city.name }}</button>
+          </div>
+
+          <div class="city-rail-card" :style="cityTheme">
+            <p class="rail-eyebrow">当前浏览 · {{ selectedCity.name }}</p>
+            <p class="rail-tagline">{{ selectedCity.tagline }}</p>
+            <div v-if="selectedCity.keywords?.length" class="rail-keywords">
+              <span v-for="word in selectedCity.keywords" :key="word">{{ word }}</span>
+            </div>
+            <ul v-if="cityAnchors.length" class="rail-anchors" aria-label="本城章节跳转">
+              <li v-for="anchor in cityAnchors" :key="anchor.href">
+                <a :href="anchor.href">{{ anchor.label }}</a>
+              </li>
+            </ul>
+            <div class="rail-actions">
+              <RouterLink
+                class="rail-link rail-link--primary"
+                :to="{ path: '/', query: { atlas: '1', city: selectedCity.id } }"
+              >展开沉浸城市展 ↗</RouterLink>
+              <RouterLink
+                class="rail-link"
+                :to="{ path: '/design', query: { prompt: cityDesignPrompt } }"
+              >以{{ selectedCity.name }}灵感创作 ↗</RouterLink>
+            </div>
           </div>
         </nav>
 
@@ -41,7 +67,7 @@
             <img v-media-guard loading="lazy" :src="cityCover.src" :alt="cityCover.alt" :style="{ objectPosition: cityCover.position }">
           </header>
 
-          <section v-if="picturedEntries.length" class="city-group city-atlas" aria-labelledby="city-atlas-title">
+          <section v-if="picturedEntries.length" id="city-section-atlas" class="city-group city-atlas" aria-labelledby="city-atlas-title">
             <header class="group-heading"><h3 id="city-atlas-title">{{ selectedCity.name }}图鉴</h3></header>
             <div class="feature-grid">
               <RouterLink v-for="{ entry, media } in picturedEntries" :key="entry.id" class="feature-card"
@@ -70,7 +96,7 @@
             <button type="button" class="text-action" @click="openCities">返回城市目录 ↑</button>
           </div>
 
-          <section v-for="group in visibleGroups" :key="group.key" class="city-group" :class="'group-' + group.key">
+          <section v-for="group in visibleGroups" :id="'city-section-' + group.key" :key="group.key" class="city-group" :class="'group-' + group.key">
             <header class="group-heading">
               <h3>{{ group.title }}</h3>
               <span v-if="group.curated">编辑导览</span>
@@ -185,6 +211,19 @@ const picturedEntries = computed(() => exhibitionItems(selectedCity.value)
 const cityTheme = computed(() => {
   const { ink, paper } = cityVisuals[selectedCity.value.id]
   return { '--city-ink': ink, '--city-paper': paper }
+})
+const cityDesignPrompt = computed(() => {
+  const city = selectedCity.value
+  const tags = (city.keywords || []).slice(0, 3).join('、')
+  return `以江苏「${city.name}」为题创作一幅当代国风文创插画，呼应「${city.tagline}」的意境${tags ? `，融入${tags}元素` : ''}。采用宣纸暖白底色与细腻工笔设色，构图雅致留白。`
+})
+const cityAnchors = computed(() => {
+  const anchors = [{ href: '#city-title', label: `${selectedCity.value.name}风物志` }]
+  if (picturedEntries.value.length) anchors.push({ href: '#city-section-atlas', label: `${selectedCity.value.name}图鉴 (${picturedEntries.value.length})` })
+  for (const group of visibleGroups.value) {
+    anchors.push({ href: `#city-section-${group.key}`, label: `${group.title} (${group.items.length})` })
+  }
+  return anchors
 })
 const records = ref([])
 const loading = ref(true)
