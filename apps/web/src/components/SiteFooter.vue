@@ -11,6 +11,7 @@ const cultureLinks = [
   ...cultureChapters.map(chapter =>
     chapter.key === 'city' ? { ...chapter, title: '走进江苏' } : chapter
   ),
+  { key: 'passport', to: '/passport', title: '文化护照' },
   { key: 'news', to: '/news', title: '文化动态' },
 ]
 const myWorksLink = { to: '/works', title: '我的作品' }

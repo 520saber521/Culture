@@ -385,7 +385,7 @@ test('cloud generations store the plan for continuation and rate limit per accou
     body: JSON.stringify(body),
   }, cloudEnv)
 
-  const first = await generate('token-0', { agent: true, prompt: '画一张南京云锦海报' })
+  const first = await generate('token-0', { agent: true, prompt: '画一张南京云锦海报', atlasItemId: 'nanjing-cloud-brocade' })
   const created = await first.json()
   assert.equal(first.status, 200, JSON.stringify(created))
   const stored = records.get(created.data.id)
@@ -395,6 +395,7 @@ test('cloud generations store the plan for continuation and rate limit per accou
 
   const history = await formalApp.request('/api/ai/design/history', { headers: { authorization: 'Bearer token-0' } }, cloudEnv)
   const [entry] = (await history.json()).data.records
+  assert.equal(entry.atlasItemId, 'nanjing-cloud-brocade')
   assert.deepEqual(entry.plan.memory, { subject: '南京云锦' })
 
   for (let index = 1; index < 5; index++) {

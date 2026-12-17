@@ -21,7 +21,7 @@ onMounted(() => { handleScroll(); window.addEventListener('scroll', handleScroll
 onUnmounted(() => { window.removeEventListener('scroll', handleScroll); window.removeEventListener('home-section-change', handleHomeSection) })
 const menu = [
   { title: '首页', to: '/', paths: ['/'] },
-  { title: '走进江苏', to: '/culture', paths: ['/culture', '/feiyi', '/intangible-heritage', '/celebrities', '/traditional-arts', '/gallery'] },
+  { title: '走进江苏', to: '/culture', paths: ['/passport', '/culture', '/feiyi', '/intangible-heritage', '/celebrities', '/traditional-arts', '/gallery'] },
   { title: '文化动态', to: '/news', paths: ['/news'] },
   { title: '参与创作', to: '/design', paths: ['/design'] }
 ]
@@ -114,6 +114,7 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
                   <span v-if="accountName" class="account-name">{{ accountName }}</span>
                 </span>
               </el-dropdown-item>
+              <el-dropdown-item @click="router.push('/passport')">文化护照</el-dropdown-item>
               <el-dropdown-item @click="goWorks">我的作品</el-dropdown-item>
               <el-dropdown-item class="account-logout" divided @click="logout">退出登录</el-dropdown-item>
             </el-dropdown-menu>
@@ -142,6 +143,21 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
 .nav-item:focus-visible,.brand-link:focus-visible{outline:2px solid var(--brand-red);outline-offset:2px}
 @media(max-width:1023px){.navbar{gap:var(--sp-4)}.nav-menu{gap:var(--sp-4)}.brand-wordmark{font-size:24px}.nav-search-kbd{display:none}}
 @media(max-width:767px){.navbar{gap:var(--sp-2)}.brand-wordmark{display:none}.brand-seal{width:32px;height:36px;font-size:14px}.nav-menu{gap:var(--sp-2);justify-content:center}.nav-item{font-size:13px;padding:20px 2px}.nav-actions{gap:var(--sp-2)}.nav-search-btn{width:36px;height:36px;padding:0;justify-content:center}.nav-search-label{display:none}.nav-entry-button{height:36px;min-height:36px;min-width:74px;padding:0 10px 0 12px;gap:var(--sp-2)}}
+@media(max-width:430px){
+  /* The seal remains a labelled link to the homepage. */
+  .nav-item-container:first-child{display:none}
+  .navbar{padding-inline:10px;gap:6px}
+  .nav-menu{gap:6px}
+  .nav-actions{gap:5px}
+  .nav-entry-button{min-width:68px;padding-inline:8px;gap:5px}
+}
+@media(max-width:360px){
+  .navbar{padding-inline:6px;gap:4px}
+  .nav-menu{gap:4px}
+  .nav-item{font-size:12px;padding-inline:0}
+  .nav-entry-button{min-width:60px;padding-inline:6px;gap:3px}
+  .nav-entry-button :deep(.brand-button__label){font-size:17px}
+}
 </style>
 
 <style>

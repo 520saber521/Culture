@@ -433,6 +433,7 @@
               {{ followedCreators.has(Number(selectedWork.userId)) ? '已关注' : '关注' }}
             </button>
           </div>
+          <router-link v-if="inspiration" class="ui-btn-text" :to="inspiration.to">图鉴来源 · {{ inspiration.label }} ↗</router-link>
           <p class="detail-desc">{{ selectedWork.description || '暂无描述' }}</p>
           <div class="detail-tags" v-if="selectedWork.tags && selectedWork.tags.length > 0">
             <span class="detail-tag" v-for="tag in selectedWork.tags" :key="tag">{{ tag }}</span>
@@ -634,11 +635,16 @@
       v-model="mockupOpen"
       :src="selectedWork?.imageUrl || ''"
       :title="selectedWork?.title || '江苏文创作品'"
+      :city="inspiration?.cityName || selectedWork?.culturalElement || ''"
+      :element-id="inspiration?.itemId || ''"
+      :prompt="selectedWork?.description || ''"
     />
   </div>
 </template>
 
 <script setup>
+import { atlasSource } from '@/data/atlas/inspiration'
+import { useDetailRoute } from '@/utils/useDetailRoute'
 import BrandButton from "@/components/BrandButton.vue"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
@@ -675,6 +681,7 @@ const editForm = ref({ id: null, title: '', description: '', category: '', isPub
 const isSavingEdit = ref(false)
 const showCommentDrawer = ref(false)
 const selectedWork = ref(null)
+const inspiration = computed(() => atlasSource(selectedWork.value?.atlasItemId))
 const commentWork = ref(null)
 const isDragOver = ref(false)
 const tagInput = ref('')
@@ -756,18 +763,8 @@ const works = ref([])
 const pageLoading = ref(true)
 const loadError = ref('')
 
-async function loadWorks() {
-  pageLoading.value = true
-  loadError.value = ''
-  const all = []
-  for (let pageNum = 1; ; pageNum++) {
-    const result = await get('/works/list', { pageNum, pageSize: 100 })
-    if (result.code !== 200) { loadError.value = result.message || '图库加载失败'; pageLoading.value = false; return }
-    all.push(...(result.data.records || []))
-    if (pageNum >= result.data.pages) break
-  }
-  pageLoading.value = false
-  works.value = all.map((work) => ({
+function mapWork(work) {
+  return {
     ...work,
     author: work.userNickname || '用户',
     authorAvatar: work.userAvatar || defaultAvatar,
@@ -779,7 +776,21 @@ async function loadWorks() {
     isLiked: false,
     isCollected: false,
     isFollowing: false,
-  }))
+  }
+}
+
+async function loadWorks() {
+  pageLoading.value = true
+  loadError.value = ''
+  const all = []
+  for (let pageNum = 1; ; pageNum++) {
+    const result = await get('/works/list', { pageNum, pageSize: 100 })
+    if (result.code !== 200) { loadError.value = result.message || '图库加载失败'; pageLoading.value = false; return }
+    all.push(...(result.data.records || []))
+    if (pageNum >= result.data.pages) break
+  }
+  pageLoading.value = false
+  works.value = all.map(mapWork)
   statsData[0].value = works.value.length
   statsData[1].value = new Set(works.value.map((work) => work.author)).size
   statsData[2].value = new Set(works.value.map((work) => work.category).filter(Boolean)).size
@@ -858,10 +869,10 @@ function clearSearch() {
   displayCount.value = pageSize
 }
 
-function openWorkDetail(work) {
-  selectedWork.value = work
-  showDetailDialog.value = true
-}
+const openWorkDetail = useDetailRoute({
+  selected: selectedWork, visible: showDetailDialog, endpoint: 'works',
+  local: galleryAssets, map: work => work.isAsset ? work : mapWork(work),
+})
 
 function openWorkMockup(work) {
   if (!work?.imageUrl) return
@@ -874,8 +885,7 @@ function remixWork(work) {
   const tags = Array.isArray(work.tags) && work.tags.length ? `，融合${work.tags.slice(0, 3).join('、')}元素` : ''
   const desc = work.description ? `参考意象：${work.description.slice(0, 120)}。` : ''
   const prompt = `以「${work.title}」为灵感创作一幅当代江苏文创插画${tags}。${desc}采用宣纸暖白底色与东方手绘设色质感，构图克制雅致，留有呼吸感。`
-  showDetailDialog.value = false
-  router.push({ path: '/design', query: { prompt } })
+  router.push({ path: '/design', query: { prompt, item: atlasSource(work.atlasItemId)?.itemId } })
 }
 
 async function likeWork(work) {

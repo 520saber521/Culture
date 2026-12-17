@@ -1,0 +1,197 @@
+// Jiangsu cultural creative workbench element library, palette presets,
+// accuracy hints, and design brief generator.
+
+export const culturalElementLibrary = [
+  {
+    id: 'xuzhou-han-stone',
+    name: '徐州汉画像石',
+    city: '徐州',
+    cityId: 'xuzhou',
+    atlasItemId: 'xuzhou-han-stone',
+    era: '两汉',
+    category: '古迹与石刻',
+    recommendedCarrier: 'magnet',
+    palette: [
+      { name: '石青灰', hex: '#5A6160' },
+      { name: '汉朱砂', hex: '#A8382B' },
+      { name: '古铜金', hex: '#B9924F' },
+      { name: '拓宣白', hex: '#F3ECE0' },
+    ],
+    motifs: ['车马出行', '云气卷纹', '青龙白虎', '高古线刻'],
+    accuracyNote: '汉画像石以平面分层构图与阴刻/浅浮雕线条为特征，避免混入清代繁复彩绘或西洋透视。',
+    prompt: '以徐州汉画像石车马出行与云气纹为灵感，采用传统金石拓片与现代扁平插画结合的风格，石青灰、汉朱砂与古铜金配色，宣纸底纹，构图庄重洗练，适合制作冰箱贴与文创明信片。',
+  },
+  {
+    id: 'nanjing-cloud-brocade',
+    name: '南京云锦纹样',
+    city: '南京',
+    cityId: 'nanjing',
+    atlasItemId: 'nanjing-cloud-brocade',
+    era: '元明清',
+    category: '织绣印染',
+    recommendedCarrier: 'scarf',
+    palette: [
+      { name: '织金黄', hex: '#C89B3C' },
+      { name: '云锦红', hex: '#AD2440' },
+      { name: '石青蓝', hex: '#2F5572' },
+      { name: '翠羽绿', hex: '#3E6E5B' },
+    ],
+    motifs: ['妆花牡丹', '祥云缠枝', '片金捻线', '宝相纹'],
+    accuracyNote: '南京云锦讲究“通经断纬、逐花异色”与织金层次，画面应保留织物经纬肌理而非纯塑料光泽。',
+    prompt: '以南京云锦妆花织造工艺为灵感，创作对称繁而不乱的云纹与缠枝牡丹纹样，织金黄、石青蓝、云锦红配色，呈现细腻丝绸织锦质感，适合真丝方巾与伴手礼盒设计。',
+  },
+  {
+    id: 'suzhou-garden-window',
+    name: '苏州园林花窗',
+    city: '苏州',
+    cityId: 'suzhou',
+    atlasItemId: 'suzhou-humble-garden',
+    era: '明清',
+    category: '古建园林',
+    recommendedCarrier: 'fan',
+    palette: [
+      { name: '粉墙白', hex: '#F5F1E6' },
+      { name: '黛瓦青', hex: '#3B423D' },
+      { name: '竹影绿', hex: '#5D7B68' },
+      { name: '枯荷褐', hex: '#8A6F52' },
+    ],
+    motifs: ['海棠漏窗', '冰裂纹棂', '太湖奇石', '池水荷影'],
+    accuracyNote: '苏州古典园林崇尚“虽由人作，宛自天开”，以白墙黛瓦和疏朗留白为主，忌过度鲜艳的大红大紫。',
+    prompt: '以苏州拙政园海棠花窗框景为灵感，透过深黛色木质漏窗望见窗外太湖石、垂柳与荷塘亭台，宣纸暖白底色，工笔淡彩水墨设色，留白清雅，适合江南折扇扇面。',
+  },
+  {
+    id: 'suzhou-embroidery',
+    name: '苏绣花鸟针韵',
+    city: '苏州',
+    cityId: 'suzhou',
+    atlasItemId: 'suzhou-embroidery',
+    era: '明清至当代',
+    category: '织绣印染',
+    recommendedCarrier: 'bookmark',
+    palette: [
+      { name: '素绢白', hex: '#F7F3E7' },
+      { name: '藕荷粉', hex: '#D69F9E' },
+      { name: '玉簪青', hex: '#6F9287' },
+      { name: '松烟墨', hex: '#3F433D' },
+    ],
+    motifs: ['劈丝晕色', '玉兰栖雀', '双面平绣', '工笔折枝'],
+    accuracyNote: '苏绣以“精细雅洁”著称，色彩过渡柔和细腻，突出丝线光泽与针脚走向。',
+    prompt: '以传统苏绣花鸟册页为灵感，素绢暖白底上表现白玉兰与翠鸟折枝，细腻劈丝质感与柔和晕色，构图清雅舒展，适合宣纸书签与装裱画框。',
+  },
+  {
+    id: 'nantong-indigo',
+    name: '南通蓝印花布',
+    city: '南通',
+    cityId: 'nantong',
+    atlasItemId: 'nantong-indigo',
+    era: '明清民俗',
+    category: '织绣印染',
+    recommendedCarrier: 'tote',
+    palette: [
+      { name: '板蓝靛', hex: '#28456A' },
+      { name: '月白灰', hex: '#7A96B0' },
+      { name: '棉麻白', hex: '#F4F1E8' },
+      { name: '深靛青', hex: '#1B2F4A' },
+    ],
+    motifs: ['镂空花版', '冰裂防染', '梅兰竹菊', '连年有余'],
+    accuracyNote: '南通蓝印花布使用石灰豆浆防染与天然蓝靛浸染，仅用蓝白二色及冰纹肌理，不混杂多色渐变。',
+    prompt: '以南通蓝印花布传统镂空花版为灵感，纯正蓝靛与棉麻本白二色构成喜鹊登梅与缠枝莲纹样，保留手工防染浆的自然冰裂纹和棉布质感，适合棉麻托特包印制。',
+  },
+  {
+    id: 'wuxi-zisha',
+    name: '宜兴紫砂陶艺',
+    city: '无锡',
+    cityId: 'wuxi',
+    atlasItemId: 'wuxi-zisha',
+    era: '明清文人',
+    category: '器物手艺',
+    recommendedCarrier: 'giftbox',
+    palette: [
+      { name: '紫泥褐', hex: '#6B483B' },
+      { name: '朱泥红', hex: '#A44835' },
+      { name: '段泥黄', hex: '#C6A979' },
+      { name: '茶汤青', hex: '#7A8E6E' },
+    ],
+    motifs: ['文人壶铭', '曼生器形', '竹节茶席', '金石篆印'],
+    accuracyNote: '宜兴紫砂不施釉，强调紫泥、朱泥、段泥的天然砂质肌理与文人金石铭刻气质。',
+    prompt: '以宜兴紫砂文人茶席为灵感，构图呈现素雅手工紫砂壶、梅枝、线装茶书与竹帘光影，紫泥褐与段泥暖黄低饱和配色，带有民国商业画报与工笔设色韵味，适合茶叶伴手礼盒包装。',
+  },
+  {
+    id: 'yangzhou-printing',
+    name: '扬州雕版印刷',
+    city: '扬州',
+    cityId: 'yangzhou',
+    atlasItemId: 'yangzhou-printing',
+    era: '唐宋至明清',
+    category: '古籍技艺',
+    recommendedCarrier: 'postcard',
+    palette: [
+      { name: '梨木褐', hex: '#7E5739' },
+      { name: '徽墨黑', hex: '#282B25' },
+      { name: '朱印红', hex: '#AD2440' },
+      { name: '竹纸黄', hex: '#EFE5CE' },
+    ],
+    motifs: ['木刻版画', '古籍框栏', '瘦西湖桥', '线装版式'],
+    accuracyNote: '扬州雕版以阳刻反字与古籍木刻插图线条为特点，讲究刀味与墨韵对比。',
+    prompt: '以扬州古籍雕版木刻插画风格创作瘦西湖五亭桥与烟柳泛舟画面，徽墨线刻搭配古宣竹纸暖黄底色与一枚朱砂红装饰印记，刀味凝练，适合文创明信片。',
+  },
+  {
+    id: 'changzhou-bamboo',
+    name: '常州留青竹刻',
+    city: '常州',
+    cityId: 'changzhou',
+    atlasItemId: 'changzhou-bamboo',
+    era: '明清江南',
+    category: '器物手艺',
+    recommendedCarrier: 'phonecase',
+    palette: [
+      { name: '琥珀竹青', hex: '#B48850' },
+      { name: '竹肌浅黄', hex: '#E4D2AF' },
+      { name: '古竹深褐', hex: '#5D4428' },
+      { name: '宣纸米白', hex: '#F6F1E4' },
+    ],
+    motifs: ['竹青分层', '浅雕山水', '松石清韵', '文房雅器'],
+    accuracyNote: '留青竹刻借助竹表皮（竹青）与内层（竹肌）的天然色差显出画意，以温暖琥珀与米黄色阶为主。',
+    prompt: '以常州留青竹刻山水画意为灵感，用琥珀竹青与温润竹肌浅黄层次表现江南远山、孤舟与老松，线条精微含蓄，保留竹材丝理质感，适合文创手机壳与书签。',
+  },
+]
+
+export const carrierLabelMap = {
+  fan: '江南折扇',
+  tote: '棉麻托特包',
+  bookmark: '宣纸书签',
+  frame: '实木装裱画框',
+  magnet: '国风冰箱贴',
+  postcard: '江南明信片',
+  phonecase: '文创手机壳',
+  badge: '釉面金属徽章',
+  scarf: '苏韵方丝巾',
+  giftbox: '伴手礼包装盒',
+}
+
+export function buildDesignBrief({ title, prompt, city, elementId, carrier = 'fan' }) {
+  const el = culturalElementLibrary.find(item => item.id === elementId || item.atlasItemId === elementId)
+    || null
+  const workTitle = (title || el?.name || '江苏造物新意').trim()
+  const region = city || el?.city || '江苏'
+  const carrierName = carrierLabelMap[carrier] || '文创实物载体'
+  const motifText = el ? el.motifs.slice(0, 3).join('、') : '山水人文与传统纹样'
+  const colorText = el ? el.palette.map(c => c.name).join('、') : '宣纸白、朱砂红、石青与黛绿'
+  const promptSnippet = prompt ? `创作构想立足「${prompt.replace(/\s+/g, ' ').slice(0, 68)}${prompt.length > 68 ? '…' : ''}」。` : ''
+
+  return {
+    title: workTitle,
+    city: region,
+    elementName: el?.name || `${region}地域文化`,
+    palette: el?.palette || [
+      { name: '宣纸白', hex: '#F7F3E9' },
+      { name: '朱砂红', hex: '#AD2440' },
+      { name: '黛绿青', hex: '#485D4C' },
+      { name: '古砚墨', hex: '#282B25' },
+    ],
+    carrierName,
+    meaning: `取材于${region}代表性文化脉络，提取${motifText}等核心视觉语言，以当代克制的构图转译传统工艺气韵。`,
+    concept: `${promptSnippet}整体采用${colorText}低饱和东方色阶，兼顾画面留白与工艺延展性，适合落地为${carrierName}等日常文创器物。`,
+    accuracyNote: el?.accuracyNote || '设计参考江苏地域传统视觉语汇，注重纹样与时代风貌的一致性。',
+  }
+}

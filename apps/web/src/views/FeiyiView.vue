@@ -231,6 +231,7 @@
             </ul>
           </div>
         </div>
+        <CatalogInspiration :entry="selectedItem" :guide="heritageCatalogGuide" />
         <div class="detail-actions">
           <button v-if="!selectedItem.curated" class="action-btn primary" @click="toggleFavorite(selectedItem)">
             <svg width="18" height="18" viewBox="0 0 24 24" fill="none">
@@ -266,6 +267,8 @@
 </template>
 
 <script setup>
+import CatalogInspiration from '@/components/CatalogInspiration.vue'
+import { useDetailRoute } from '@/utils/useDetailRoute'
 import { catalogueMedia } from "@/data/assets.config.js"
 import { heritageCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
@@ -356,10 +359,10 @@ function handleCurrentChange(current) {
   scrollToTop()
 }
 
-function goToDetail(item) {
-  selectedItem.value = item
-  showDetailDialog.value = true
-}
+const goToDetail = useDetailRoute({
+  selected: selectedItem, visible: showDetailDialog, endpoint: 'heritage',
+  local: heritageCatalogGuide, map: item => item.curated ? mapGuideItem(item) : mapLiveItem(item),
+})
 
 async function toggleFavorite(item) {
   if (!getToken()) { ElMessage.warning('请先登录'); return }
@@ -370,11 +373,13 @@ async function toggleFavorite(item) {
 }
 
 async function shareItem(item) {
+  const url = new URL(window.location.href)
+  url.searchParams.set('id', item.id)
   try {
     if (navigator.share) {
-      await navigator.share({ title: item.name, text: item.description, url: window.location.href })
+      await navigator.share({ title: item.name, text: item.description, url: url.href })
     } else {
-      await navigator.clipboard.writeText(window.location.href)
+      await navigator.clipboard.writeText(url.href)
       ElMessage.success('链接已复制')
     }
   } catch (error) {
@@ -414,6 +419,24 @@ function mapGuideItem(item) {
   }
 }
 
+function mapLiveItem(item) {
+  const levelNames = { 1: '国家级', 2: '省级', 3: '市级' }
+  return {
+    ...item,
+    curated: false,
+    level: levelNames[item.level] || '',
+    region: item.city || '',
+    history: item.history || '',
+    features: Array.isArray(item.features) ? item.features : [],
+    tags: Array.isArray(item.tags) ? item.tags : [],
+    imageUrl: item.coverImage || '',
+    images: catalogueMedia(item.name, 'detail') ? [catalogueMedia(item.name, 'detail').src] : Array.isArray(item.images)
+      ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
+      : [],
+    isFavorite: false,
+  }
+}
+
 async function loadPage() {
   loadError.value = ''
   const all = []
@@ -429,21 +452,7 @@ async function loadPage() {
   } catch (err) {
     loadError.value = all.length ? '' : (err?.message || '')
   }
-  const levelNames = { 1: '国家级', 2: '省级', 3: '市级' }
-  const liveItems = all.map(item => ({
-    ...item,
-    curated: false,
-    level: levelNames[item.level] || '',
-    region: item.city || '',
-    history: item.history || '',
-    features: Array.isArray(item.features) ? item.features : [],
-    tags: Array.isArray(item.tags) ? item.tags : [],
-    imageUrl: item.coverImage || '',
-    images: catalogueMedia(item.name, 'detail') ? [catalogueMedia(item.name, 'detail').src] : Array.isArray(item.images)
-      ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
-      : [],
-    isFavorite: false,
-  }))
+  const liveItems = all.map(mapLiveItem)
   const seenNames = new Set(liveItems.map(item => item.name))
   const guideExtras = heritageCatalogGuide
     .filter(item => !seenNames.has(item.name))

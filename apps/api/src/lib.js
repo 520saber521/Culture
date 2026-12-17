@@ -174,6 +174,18 @@ export async function cached(c, key, seconds, loader) {
 }
 
 export function assertDb(result, fallback = '数据库操作失败') {
-  if (result.error) throw new AppError(500, result.error.message || fallback)
+  if (result.error) {
+    console.error('Database operation failed', result.error.code)
+    throw new AppError(500, fallback)
+  }
   return result.data
+}
+
+// Atlas IDs are public slugs. Never accept a URL as a work's source.
+export function atlasItemId(value) {
+  if (value == null || value === '') return null
+  if (typeof value !== 'string' || value.length > 100 || !/^[a-z0-9]+(?:-[a-z0-9]+)+$/.test(value)) {
+    throw new AppError(400, '图鉴条目标识无效')
+  }
+  return value
 }

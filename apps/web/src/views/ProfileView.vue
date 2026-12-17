@@ -10,6 +10,12 @@
       </header>
       <div class="archive-index"><nav aria-label="个人内容目录"><a href="#my-exhibition">作品选页 <span>{{ worksReady ? works.length : '—' }}</span></a><a href="#my-collections">灵感收藏 <span>{{ collectionReady ? collections.length : '—' }}</span></a></nav><span class="like-count">作品获赞 <b>{{ worksReady ? totalLikes : '—' }}</b></span></div>
 
+      <RouterLink class="passport-strip" to="/passport">
+        <strong>江苏文化护照</strong>
+        <span>集章 {{ passport.stampedCount }} / {{ passport.totalCities }} 城　·　已读 {{ passport.totalReads }} 篇</span>
+        <b>打开护照 ↗</b>
+      </RouterLink>
+
       <section id="my-exhibition" class="exhibition" aria-labelledby="works-title" :aria-busy="worksLoading">
         <header class="section-heading"><div><p class="eyebrow">01 / MADE BY ME</p><h2 id="works-title">我的作品<span class="title-dot">。</span></h2></div><div class="section-side"><p>从想法到作品，留下自己的表达。</p><router-link to="/works" class="text-link">管理作品 ↗</router-link></div></header>
         <div v-if="worksLoading" class="loading-shelf" role="status"><i></i><p>正在加载你的作品…</p></div>
@@ -164,7 +170,9 @@ import 'element-plus/es/components/form/style/css'
 import 'element-plus/es/components/input/style/css'
 import 'element-plus/es/components/message/style/css'
 import BrandButton from '@/components/BrandButton.vue'
+import { usePassport } from '@/utils/usePassport'
 import { authApi, userWorkApi, collectionApi, removeToken } from '@/utils/api'
+const { summary: passport } = usePassport()
 const router=useRouter()
 const username=ref(''), nickname=ref(''), avatar=ref(''), signature=ref('')
 const canManageNews = ref(false)
@@ -263,6 +271,10 @@ const profileRules = {
 
 </script>
 <style scoped>
+.passport-strip { display:flex; flex-wrap:wrap; align-items:center; gap:12px 24px; padding:18px; background:#f1eee2; border-block:1px solid var(--brand-line); text-decoration:none; color:var(--brand-deep-green); font:14px var(--brand-sans); }
+.passport-strip strong { font:600 20px var(--brand-serif); }
+.passport-strip b { margin-left:auto; color:var(--brand-red); }
+
 @font-face{font-family:'Profile Brush';src:url('/fonts/jiangsu-profile.woff2') format('woff2');font-display:swap}
 .profile-page{--brush:'Profile Brush',var(--brand-display);--el-color-primary:var(--brand-red);--el-border-radius-base:var(--radius-md);padding-top:var(--brand-nav-height);min-height:100vh;background:var(--surface-paper-cool);color:var(--ink-primary);font-family:var(--brand-sans)}
 .profile-page *{box-sizing:border-box}.profile-container{max-width:var(--container-std);margin:auto;padding:var(--sp-8) var(--brand-gutter) var(--sp-12)}.profile-page button{font-family:inherit;cursor:pointer}.profile-page a{color:inherit;text-decoration:none}.profile-page button:focus-visible,.profile-page a:focus-visible{outline:2px solid var(--brand-red);outline-offset:2px}.page-overline{display:flex;justify-content:space-between;font-size:12px;color:var(--ink-muted);letter-spacing:1px}.page-overline i{font-style:normal;padding:0 var(--sp-3);color:var(--border-control)}.archive-label{font:400 12px Georgia,serif;letter-spacing:1px}

@@ -11,7 +11,7 @@
 ### 1. 沉浸式首页与江苏十三市文化图鉴
 - **全屏章节与文化图鉴（`/`）**：融合首页视频轮播、水乡山水画卷展开过渡与江苏十三市交互式文化图鉴，覆盖南京、苏州、无锡、常州、镇江、扬州、泰州、南通、盐城、淮安、宿迁、徐州、连云港十三座城市的风物条目与高清视觉素材。
 - **3D 水乡地标与水体渲染**：基于 Three.js 构建江苏水系、海面光照与代表性地标模型（如阅江楼、北寺塔等），并通过 Vite 自定义插件将大型水系几何数据按块拆分，兼顾细节与首屏加载性能。
-- **文化星图与可选地图漫游**：内置 Apache ECharts 十三市文化星图（概念空间分布，无需地图密钥）；配置 `VITE_MAP_STYLE_URL` 后自动按需加载 MapLibre GL JS 切换底图漫游模式。
+- **图鉴直达与创作**：每市 8 个文化条目，共 104 条。支持分享城市或条目链接，并将具体条目带入画室。生产构建对水系坐标做无损差分编码。
 
 ### 2. 多维度文化数字档案库
 - **专题浏览与检索**：支持非遗文化（`/feiyi`、`/intangible-heritage`）、文化档案总库（`/culture`）、传统艺术（`/traditional-arts`）、历史名人（`/celebrities`）的分类筛选、城市索引、关键词搜索、热门词统计与个人搜索历史。
@@ -19,9 +19,9 @@
 
 ### 3. AI 文创视觉画室（`/design`）
 - **双模式创作**：默认启用「生图助手」（基于 Vercel AI SDK + 火山方舟），由规划模型（`VOLCENGINE_AGENT_MODEL`）整理创作指令、选择构图尺寸，再调用出图模型（`VOLCENGINE_MODEL`）生成作品；也可关闭助手按原描述直接生图。
-- **看图规划与澄清反问**：传入参考图时，规划模型支持视觉读图，明确目标区域、改动内容与保留要素；指令指向模糊时先提出澄清问题并释放当日额度。
+- **看图规划、视觉自检与流式进度**：传入参考图时，规划模型支持视觉读图，明确目标区域、改动内容与保留要素，指令指向模糊时先提出澄清问题并释放当日额度；出图后默认进行视觉自检并在不符时自动修正重绘一次；画室通过 NDJSON 流实时展示「整理指令 → 生成 → 自检 → 修正」阶段并支持停止等待。
 - **交互式局部重绘画板**：支持在画板上框选区域，将坐标选区提交给支持交互式编辑的模型（`VOLCENGINE_EDIT_MODEL`，默认 Seedream 5.0 Pro）进行局部修改并保留画稿历史版本。
-- **工艺视觉参考与创作记忆**：自动识别云锦、苏绣等江苏传统工艺题材并注入织造/刺绣视觉约束；每次成功生成后维护结构化创作记忆（主体、风格、主标题原文、保留项），续改画稿时自动继承。
+- **工艺视觉参考与可编辑创作记忆**：自动识别云锦、苏绣等江苏传统工艺题材并注入织造/刺绣视觉约束；每次成功生成后维护结构化创作记忆（主体、风格、主标题原文、保留项），支持在画室中直接查看、修正与持久化到云端，续改画稿时自动继承。
 - **额度与历史管理**：数据库级每日生图限额（默认每用户每日 5 次，可通过 `AI_DAILY_LIMIT` 调整），云端模式支持私有 Storage 签名读取与历史记录管理。
 
 ### 4. 创作者社区与公共图库
@@ -40,12 +40,12 @@
 | :--- | :--- | :--- |
 | **前端框架** | Vue 3.5 + Vite 7 + Vue Router 4 | 路由懒加载、按需分包、自定义水系几何分片插件 |
 | **UI 与富文本** | Element Plus + Tiptap 3 | 表单/交互组件与管理员新闻富文本编辑 |
-| **可视化与 3D** | Three.js + ECharts 6 + MapLibre GL JS | 3D 江苏水乡地标图鉴、十三市文化星图、可选底图漫游 |
+| **可视化与 3D** | Three.js + ECharts 6 + MapLibre GL JS | 主路径为 Three.js 立体图鉴，另保留星图与漫游组件 |
 | **后端运行时** | Node.js ≥22.12 + Hono 4 + Zod 4 | 统一 HTTP 层，同时适配 Node、Vercel、Cloudflare Workers |
 | **数据与存储** | Supabase (PostgreSQL / Auth / Storage / Edge Functions) | 业务数据、身份认证、私有图片桶与定时孤立图片清理 |
 | **缓存与限流** | Upstash Redis（可选，未配置时自动降级为内存限流） | 登录、恢复、生图、互动与搜索分层限流 |
 | **AI 编排** | Vercel AI SDK (`ai` + `@ai-sdk/openai-compatible`) | 对接火山方舟文本/视觉规划模型与 Seedream 生图/局部编辑模型 |
-| **质量保障** | `node --test` + GitHub Actions CI | 22 项后端自动化测试 + 前端生产构建 + 语法检查 |
+| **质量保障** | `node --test` + GitHub Actions CI | 后端自动化测试、图鉴内容及几何数据还原测试 + 前端生产构建 + 语法检查 |
 
 ---
 
@@ -147,6 +147,7 @@ npm run dev
 | `VOLCENGINE_EDIT_MODEL` | 否 | 默认 `doubao-seedream-5-0-pro-260628`（支持框选 bbox 的交互编辑模型） |
 | `VOLCENGINE_AGENT_MODEL` | 否 | 默认 `doubao-seed-2-1-lite-260915`（生图助手规划模型） |
 | `VOLCENGINE_AGENT_REFERENCE_INPUT` | 否 | 默认 `vision`（看图规划）；设为 `text` 可切换为纯文字规划 |
+| `VOLCENGINE_AGENT_REVIEW` | 否 | 默认 `on`（出图后视觉自检，不符合时自动重绘一次）；设为 `off` 关闭，`REFERENCE_INPUT=text` 时自动关闭 |
 | `AI_DAILY_LIMIT` | 否 | 默认 `5`（每位用户每日生图上限，范围 1–100） |
 | `UPSTASH_REDIS_REST_URL` | 否 | Upstash Redis REST 地址（未配置时仍可运行，限流降级为单实例内存） |
 | `UPSTASH_REDIS_REST_TOKEN` | 否 | Upstash Redis REST Token |
@@ -158,7 +159,7 @@ npm run dev
 | 变量名 | 必填 | 说明 |
 | :--- | :---: | :--- |
 | `VITE_API_BASE_URL` | 否 | 后端 API 根地址；开发环境默认 `http://localhost:8787/api`，生产默认 `/api` |
-| `VITE_MAP_STYLE_URL` | 否 | MapLibre 底图样式 JSON URL；配置后首页文化星图显示「地图漫游」切换入口 |
+| `VITE_MAP_STYLE_URL` | 否 | 仅供独立的 CulturalMap 组件使用，首页立体图鉴不读取此项 |
 
 ---
 
@@ -175,7 +176,7 @@ npm run build         # 执行前端生产构建 + 前端脚本语法检查 + AP
 npm run build:web     # 仅构建前端产物（apps/web/dist）
 npm run check:web     # 检查前端辅助脚本语法
 npm run check:api     # 检查 API 源码与运维脚本语法
-npm test              # 运行 API 单元测试（node --test）
+npm test              # 运行 API 和前端图鉴测试（node --test）
 ```
 
 ### 后端运维与评测命令（在 `apps/api` 目录执行）
@@ -197,6 +198,8 @@ npm run smoke:formal                                        # 对正式/预发�
 ## 部署指南
 
 ### 1. API 部署
+- **江苏文化护照** 可从「走进江苏」或个人中心进入 `/passport`。打开城市展场即可集章，阅读两篇不同图鉴或完成一次关联创作即可深游。可下载城市纪念卡与十三城足迹长图。
+- **迁移顺序**：已有环境先执行所有未应用的迁移，直至 [20261215000000_culture_passport.sql](apps/api/supabase/migrations/20261215000000_culture_passport.sql)，再升级 API 和前端。检索、收藏、AI 历史和作品写入依赖前一轮迁移，护照同步依赖本轮新增的表与函数。详见[发布检查](docs/technical/首轮联调与发布检查.md)。
 - **Vercel**：新建项目并将 Root Directory 设为 `apps/api`，配置上述环境变量后即可通过 `api/index.js` 与 `vercel.json` 自动部署。
 - **Cloudflare Workers**：在 `apps/api` 中通过 `wrangler secret put` 写入 Supabase / Upstash / 方舟等密钥，执行 `npx wrangler deploy`（入口为 `src/worker.js`）。
 - **孤立图片定时清理**：将 `apps/api/supabase/functions/cleanup-work-images` 部署为 Supabase Edge Function，并按 [`apps/api/README.md`](apps/api/README.md) 中的 `cron.schedule` 示例注册定时任务。

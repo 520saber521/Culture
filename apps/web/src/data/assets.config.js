@@ -43,7 +43,7 @@ export const galleryAssets = [...Object.entries(atlas), ...Object.entries(cultur
       : entry?.themes.includes('folk') ? 'folk' : 'culture')
     return {
       ...asset,
-      id: `asset:${slot}`, isAsset: true, isPublic: true,
+      id: `asset:${slot}`, isAsset: true, isPublic: true, atlasItemId: entryId,
       imageUrl: (import.meta.env?.BASE_URL || '/') + asset.src.slice(1),
       title: entry ? `${entry.title} · ${asset.caption || (parts.at(-1) === 'detail' ? '细读' : '图览')}` : '江苏水乡 · 主题插画',
       description: asset.alt,

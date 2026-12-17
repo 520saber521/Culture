@@ -6,7 +6,10 @@
           <p class="cover-label">江苏文化图鉴</p>
           <h1>走进江苏<span>。</span></h1>
           <p class="cover-lead">从一城的山水、手艺与日常，读懂江苏。</p>
-          <BrandButton class="cover-action" @click="openCities">选择城市</BrandButton>
+          <div class="cover-links">
+            <BrandButton class="cover-action" @click="openCities">选择城市</BrandButton>
+            <RouterLink class="ui-btn-text" to="/passport">文化护照 ↗</RouterLink>
+          </div>
         </div>
         <div class="cover-art">
           <CultureMedia role="hero" />
@@ -49,7 +52,7 @@
               >展开沉浸城市展 ↗</RouterLink>
               <RouterLink
                 class="rail-link"
-                :to="{ path: '/design', query: { prompt: cityDesignPrompt } }"
+                :to="{ path: '/design', query: { prompt: cityDesignPrompt, city: selectedCity.id } }"
               >以{{ selectedCity.name }}灵感创作 ↗</RouterLink>
             </div>
           </div>

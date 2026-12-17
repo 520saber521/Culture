@@ -1,3 +1,4 @@
+import { validateMarks } from './passport.js'
 import { Hono } from 'hono'
 import { z } from 'zod'
 import sanitizeHtml from 'sanitize-html'
@@ -5,7 +6,7 @@ import { workUploadMaxAge } from '../supabase/functions/_shared/cleanup-work-ima
 import { generateImage, imageExtensions, imageRequest, validImageSignature } from './image-generation.js'
 import { generationResponse } from './generation-response.js'
 import {
-  AppError, assertDb, cached, camelize, env, fail, getAdmin, getSupabase,
+  AppError, assertDb, atlasItemId, cached, camelize, env, fail, getAdmin, getSupabase,
   jsonObject, ok, pageParams, pageResult, requireUser, safeSearch, snakeObject, usernameEmail, getRedis, rateLimit,
 } from './lib.js'
 
@@ -113,22 +114,35 @@ app.get('/api/health/ready', async (c) => {
   return ok(c, { status: 'ready' })
 })
 
+app.post('/api/passport/sync', async c => {
+  const { profile, admin } = await requireUser(c)
+  await rateLimit(c, 'passport', String(profile.id), 90, 60)
+  const body = await jsonObject(c)
+  if (body.username && body.username !== profile.username) throw new AppError(409, '请刷新账号信息')
+  const marks = validateMarks(body)
+  const merged = assertDb(await admin.rpc('merge_passport', { p_user_id: profile.id, p_marks: marks }))
+  c.header('Cache-Control', 'private, no-store')
+  return ok(c, { marks: merged })
+})
+
 app.post('/api/ai/image/generate', async (c) => {
   const { profile, admin } = await requireUser(c)
   // Count per account so refreshing the access token does not open a new bucket.
   await rateLimit(c, 'ai', String(profile.id), 5, 3600)
-  const request = imageRequest(c, await jsonObject(c))
+  const body = await jsonObject(c)
+  const sourceId = atlasItemId(body.atlasItemId)
+  const request = imageRequest(c, body)
   const dailyLimit = Math.min(100, Math.max(1, Number(env(c, 'AI_DAILY_LIMIT', 5)) || 5))
   const reservation = await admin.rpc('reserve_ai_generation', { p_user_id: profile.id, p_daily_limit: dailyLimit })
   if (reservation.error) {
     if (reservation.error.message.includes('daily image generation limit reached')) throw new AppError(429, '今日生图额度已用完')
-    throw new AppError(500, reservation.error.message)
+    throw new AppError(500, '生图额度暂时无法确认')
   }
   const generationId = reservation.data
   return generationResponse(c, async (onStage) => {
     let imagePath = null
     try {
-      assertDb(await admin.from('ai_generations').update({ prompt: request.prompt }).eq('id', generationId).eq('user_id', profile.id))
+      assertDb(await admin.from('ai_generations').update({ prompt: request.prompt, atlas_item_id: sourceId }).eq('id', generationId).eq('user_id', profile.id))
       const { bytes, format, plan } = await generateImage(request, onStage)
       const path = `${profile.id}/${generationId}.${imageExtensions[format]}`
       const storage = admin.storage.from(generationBucket)
@@ -156,7 +170,7 @@ app.post('/api/ai/image/generate', async (c) => {
 app.get('/api/ai/design/history', async (c) => {
   const { profile, admin } = await requireUser(c)
   const { pageNum, pageSize, from, to } = pageParams(c)
-  const history = await admin.from('ai_generations').select('id,prompt,status,image_path,plan,created_at', { count: 'exact' })
+  const history = await admin.from('ai_generations').select('id,prompt,status,image_path,plan,created_at,atlas_item_id', { count: 'exact' })
     .eq('user_id', profile.id).not('prompt', 'is', null).order('id', { ascending: false }).range(from, to)
   assertDb(history)
   const records = await Promise.all(history.data.map(async ({ image_path: path, ...item }) => {
@@ -207,7 +221,7 @@ app.post('/api/works/upload', async (c) => {
   if (!validImageSignature(signature, file.type)) throw new AppError(400, '图片内容与文件格式不匹配')
   const path = `${profile.id}/${crypto.randomUUID()}.${extension}`
   const result = await admin.storage.from(workBucket).upload(path, file, { contentType: file.type, upsert: false })
-  if (result.error) throw new AppError(502, `图片上传失败：${result.error.message}`)
+  if (result.error) throw new AppError(502, '图片上传失败')
   return ok(c, { path }, '上传成功')
 })
 
@@ -428,7 +442,7 @@ app.get('/api/admin/metrics', async (c) => {
   const tables = ['profiles', 'heritage', 'traditional_arts', 'celebrities', 'news', 'city_features', 'user_works', 'comments']
   const counts = await Promise.all(tables.map(async (table) => {
     const result = await admin.from(table).select('id', { count: 'exact', head: true }).eq('deleted', false)
-    if (result.error) throw new AppError(500, result.error.message)
+    assertDb(result, '统计暂时不可用')
     return [table, result.count || 0]
   }))
   const metrics = assertDb(await admin.rpc('get_operational_metrics'))
@@ -494,7 +508,8 @@ app.post('/api/auth/register', async (c) => {
   })
   if (profile.error) {
     await admin.auth.admin.deleteUser(authResult.data.user.id)
-    throw new AppError(500, profile.error.message)
+    if (profile.error.code === '23505') throw new AppError(409, '用户名或邮箱已使用')
+    throw new AppError(500, '创建用户资料失败')
   }
   return ok(c, null, '注册成功')
 })
@@ -701,7 +716,7 @@ async function toggleLike(c, type) {
     await requirePublicTarget(c, comment.target_type, comment.target_id)
   }
   const result = await admin.rpc('toggle_like', { p_user_id: profile.id, p_type: type, p_target_id: id })
-  if (result.error) throw new AppError(400, result.error.message)
+  if (result.error) throw new AppError(400, '点赞失败，请确认内容仍可访问')
   return ok(c, { liked: result.data }, result.data ? '点赞成功' : '已取消点赞')
 }
 
@@ -817,7 +832,7 @@ app.post('/api/works', async (c) => {
   if (image.error) throw new AppError(400, '图片不存在或不可用')
   const uploadedAt = Date.parse(image.data.createdAt)
   if (!Number.isFinite(uploadedAt) || Date.now() - uploadedAt >= workUploadMaxAge) throw new AppError(400, '上传图片已过期，请重新上传')
-  const values = { ...snakeObject(body, workFields), title, image_url: path, user_id: profile.id, status: 1 }
+  const values = { ...snakeObject(body, workFields), atlas_item_id: atlasItemId(body.atlasItemId), title, image_url: path, user_id: profile.id, status: 1 }
   if ('is_public' in values) values.is_public = values.is_public ? 1 : 0
   const inserted = await admin.from('user_works').insert(values).select('id').single()
   await recordMetric(admin, 'work_save', !inserted.error)
@@ -831,6 +846,7 @@ app.post('/api/works', async (c) => {
 app.post('/api/works/from-generation', async (c) => {
   const { profile, admin } = await requireUser(c)
   const body = await jsonObject(c)
+  const sourceId = atlasItemId(body.atlasItemId)
   const generationId = Number(body.generationId)
   if (!Number.isSafeInteger(generationId) || generationId < 1) throw new AppError(400, '无效的创作记录 ID')
   const title = String(body.title || '').trim()
@@ -839,7 +855,7 @@ app.post('/api/works/from-generation', async (c) => {
   if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 5 || body.tags.some((tag) => typeof tag !== 'string' || tag.length > 30))) {
     throw new AppError(400, '标签最多 5 个，每个不超过 30 字')
   }
-  const gen = assertDb(await admin.from('ai_generations').select('id,prompt,image_path,status')
+  const gen = assertDb(await admin.from('ai_generations').select('id,prompt,image_path,status,atlas_item_id')
     .eq('id', generationId).eq('user_id', profile.id).maybeSingle())
   if (!gen || gen.status !== 'succeeded' || !gen.image_path) throw new AppError(404, '创作记录不存在或尚未生成完成')
   const downloaded = await admin.storage.from(generationBucket).download(gen.image_path)
@@ -853,10 +869,11 @@ app.post('/api/works/from-generation', async (c) => {
   if (bytes.length < 1 || bytes.length > 5 * 1024 * 1024) throw new AppError(400, '作品图片超过 5 MB 限制')
   const path = `${profile.id}/${crypto.randomUUID()}.${extension}`
   const uploaded = await admin.storage.from(workBucket).upload(path, bytes, { contentType: mime, upsert: false })
-  if (uploaded.error) throw new AppError(502, `作品图片转存失败：${uploaded.error.message}`)
+  if (uploaded.error) throw new AppError(502, '作品图片转存失败')
   const values = {
     ...snakeObject(body, workFields),
     title,
+    atlas_item_id: gen.atlas_item_id || sourceId,
     prompt: body.prompt || gen.prompt || null,
     image_url: path,
     user_id: profile.id,
@@ -978,7 +995,7 @@ app.post('/api/collections/toggle', async (c) => {
   const body = await jsonObject(c)
   const targetId = await requirePublicTarget(c, body.targetType, body.targetId)
   const result = await admin.rpc('toggle_collection', { p_user_id: profile.id, p_type: body.targetType, p_target_id: targetId })
-  if (result.error) throw new AppError(400, result.error.message)
+  if (result.error) throw new AppError(400, '收藏失败，请确认内容仍可访问')
   const collected = result.data
   return ok(c, collected, collected ? '收藏成功' : '取消收藏成功')
 })
@@ -986,52 +1003,40 @@ app.post('/api/collections/toggle', async (c) => {
 async function collectionList(c, type) {
   const { profile, admin } = await requireUser(c)
   const { pageNum, pageSize, from, to } = pageParams(c)
-  const links = await admin.from('user_collections').select('target_id', { count: 'exact' }).eq('user_id', profile.id).eq('target_type', type).eq('deleted', false).order('created_at', { ascending: false }).range(from, to)
-  assertDb(links)
-  const ids = links.data.map((item) => item.target_id)
-  if (!ids.length) return pageResult([], links.count || 0, pageNum, pageSize)
-  let query = admin.from(targetTables[type]).select('*').in('id', ids).eq('status', 1).eq('deleted', false)
-  if (type === 'work') query = query.eq('is_public', 1)
-  const records = assertDb(await query)
-  const byId = new Map(records.map((item) => [item.id, item]))
-  const visible = ids.map((id) => byId.get(id)).filter(Boolean)
-  const items = type === 'work' ? await Promise.all(visible.map((item) => presentWork(c, item))) : visible.map(publicContent)
-  return pageResult(items, links.count || 0, pageNum, pageSize)
+  const result = await admin.from('visible_collections').select('record', { count: 'exact' })
+    .eq('user_id', profile.id).eq('target_type', type)
+    .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to)
+  const visible = assertDb(result).map(row => row.record)
+  const items = type === 'work' ? await Promise.all(visible.map(item => presentWork(c, item))) : visible.map(publicContent)
+  return pageResult(items, result.count || 0, pageNum, pageSize)
 }
 
-for (const type of ['heritage', 'art', 'news', 'work']) {
+for (const type of Object.keys(targetTables)) {
   app.get(`/api/collections/${type}`, async (c) => ok(c, await collectionList(c, type)))
 }
 
 app.get('/api/search', async (c) => {
   const keyword = safeSearch(c.req.query('keyword'))
   const type = c.req.query('searchType') || 'all'
-  const { pageNum, pageSize } = pageParams(c)
+  const { pageNum, pageSize, from, to } = pageParams(c)
+  if (type !== 'all' && !Object.hasOwn(targetTables, type)) throw new AppError(400, '搜索类型无效')
   if (!keyword) return ok(c, pageResult([], 0, pageNum, pageSize))
-  let profile = null
-  try { profile = (await requireUser(c)).profile } catch (error) { if (error.status !== 401) throw error }
+  const profile = await optionalUser(c)
   const admin = getAdmin(c)
-  await admin.from('search_history').insert({ user_id: profile?.id || null, keyword, search_type: type })
-
-  const configs = {
-    heritage: { table: 'heritage', title: 'name', description: 'description', cover: 'cover_image' },
-    art: { table: 'traditional_arts', title: 'name', description: 'description', cover: 'cover_image' },
-    celebrity: { table: 'celebrities', title: 'name', description: 'description', cover: 'avatar' },
-    news: { table: 'news', title: 'title', description: 'summary', cover: 'cover_image' },
-    work: { table: 'user_works', title: 'title', description: 'description', cover: 'image_url' },
-  }
-  const selected = type === 'all' ? Object.entries(configs) : Object.entries(configs).filter(([name]) => name === type)
-  const groups = await Promise.all(selected.map(async ([name, config]) => {
-    let query = admin.from(config.table).select('*').eq('status', 1).eq('deleted', false)
-    if (name === 'work') query = query.eq('is_public', 1)
-    const result = await query.or(`${config.title}.ilike.%${keyword}%,${config.description}.ilike.%${keyword}%`).order('view_count', { ascending: false }).limit(20)
-    assertDb(result)
-    return Promise.all(result.data.map(async (item) => ({ id: item.id, type: name, title: item[config.title], description: item[config.description], cover_image: name === 'work' ? (await presentWork(c, item)).imageUrl : item[config.cover], category: item.category, city: item.city, view_count: item.view_count, like_count: item.like_count, created_at: item.created_at })))
+  let query = admin.from('search_catalog').select('*', { count: 'exact' })
+    .or(`title.ilike.%${keyword}%,description.ilike.%${keyword}%`)
+  if (type !== 'all') query = query.eq('type', type)
+  const result = await query.order('view_count', { ascending: false }).order('type').order('id').range(from, to)
+  const records = await Promise.all(assertDb(result).map(async item => {
+    if (item.type !== 'work') return item
+    const work = await presentWork(c, { image_url: item.cover_image, is_public: 1 })
+    return { ...item, cover_image: work.imageUrl }
   }))
-  const all = groups.flat().sort((a, b) => (b.view_count || 0) - (a.view_count || 0))
-  await recordMetric(admin, 'search', all.length > 0)
-  const start = (pageNum - 1) * pageSize
-  return ok(c, pageResult(camelize(all.slice(start, start + pageSize)), all.length, pageNum, pageSize))
+  if (pageNum === 1) {
+    await admin.from('search_history').insert({ user_id: profile?.id || null, keyword, search_type: type })
+    await recordMetric(admin, 'search', result.count > 0)
+  }
+  return ok(c, pageResult(records, result.count || 0, pageNum, pageSize))
 })
 
 app.get('/api/search/hot-keywords', async (c) => {

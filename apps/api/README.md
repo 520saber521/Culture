@@ -6,6 +6,8 @@
 - Supabase PostgreSQL + Auth：数据库和用户认证
 - Upstash Redis：可选缓存；未配置时接口仍可运行
 
+正式环境升级前请按顺序应用全部未执行的迁移。2026-12-15 新增 [文化护照迁移](supabase/migrations/20261215000000_culture_passport.sql)，创建私有记录表 `passport_marks` 与服务端合并函数 `merge_passport`。前一轮功能依赖 `search_catalog`、`visible_collections` 和画稿及作品表的 `atlas_item_id` 字段。详见[首轮联调与发布检查](../../docs/technical/首轮联调与发布检查.md)。
+
 ## 本地启动
 
 没有 Supabase 凭据时，运行 `npm run dev` 会启动本地开发后端，账号、会话、作品与图片保存在被 Git 忽略的 `.local-data` 目录中。它只供本机开发使用，不会由 Vercel 或 Cloudflare 入口加载。配置完整的 Supabase 变量后，`npm run dev` 自动使用正式 API；也可设置 `LOCAL_API_MODE=1` 强制使用本地后端。
@@ -37,6 +39,8 @@ Secret Key 只能放在服务端环境变量中，绝不能使用 `VITE_` 前缀
 在 `apps/api/.env` 设置有方舟模型调用权限的 `VOLCENGINE_API_KEY`，启动项目并登录，在 `/design` 输入创作指令。画室默认开启生图助手，会用 `VOLCENGINE_AGENT_MODEL` 整理指令并选择构图，再调用 `VOLCENGINE_MODEL` 生成一张图。关掉助手可按原描述直接生成方图，生成后可查看实际使用的指令与请求尺寸。
 
 有参考图时，规划模型默认读取图片，在方案中明确改动的对象和位置、要做的改动以及要保留的元素。目标无法定位时，助手会先给出一个澄清问题，并在画室保留原指令和参考图。配置 `VOLCENGINE_AGENT_REFERENCE_INPUT=text` 可恢复文字规划，此时参考图只交给出图模型。
+
+出图后，助手默认用视觉模型检查画面是否满足明确要求（主体与数量、指定文字是否逐字正确、局部编辑是否改对、保留项是否保留），不符合时按问题自动重绘一次，重绘失败则保留首版；自检不可用时直接交付。客户端声明 `Accept: application/x-ndjson` 时，接口以 NDJSON 流返回「整理指令 → 生成 → 自检 → 修正」阶段与最终结果；配置 `VOLCENGINE_AGENT_REVIEW=off` 可关闭自检。
 
 生成的作品和上传的参考图都可以打开「编辑画板」。拖动框选后，后端将该选区作为坐标标记传给支持交互编辑的 `VOLCENGINE_EDIT_MODEL`，默认是 Seedream 5.0 Pro。留空选区可继续按整图编辑。每次生成会保存为新的画稿版本。用于局部编辑的模型需要在对应方舟项目中开通。
 
@@ -78,6 +82,7 @@ Cloudflare Workers Free 不是“无限请求”，当前上限是每天 100,000
 
 - `auth`：注册、登录、登出、资料、修改密码
 - `auth/refresh`：刷新 Supabase 短期访问令牌（前端已自动调用）
+- `POST /api/passport/sync` 登录后合并并返回当前用户的全部足迹。请求示例为 `{"marks":{"visit:suzhou":1797255000000}}`，传空对象 `{"marks":{}}` 可读取。每个城市访问、条目阅读、城市创作各保留最早的毫秒时间戳。账号从会话取得，客户端提供的可选 `username` 仅用于校验。足迹由客户端记录，仅用于个人进度。
 - `cities` / `categories`
 - `heritage` / `traditional-arts` / `celebrities` / `news`
 - `works`：公开列表、我的作品、增删改、点赞

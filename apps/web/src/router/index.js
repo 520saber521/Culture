@@ -8,6 +8,7 @@ import HomeView from '../views/HomeView.vue';
 const routes = [
     { path: '/', component: HomeView }, // 访问根路径时，显示 HomeView
     { path: '/feiyi', component: () => import('../views/FeiyiView.vue') },
+    { path: '/passport', component: () => import('../views/PassportView.vue') },
     { path: '/culture', component: () => import('../views/CultureLibraryView.vue') },
     { path: '/design', component: () => import('../views/AiDesignView.vue') },
     { path: '/works', component: () => import('../views/WorksView.vue') },

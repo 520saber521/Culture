@@ -1,4 +1,6 @@
 <script setup>
+import { culturalElementLibrary } from '@/data/creativeWorkbench'
+import { recordCityCreation } from '@/utils/usePassport'
 import BrandButton from '@/components/BrandButton.vue'
 import ArtworkEditBoard from '@/components/ArtworkEditBoard.vue'
 import MockupPreviewModal from '@/components/MockupPreviewModal.vue'
@@ -7,6 +9,7 @@ import 'element-plus/es/components/dialog/style/css'
 import { computed, nextTick, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { del, get, post, postStream, upload, getToken } from '@/utils/api/request'
+import { atlasSource } from '@/data/atlas/inspiration'
 import { cities } from '@/data/atlas/content'
 
 const route = useRoute()
@@ -87,6 +90,7 @@ const ideas = [
   { no: '肆', title: '万象造物', subtitle: '给想象一个形状', prompt: '设计一幅江南文化主题的原创插画，融合亭台、花鸟与云纹，线条手绘感明显，配色以宣纸白、朱砂红、石青和豆绿为主。' },
 ]
 const active = computed(() => sessions.value.find(item => item.id === activeId.value))
+const inspiration = computed(() => atlasSource(active.value?.atlasItemId, active.value?.cityId))
 const turns = computed(() => active.value?.turns || [])
 const latestArtwork = computed(() => [...turns.value].reverse().find(item => item.status === 'done' && item.output))
 const canSend = computed(() => !!prompt.value.trim() && !busy.value)
@@ -238,13 +242,18 @@ async function refreshOutput(turn) {
 async function previewOutput(turn) {
   preview.value = await refreshOutput(turn)
 }
-async function openMockup(turn) {
+async function openMockup(turn, customTitle) {
   const src = await refreshOutput(turn)
   if (!src) return
   const title = active.value?.title && active.value.title !== '未题画稿'
     ? active.value.title
     : (turn.prompt || '江苏文创作品').slice(0, 24)
-  mockupState.value = { open: true, src, title }
+  const source = atlasSource(turn.atlasItemId, turn.cityId)
+  const element = culturalElementLibrary.find(item => item.atlasItemId === source?.itemId)
+  mockupState.value = {
+    open: true, src, title: customTitle || title, city: source?.cityName, elementId: source?.itemId, prompt: turn.prompt,
+    carrier: element?.recommendedCarrier || (source ? 'postcard' : 'fan'),
+  }
 }
 async function openPublishDialog(turn) {
   if (!getToken()) {
@@ -253,7 +262,7 @@ async function openPublishDialog(turn) {
   }
   const src = await refreshOutput(turn)
   const promptText = turn.prompt || ''
-  const matchedCity = cityOptions.find(name => promptText.includes(name)) || ''
+  const matchedCity = atlasSource(turn.atlasItemId, turn.cityId)?.cityName || cityOptions.find(name => promptText.includes(name)) || ''
   const defaultTitle = active.value?.title && active.value.title !== '未题画稿'
     ? active.value.title
     : (promptText || '江苏文创作品').slice(0, 24)
@@ -313,6 +322,7 @@ async function submitPublish() {
         title,
         description: form.description.trim(),
         category: form.category || 'art',
+        atlasItemId: form.turn.atlasItemId,
         culturalElement: form.city,
         tags,
         isPublic: form.isPublic,
@@ -332,13 +342,14 @@ async function submitPublish() {
         prompt: form.turn.prompt || '',
         imagePath: uploadedPath,
         category: form.category || 'art',
+        atlasItemId: form.turn.atlasItemId,
         culturalElement: form.city,
         tags,
         isPublic: form.isPublic,
       })
       if (saved.code !== 200) throw new Error(saved.message || '作品保存失败')
       uploadedPath = ''
-      form.publishedId = saved.data?.id ?? true
+      form.publishedId = saved.data?.id ?? saved.data
     }
   } catch (err) {
     if (uploadedPath) {
@@ -373,6 +384,7 @@ async function generate(turn) {
     generationController = new AbortController()
     const result = await postStream('/ai/image/generate', {
       prompt: turn.prompt,
+      atlasItemId: turn.atlasItemId,
       image: turn.source || undefined,
       editRegion: turn.editRegion || undefined,
       referenceSize: turn.referenceSize || (sourceTurn?.plan?.size ?? (sourceTurn && !sourceTurn.agent ? '2048x2048' : undefined)),
@@ -396,6 +408,7 @@ async function generate(turn) {
     turn.generationId = result.data.id
     turn.signedAt = Date.now()
     turn.status = 'done'
+    if (turn.cityId) recordCityCreation(turn.cityId)
     session.updatedAt = Date.now()
     sessions.value.sort((a, b) => b.updatedAt - a.updatedAt)
   } catch (cause) {
@@ -455,17 +468,12 @@ function send() {
 }
 function startGeneration(draft) {
   if (!active.value) newSession(false)
-  const incomingPrompt = typeof route.query.prompt === 'string' ? route.query.prompt.trim().slice(0, 2000) : ''
-  if (incomingPrompt) {
-    if (turns.value.length) newSession(false)
-    prompt.value = incomingPrompt
-    router.replace({ path: route.path, query: { ...route.query, prompt: undefined } })
-    nextTick(() => composerInput.value?.focus())
-  }
   const session = active.value
   session.turns.push({
     id: crypto.randomUUID(),
     ...draft,
+    atlasItemId: session.atlasItemId,
+    cityId: session.cityId,
     output: '',
     status: 'loading',
     error: '',
@@ -592,6 +600,8 @@ function continueFromHistory(item) {
   if (busy.value || !item.url) return
   newSession(false)
   const session = active.value
+  session.atlasItemId = item.atlasItemId
+  session.cityId = atlasSource(item.atlasItemId)?.cityId
   session.title = (item.prompt || '云端画稿').slice(0, 18)
   session.turns.push({
     id: crypto.randomUUID(),
@@ -599,6 +609,8 @@ function continueFromHistory(item) {
     source: '',
     output: item.url,
     generationId: item.id,
+    atlasItemId: item.atlasItemId,
+    cityId: session.cityId,
     signedAt: Date.now(),
     // Records saved before plans were stored carry no memory; their prompt still guides the next edit.
     agent: Boolean(item.plan),
@@ -618,6 +630,27 @@ watch(activeId, () => {
     if (turn.status === 'done' && turn.generationId) refreshOutput(turn)
   }
 })
+const ready = ref(false)
+function acceptInspiration() {
+  if (!ready.value || route.path !== '/design' || busy.value) return
+  const text = typeof route.query.prompt === 'string' ? route.query.prompt.trim().slice(0, 2000) : ''
+  if (!text) return
+  const source = atlasSource(route.query.item, route.query.city)
+  if (turns.value.length) newSession(false)
+  active.value.atlasItemId = source?.itemId
+  active.value.cityId = source?.cityId
+  prompt.value = text
+  persist()
+  router.replace({ path: route.path, query: { ...route.query, prompt: undefined, item: undefined, city: undefined } })
+  nextTick(() => {
+    const field = composerInput.value
+    if (!field) return
+    if (window.matchMedia('(pointer: fine)').matches) field.focus({ preventScroll: true })
+    field.setSelectionRange(0, 0)
+    field.scrollTop = 0
+  })
+}
+watch([() => route.query.prompt, busy], acceptInspiration)
 onMounted(async () => {
   try {
     const saved = await readState()
@@ -625,13 +658,8 @@ onMounted(async () => {
     activeId.value = saved?.activeId || sessions.value[0]?.id || ''
   } catch { /* Browsing without IndexedDB still supports the current session. */ }
   if (!active.value) newSession(false)
-  const incomingPrompt = typeof route.query.prompt === 'string' ? route.query.prompt.trim().slice(0, 2000) : ''
-  if (incomingPrompt) {
-    if (turns.value.length) newSession(false)
-    prompt.value = incomingPrompt
-    router.replace({ path: route.path, query: { ...route.query, prompt: undefined } })
-    nextTick(() => composerInput.value?.focus())
-  }
+  ready.value = true
+  acceptInspiration()
   // A reload drops the in-flight request; never leave a turn spinning forever.
   for (const session of sessions.value) {
     for (const turn of session.turns) {
@@ -775,6 +803,7 @@ onBeforeUnmount(() => {
       </div>
 
       <div class="composer-wrap" @dragover.prevent @drop.prevent="handleDrop">
+        <router-link v-if="inspiration" :to="inspiration.to" class="ui-btn-text">灵感来源 · {{ inspiration.label }} ↗</router-link>
         <div v-if="error" class="composer-error" role="alert">{{ error }} <button type="button" aria-label="关闭提示" @click="error = ''">×</button></div>
         <div class="composer">
           <div v-if="attachment" class="attachment">
@@ -849,7 +878,7 @@ onBeforeUnmount(() => {
         <h3>作品已收录入册</h3>
         <p>「{{ publishDialog.title }}」已保存到你的个人作品档案{{ publishDialog.isPublic ? '，并同步公开至江苏图库' : '' }}。</p>
         <div class="publish-success__actions">
-          <router-link to="/gallery" class="ui-btn-secondary publish-link" @click="publishDialog.open = false">前往社区图库 ↗</router-link>
+          <router-link v-if="publishDialog.isPublic" :to="{ path: '/gallery', query: { id: publishDialog.publishedId } }" class="ui-btn-secondary publish-link" @click="publishDialog.open = false">查看已发布作品 ↗</router-link>
           <router-link to="/works" class="ui-btn-secondary publish-link" @click="publishDialog.open = false">管理我的作品 ↗</router-link>
           <BrandButton serif class="dialog-confirm-btn" @click="publishDialog.open = false">继续创作</BrandButton>
         </div>
@@ -859,7 +888,7 @@ onBeforeUnmount(() => {
           <img v-media-guard v-if="publishDialog.previewSrc" :src="publishDialog.previewSrc" :alt="publishDialog.title || '待发布作品'">
           <div>
             <p class="publish-preview__hint">将当前 AI 画稿直接发布到作品集，无需重新上传图片。</p>
-            <button type="button" class="ui-btn-text" @click="mockupState = { open: true, src: publishDialog.previewSrc, title: publishDialog.title || '江苏文创作品' }">先看文创样机效果 ↗</button>
+            <button type="button" class="ui-btn-text" @click="openMockup(publishDialog.turn, publishDialog.title)">先看文创样机效果 ↗</button>
           </div>
         </div>
 
@@ -910,7 +939,9 @@ onBeforeUnmount(() => {
       </form>
     </el-dialog>
 
-    <MockupPreviewModal v-model="mockupState.open" :src="mockupState.src" :title="mockupState.title" />
+    <MockupPreviewModal v-model="mockupState.open" :src="mockupState.src" :title="mockupState.title"
+      :city="mockupState.city" :prompt="mockupState.prompt" :element-id="mockupState.elementId"
+      :initial-carrier="mockupState.carrier" />
 
     <div v-if="preview" class="preview-modal" role="dialog" aria-modal="true" aria-label="查看作品大图" @click.self="preview = ''">
       <button type="button" class="preview-close" aria-label="关闭大图" @click="preview = ''">×</button>
@@ -1409,6 +1440,12 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   background: var(--surface-inset);
   position: relative;
 }
+.composer-wrap > .ui-btn-text {
+  display: flex;
+  width: fit-content;
+  max-width: 100%;
+  margin-bottom: var(--sp-2);
+}
 .composer {
   max-width: var(--container-focus);
   margin: 0 auto;
@@ -1648,6 +1685,7 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   .artwork-image { height: 260px; }
   .publish-row { grid-template-columns: 1fr; }
   .composer-wrap { padding: var(--sp-2) var(--sp-3); }
+  .composer textarea { font-size: 16px; line-height: 1.5; }
   .composer-toolbar { padding: 0 var(--sp-2) var(--sp-2) var(--sp-3); gap: var(--sp-2); }
   .composer-toolbar > div { gap: var(--sp-2); }
   .send-button { height: 40px; min-height: 40px; min-width: 112px; padding: 0 var(--sp-3); gap: var(--sp-2); margin-left: auto; }

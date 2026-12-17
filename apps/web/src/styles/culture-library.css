@@ -28,6 +28,7 @@
 }
 .cover-copy h1 span { color: var(--brand-red); }
 .cover-lead { margin: 0 0 var(--sp-6); color: var(--ink-secondary); font-size: 14px; line-height: 1.75; }
+.cover-links { display:flex; align-items:center; flex-wrap:wrap; gap:16px; }
 .cover-action { height: 44px; }
 .cover-action :deep(.brand-button__label) { font-family: "Jiangnan Chapters", var(--brand-display); }
 .cover-art { border: 1px solid var(--border-subtle); padding: var(--sp-1); background: var(--surface-overlay); }

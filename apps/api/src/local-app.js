@@ -1,3 +1,4 @@
+import { validateMarks } from './passport.js'
 import { randomBytes, randomUUID, createHmac, scryptSync, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
 import { join, dirname } from 'node:path'
@@ -7,7 +8,7 @@ import { cors } from 'hono/cors'
 import sanitizeHtml from 'sanitize-html'
 import { generateImage, imageRequest } from './image-generation.js'
 import { generationResponse } from './generation-response.js'
-import { jsonObject, pageParams } from './lib.js'
+import { atlasItemId, jsonObject, pageParams } from './lib.js'
 
 const types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 const cities = ['南京','无锡','徐州','常州','苏州','南通','连云港','淮安','盐城','扬州','镇江','泰州','宿迁']
@@ -107,6 +108,19 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
 
   app.get('/api/health', (c) => reply(c, { status: 'ok', mode: 'local' }))
   app.get('/api/health/ready', (c) => reply(c, { status: 'ready', mode: 'local' }))
+  app.post('/api/passport/sync', async c => {
+    const { user } = auth(c)
+    const body = await jsonObject(c)
+    if (body.username && body.username !== user.username) throw error(409, '请刷新账号信息')
+    const marks = validateMarks(body)
+    db.passports ||= {}
+    const merged = db.passports[user.id] ||= {}
+    for (const [key, at] of Object.entries(marks)) merged[key] = Math.min(at, merged[key] ?? at)
+    if (Object.keys(marks).length) save()
+    c.header('Cache-Control', 'private, no-store')
+    return reply(c, { marks: merged })
+  })
+
   app.post('/api/ai/image/generate', async (c) => {
     auth(c)
     const request = imageRequest(c, await jsonObject(c))
@@ -212,7 +226,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     if (!ownedPath(user, path) || !existsSync(join(root, 'images', path)) || db.works.some((item) => item.imagePath === path)) throw error(400, '请使用本人新上传的图片')
     const title = String(body.title || '').trim()
     if (!title || title.length > 200) throw error(400, '作品名称应为 1-200 字')
-    const work = { id: nextId(db.works), userId: user.id, title, description: String(body.description || '').slice(0, 1000), imagePath: path, category: body.category || '', tags: Array.isArray(body.tags) ? body.tags.slice(0, 5) : [], isPublic: body.isPublic !== false, allowDownload: body.allowDownload === true, status: 1, createTime: new Date().toISOString(), viewCount: 0 }
+    const work = { id: nextId(db.works), userId: user.id, title, atlasItemId: atlasItemId(body.atlasItemId), culturalElement: String(body.culturalElement || '').slice(0, 100), description: String(body.description || '').slice(0, 1000), imagePath: path, category: body.category || '', tags: Array.isArray(body.tags) ? body.tags.slice(0, 5) : [], isPublic: body.isPublic !== false, allowDownload: body.allowDownload === true, status: 1, createTime: new Date().toISOString(), viewCount: 0 }
     db.works.push(work)
     db.metricEvents.push({ type: 'work_save', succeeded: true, createTime: new Date().toISOString() })
     save()
@@ -221,6 +235,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   app.post('/api/works/from-generation', async (c) => {
     const { user } = auth(c)
     const body = await jsonObject(c)
+    const sourceId = atlasItemId(body.atlasItemId)
     const generationId = Number(body.generationId)
     if (!Number.isSafeInteger(generationId) || generationId < 1) throw error(400, '无效的创作记录 ID')
     const title = String(body.title || '').trim()
@@ -241,6 +256,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
       userId: user.id,
       title,
       description: String(body.description || '').slice(0, 1000),
+      atlasItemId: sourceId,
       prompt: body.prompt || gen.prompt || '',
       culturalElement: String(body.culturalElement || '').slice(0, 100),
       imagePath: path,
@@ -287,11 +303,20 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     save()
     return reply(c, present(c, work))
   })
+  function removeComments(matches) {
+    const removed = new Set(db.comments.filter(matches).map(item => item.id))
+    db.comments = db.comments.filter(item => !removed.has(item.id))
+    db.likes = db.likes.filter(item => item.type !== 'comment' || !removed.has(item.targetId))
+  }
   app.delete('/api/works/:id', (c) => {
     const { user } = auth(c)
     const index = db.works.findIndex((item) => item.id === Number(c.req.param('id')) && item.userId === user.id)
     if (index < 0) throw error(404, '作品不存在')
     const [work] = db.works.splice(index, 1)
+    const unrelated = item => item.type !== 'work' || item.targetId !== work.id
+    db.likes = db.likes.filter(unrelated)
+    db.collections = db.collections.filter(unrelated)
+    removeComments(item => item.targetType === 'work' && item.targetId === work.id)
     const file = join(root, 'images', work.imagePath)
     if (existsSync(file)) unlinkSync(file)
     save()
@@ -310,7 +335,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   app.post('/api/collections/toggle', async (c) => {
     const { user } = auth(c)
     const body = await jsonObject(c)
-    const source = { work: db.works, heritage: db.heritage, art: db.arts, news: db.news }[body.targetType]
+    const source = { work: db.works, heritage: db.heritage, art: db.arts, celebrity: db.celebrities, news: db.news }[body.targetType]
     const target = source?.find((item) => item.id === Number(body.targetId) && (body.targetType === 'work' ? item.isPublic && activeWork(item) : item.status === 1 && !item.deleted))
     if (!target) throw error(404, '收藏目标不存在')
     const index = db.collections.findIndex((item) => item.userId === user.id && item.type === body.targetType && item.targetId === Number(body.targetId))
@@ -319,9 +344,9 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     save()
     return reply(c, index < 0)
   })
-  for (const type of ['work', 'heritage', 'art', 'news']) app.get(`/api/collections/${type}`, (c) => {
+  for (const type of ['work', 'heritage', 'art', 'celebrity', 'news']) app.get(`/api/collections/${type}`, (c) => {
     const { user } = auth(c)
-    const source = { work: db.works, heritage: db.heritage, art: db.arts, news: db.news }[type]
+    const source = { work: db.works, heritage: db.heritage, art: db.arts, celebrity: db.celebrities, news: db.news }[type]
     const records = db.collections.filter((item) => item.userId === user.id && item.type === type).map((item) => source.find((entry) => entry.id === item.targetId)).filter((item) => item && (type === 'work' ? item.isPublic && activeWork(item) : item.status === 1 && !item.deleted)).map((item) => type === 'work' ? present(c, item) : item)
     return reply(c, page(records, c))
   })
@@ -356,7 +381,8 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     const index = db.comments.findIndex((item) => item.id === Number(c.req.param('id')))
     if (index < 0) throw error(404, '评论不存在')
     if (db.comments[index].userId !== user.id && user.role !== 'admin') throw error(403, '无权限删除此评论')
-    db.comments.splice(index, 1)
+    const commentId = db.comments[index].id
+    removeComments(item => item.id === commentId)
     save()
     return reply(c, null, '删除成功')
   })
@@ -464,10 +490,11 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     const type = c.req.query('searchType') || 'all'
     if (!['all','heritage','art','celebrity','news','work'].includes(type)) throw error(400, '搜索类型无效')
     const { user } = (() => { try { return auth(c) } catch { return { user: null } } })()
-    if (keyword) db.searchHistory.push({ id: nextId(db.searchHistory), userId: user?.id || null, keyword, createTime: new Date().toISOString() })
+    const firstPage = pageParams(c).pageNum === 1
+    if (keyword && firstPage) db.searchHistory.push({ id: nextId(db.searchHistory), userId: user?.id || null, keyword, createTime: new Date().toISOString() })
     const sources = { heritage: db.heritage, art: db.arts, celebrity: db.celebrities, news: db.news, work: db.works.filter((item) => item.isPublic && activeWork(item)) }
     const results = keyword ? Object.entries(sources).filter(([name]) => type === 'all' || name === type).flatMap(([name, items]) => visible(items.map((item) => ({ ...item, status: item.status ?? 1 }))).filter((item) => [item.name, item.title, item.description, item.summary].some((value) => String(value || '').toLowerCase().includes(keyword))).map((item) => ({ id: item.id, type: name, title: item.name || item.title, description: item.description || item.summary || '', coverImage: name === 'work' ? signedUrl(c, item.imagePath) : (item.coverImage || item.avatar || ''), category: item.category || '', city: item.city || '', viewCount: item.viewCount || 0, likeCount: item.likeCount || 0, createTime: item.createTime }))) : []
-    db.metricEvents.push({ type: 'search', succeeded: results.length > 0, createTime: new Date().toISOString() })
+    if (keyword && firstPage) db.metricEvents.push({ type: 'search', succeeded: results.length > 0, createTime: new Date().toISOString() })
     save()
     return reply(c, page(results.sort((a, b) => b.viewCount - a.viewCount), c))
   })
@@ -510,7 +537,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
       if (report.targetType === 'work') {
         const work = db.works.find((item) => item.id === report.targetId)
         if (work) work.status = 2
-      } else db.comments = db.comments.filter((item) => item.id !== report.targetId)
+      } else removeComments(item => item.id === report.targetId)
     }
     report.status = action === 'hide' ? 'hidden' : 'dismissed'
     report.reviewedBy = user.id

@@ -1,3 +1,4 @@
+import { atlasSource } from './inspiration.js'
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
@@ -48,4 +49,15 @@ test('featured selections and theme examples preserve all eight entries', () => 
       assert.ok(items.some(i=>i.cityId===example.cityId&&i.title===example.title&&i.themes.includes(theme.id)))
     }
   }
+})
+
+test('inspiration resolves the original entry and ignores unknown links', () => {
+  for (const item of items) {
+    const source = atlasSource(item.id, 'wrong-city')
+    assert.equal(source.cityId, item.cityId)
+    assert.equal(source.to.query.item, item.id)
+    assert.equal(source.to.query.city, item.cityId)
+  }
+  assert.equal(atlasSource('missing'), null)
+  assert.equal(atlasSource(undefined, 'suzhou').cityName, '苏州')
 })

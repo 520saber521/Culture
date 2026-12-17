@@ -2,7 +2,11 @@
   <div ref="root" class="cultural-atlas" :class="{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus }" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]" @pointermove.passive="clouds?.scatter($event)" @pointerleave="clouds?.settle()">
     <AtlasLandscape />
     <AtlasClouds ref="clouds" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
-    <AtlasMap :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event" />
+    <component v-if="mapView" :is="mapView" :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event" />
+    <div v-else-if="phase === 'overview'" class="map-pending" role="status">
+      <button v-if="mapFailed" type="button" class="ui-btn-secondary" @click="loadMap">地图加载失败，点击重试</button>
+      <span v-else>正在展开江苏地图…</span>
+    </div>
     <div class="overview-ui" :inert="phase !== 'overview' || !active">
       <nav class="water-entries" aria-label="水系近景">
         <span>观水</span><button v-for="(story,id) in waterStories" :key="id" :ref="el=>waterButtons[id]=el" :aria-pressed="waterFocus===id" @click="openWater(id)">{{ story.name }}</button>
@@ -69,7 +73,7 @@
             <span class="eyebrow">01—08 · 城市文化切片</span>
             <h3>在细节里，遇见{{ city.name }}</h3>
           </div>
-          <span class="collection-meta">共 {{ orderedItems.length }} 项档案</span>
+          <router-link class="ui-btn-text" :to="{ path: '/passport', query: { city: city.id } }">查看{{ city.name }}印章 ↗</router-link>
         </div>
 
         <p v-if="theme !== 'all'" class="theme-notice">
@@ -140,7 +144,7 @@
           <div class="journey-links">
             <button ref="cityBack" type="button" class="ui-btn-secondary" @click="back">← 返回江苏地图</button>
             <router-link class="ui-btn-secondary" :to="{ path: '/culture', query: { city: city.name } }">看{{ city.name }}风物志 ↗</router-link>
-            <router-link class="ui-btn-secondary journey-create" :to="{ path: '/design', query: { prompt: cityDesignPrompt } }">用{{ city.name }}灵感创作 ↗</router-link>
+            <router-link class="ui-btn-secondary journey-create" :to="{ path: '/design', query: { prompt: cityDesignPrompt, city: city.id } }">用{{ city.name }}灵感创作 ↗</router-link>
           </div>
           <button type="button" class="journey-step journey-step--next" @click="switchCity(nextCity.id)">
             <small>下一座城 →</small>
@@ -167,7 +171,8 @@
             <h3>值得细看的三个地方</h3>
             <ol><li v-for="point in item.observations" :key="point">{{ point }}</li></ol>
             <div class="detail-create-bar">
-              <router-link class="ui-btn-secondary" :to="{ path: '/design', query: { prompt: itemDesignPrompt } }">以此文化为灵感去 AI 创作 ↗</router-link>
+              <router-link class="ui-btn-text" :to="{ path: '/passport', query: { city: item.cityId } }">文化护照 ↗</router-link>
+              <router-link class="ui-btn-secondary" :to="{ path: '/design', query: { prompt: itemDesignPrompt, item: item.id } }">以此文化为灵感去 AI 创作 ↗</router-link>
             </div>
             <div class="sources">
               <h3>资料与延伸阅读</h3>
@@ -190,6 +195,7 @@
   </div>
 </template>
 <script setup>
+import { recordCityVisit, recordEntryRead } from '@/utils/usePassport'
 import AtlasLandscape from './AtlasLandscape.vue'
 import AtlasClouds from './AtlasClouds.vue'
 import BrandButton from './BrandButton.vue'
@@ -198,7 +204,7 @@ import CityMuseumLinks from './CityMuseumLinks.vue'
 import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { readAtlasQuery, atlasQuery, loadReading, saveReading } from '@/data/atlas/navigation'
-import AtlasMap from './AtlasMap.vue'
+import { shallowRef } from 'vue'
 import AtlasArtwork from './AtlasArtwork.vue'
 import { cityVisuals, exhibitionItems, getMedia, themeExamples } from '@/data/atlas/visuals'
 import { cities, categories, themes, themeCounts, relatedItems } from '@/data/atlas/content'
@@ -208,6 +214,20 @@ const reading=ref(loadReading(storage)),category=ref('全部'),notice=ref(''),ma
 let readingTimer=null,noticeTimer=null,navigationEpoch=0,restoring=false
 const props = defineProps({ active: Boolean })
 const emit = defineEmits(['navigation-lock', 'ready'])
+// Direct links to the album and individual entries do not need WebGL or hydrography.
+const mapView = shallowRef(null)
+const mapFailed = ref(false)
+let mapLoading = false
+async function loadMap() {
+  if (mapLoading || mapView.value) return
+  mapLoading = true
+  mapFailed.value = false
+  try { mapView.value = (await import('./AtlasMap.vue')).default }
+  catch {
+    mapFailed.value = true
+    emit('ready') // allow access to the city index and retry control
+  } finally { mapLoading = false }
+}
 const heroPhotoReady=ref(false)
 const mapRef=ref(null),root=ref(null),cityPanel=ref(null),detailPanel=ref(null),cityBack=ref(null),detailBack=ref(null)
 const clouds = ref(null)
@@ -225,7 +245,7 @@ const cityIndex = computed(() => city.value ? cities.findIndex(c => c.id === cit
 const prevCity = computed(() => cities[(cityIndex.value - 1 + cities.length) % cities.length])
 const nextCity = computed(() => cities[(cityIndex.value + 1) % cities.length])
 const cityDesignPrompt = computed(() => city.value ? `请以江苏${city.value.name}文化意象（${city.value.keywords.join('、')}）为灵感，创作一幅新中式淡彩插画，构图舒展、线条细腻。` : '')
-const itemDesignPrompt = computed(() => item.value && city.value ? `请以江苏${city.value.name}「${item.value.title}」为文化主题进行原创插画创作：${item.value.summary}` : '')
+const itemDesignPrompt = computed(() => item.value && city.value ? `请以江苏${cities.find(c => c.id === item.value.cityId)?.name || city.value.name}「${item.value.title}」为文化主题进行原创插画创作：${item.value.summary}` : '')
 function entryIndexLabel(entry) { return String(orderedItems.value.findIndex(e => e.id === entry.id) + 1).padStart(2, '0') }
 const orderedItems=computed(()=>exhibitionItems(city.value,theme.value))
 const featured=computed(()=>orderedItems.value[0])
@@ -245,7 +265,11 @@ let pendingDiscovery=null
 const anchorStyle=ref({ '--anchor-x':'60%', '--anchor-y':'50%' })
 let timers=new Set(),lastCityTrigger=null,lastItemTrigger=null,detailOrigin=null,animation=null,portalAnimation=null,portalFrames=null,mq,disposed=false
 function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);if(!disposed)fn()},reduced.value?30:ms);timers.add(id)}
-watch(phase, value=>{emit('navigation-lock',value!=='overview');if(value!=='overview')waterFocus.value=null})
+watch(phase, value => {
+  emit('navigation-lock', value !== 'overview')
+  if (value !== 'overview') waterFocus.value = null
+  if (props.active && (value === 'overview' || value === 'leaving')) loadMap()
+})
 watch(()=>props.active,value=>{if(!value)waterFocus.value=null})
 async function enterCity({id,x,y}){
   const epoch=navigationEpoch
@@ -337,7 +361,14 @@ function rememberCity(){if(!restoring&&city.value&&cityPanel.value){reading.valu
 function rememberItem(){if(!restoring&&item.value&&detailPanel.value){reading.value.positions[`item:${item.value.id}`]=detailPanel.value.scrollTop;persist()}}
 function restoreCity(){if(cityPanel.value)cityPanel.value.scrollTop=reading.value.positions[positionKey()]||0}
 function restoreItem(){if(detailPanel.value)detailPanel.value.scrollTop=reading.value.positions[`item:${item.value.id}`]||0}
-function visitCity(){reading.value.recentCity=city.value.id;const saved=reading.value.categories[city.value.id];category.value=categories.includes(saved)?saved:'全部';persist()}
+watch(item, entry => { if (entry) recordEntryRead(entry.id) })
+function visitCity(){
+  recordCityVisit(city.value.id)
+  reading.value.recentCity = city.value.id
+  const saved = reading.value.categories[city.value.id]
+  category.value = categories.includes(saved) ? saved : '全部'
+  persist()
+}
 function announce(text){notice.value=text;clearTimeout(noticeTimer);noticeTimer=setTimeout(()=>notice.value='',2400)}
 async function setCategory(value){rememberCity();category.value=value;reading.value.categories[city.value.id]=value;persist();await nextTick()}
 async function setTheme(value){rememberCity();theme.value=value;category.value='全部';commitRoute(true);await nextTick()}
@@ -361,6 +392,7 @@ async function share(){
 async function applyRoute(){
   if(route.path!=='/'||!props.active)return
   const state=readAtlasQuery(route.query)
+  if (!state.city) loadMap()
   if(state.city?.id===city.value?.id&&state.item?.id===item.value?.id&&state.theme===theme.value){
     const canonical=atlasQuery(route.query,state)
     if(JSON.stringify(canonical)!==JSON.stringify(route.query))router.replace({query:canonical})
@@ -394,6 +426,7 @@ onMounted(()=>{mq=matchMedia('(prefers-reduced-motion: reduce)');motionChange();
 onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.value);clearTimeout(readingTimer);clearTimeout(noticeTimer);clearDiscoveryHighlight();disposed=true;timers.forEach(clearTimeout);animation?.cancel();portalAnimation?.cancel();mq?.removeEventListener('change',motionChange);window.removeEventListener('keydown',keydown);emit('navigation-lock',false)})
 </script>
 <style scoped>
+.map-pending { position:absolute; top:45%; left:50%; transform:translateX(-50%); z-index:3; color:var(--brand-deep-green); font-family:var(--brand-serif); }
 
 .cultural-atlas{position:relative;width:100%;height:100%;overflow:hidden;background:var(--brand-paper);color:var(--brand-ink);font-family:var(--brand-sans);--gold:var(--brand-deep-green);--serif:var(--brand-serif)}
 .cultural-atlas button{font:inherit;cursor:pointer}
@@ -769,12 +802,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   margin: var(--sp-2) 0 0;
   color: var(--ink-primary);
 }
-.collection-meta {
-  font-size: 12px;
-  font-variant-numeric: tabular-nums;
-  color: var(--ink-muted);
-  white-space: nowrap;
-}
+
 
 .featured-entry {
   display: grid;
@@ -1131,6 +1159,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   margin-bottom: var(--sp-2);
 }
 .detail-create-bar {
+  display:flex; flex-wrap:wrap; align-items:center; gap:16px;
   margin-top: var(--sp-6);
 }
 .detail-create-bar a {

@@ -134,7 +134,9 @@ test('publishing a work from an AI generation enforces ownership and copies into
     assert.equal((await req2('/api/works/from-generation', 'POST', { generationId: 1, title: '未登录' })).status, 401)
     assert.equal((await req2('/api/works/from-generation', 'POST', { generationId: 1, title: '越权测试' }, t2)).status, 404)
 
+    assert.equal((await req2('/api/works/from-generation', 'POST', { generationId: 1, title: '测试', atlasItemId: 'https://example.com' }, t1)).status, 400)
     const published = await req2('/api/works/from-generation', 'POST', {
+      atlasItemId: 'suzhou-humble-garden',
       generationId: 1,
       title: '拙政园春晓',
       description: '以苏州园林为灵感的 AI 文创',
@@ -150,5 +152,23 @@ test('publishing a work from an AI generation enforces ownership and copies into
     assert.equal(gallery.body.data.total, 1)
     assert.equal(gallery.body.data.records[0].title, '拙政园春晓')
     assert.equal(gallery.body.data.records[0].culturalElement, '苏州')
+    const work = gallery.body.data.records[0]
+    assert.equal(work.atlasItemId, 'suzhou-humble-garden')
+    const target = { targetType: 'work', targetId: work.id }
+    const post = async (path, body = {}) => {
+      const res = await req2(path, 'POST', body, t2)
+      assert.equal(res.status, 200)
+      return res.body.data
+    }
+    await post('/api/collections/toggle', target)
+    await post('/api/works/like/' + work.id)
+    const comment = await post('/api/comments', { ...target, content: '园林' })
+    await post('/api/comments/like/' + comment)
+    assert.equal((await req2('/api/comments/' + comment, 'DELETE', null, t2)).status, 200)
+    await post('/api/comments/like/' + await post('/api/comments', { ...target, content: '苏州' }))
+    assert.equal((await req2('/api/works/' + work.id, 'DELETE', null, t1)).status, 200)
+    assert.equal((await req2('/api/collections/work', 'GET', null, t2)).body.data.total, 0)
+    const saved = JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8'))
+    for (const key of ['likes', 'collections', 'comments']) assert.deepEqual(saved[key], [])
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

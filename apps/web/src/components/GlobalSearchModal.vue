@@ -23,6 +23,7 @@ const activeTab = ref('all')
 const remoteLoading = ref(false)
 const remoteError = ref('')
 const remoteRecords = ref([])
+const nextPage = ref(0)
 let searchTimer = null
 let requestSeq = 0
 
@@ -97,7 +98,7 @@ const localIndex = [
     summary: item.description || item.history || '',
     meta: item.region || '江苏',
     searchText: `${item.name} ${item.region} ${item.category} ${item.level} ${(item.tags || []).join(' ')} ${item.description} ${item.history || ''}`.toLowerCase(),
-    route: { path: '/feiyi' },
+    route: { path: '/feiyi', query: { id: String(item.id) } },
   })),
   ...artsCatalogGuide.map(item => ({
     key: `art-${item.id}`,
@@ -107,7 +108,7 @@ const localIndex = [
     summary: item.brief || item.description || '',
     meta: item.type || '传统艺术',
     searchText: `${item.name} ${item.region} ${item.type} ${item.level} ${item.brief || ''} ${item.history || ''}`.toLowerCase(),
-    route: { path: '/traditional-arts' },
+    route: { path: '/traditional-arts', query: { id: String(item.id) } },
   })),
   ...celebritiesCatalogGuide.map(item => ({
     key: `celebrity-${item.id}`,
@@ -117,7 +118,7 @@ const localIndex = [
     summary: item.brief || item.description || '',
     meta: item.dynasty || '江苏先贤',
     searchText: `${item.name} ${item.city} ${item.dynasty} ${item.field} ${item.title || ''} ${item.brief || ''} ${(item.works || []).join(' ')}`.toLowerCase(),
-    route: { path: '/celebrities' },
+    route: { path: '/celebrities', query: { id: String(item.id) } },
   })),
 ]
 
@@ -125,10 +126,10 @@ function mapRemoteItem(item) {
   const type = item.type === 'arts' ? 'art' : item.type
   let route = { path: '/culture' }
   if (type === 'news') route = { path: '/news', query: { id: String(item.id) } }
-  else if (type === 'work') route = { path: '/gallery', query: { q: item.title || keyword.value.trim() } }
-  else if (type === 'heritage') route = { path: '/feiyi' }
-  else if (type === 'art') route = { path: '/traditional-arts' }
-  else if (type === 'celebrity') route = { path: '/celebrities' }
+  else if (type === 'work') route = { path: '/gallery', query: { id: String(item.id) } }
+  else if (type === 'heritage') route = { path: '/feiyi', query: { id: String(item.id) } }
+  else if (type === 'art') route = { path: '/traditional-arts', query: { id: String(item.id) } }
+  else if (type === 'celebrity') route = { path: '/celebrities', query: { id: String(item.id) } }
   return {
     key: `remote-${type}-${item.id}`,
     type: typeLabels[type] ? type : 'city',
@@ -151,19 +152,14 @@ const localMatches = computed(() => {
       const bExact = b.title.toLowerCase().includes(q) ? 1 : 0
       return bExact - aExact
     })
-    .slice(0, 36)
 })
 
 const mergedResults = computed(() => {
-  const seen = new Set()
-  const list = []
-  for (const item of [...remoteRecords.value, ...localMatches.value]) {
-    const dedupeKey = `${item.type}::${item.title}`
-    if (seen.has(dedupeKey)) continue
-    seen.add(dedupeKey)
-    list.push(item)
-  }
-  return list
+  // Only collapse a static guide when the online catalog has the same title.
+  // Distinct published records keep their own detail URLs even with equal names.
+  const key = item => `${item.type}::${item.title}`
+  const published = new Set(remoteRecords.value.map(key))
+  return [...remoteRecords.value, ...localMatches.value.filter(item => !published.has(key(item)))]
 })
 
 const filteredResults = computed(() => {
@@ -179,22 +175,22 @@ const tabCounts = computed(() => {
   return counts
 })
 
-async function fetchRemote(q) {
+async function fetchRemote(q, pageNum = 1) {
   const seq = ++requestSeq
   remoteLoading.value = true
   remoteError.value = ''
   try {
-    const res = await get('/search', { keyword: q, searchType: 'all', pageSize: 20 })
+    const res = await get('/search', { keyword: q, searchType: 'all', pageSize: 20, pageNum })
     if (seq !== requestSeq) return
     if (res.code === 200 && Array.isArray(res.data?.records)) {
-      remoteRecords.value = res.data.records.map(mapRemoteItem)
+      remoteRecords.value.push(...res.data.records.map(mapRemoteItem))
+      nextPage.value = pageNum < res.data.pages ? pageNum + 1 : 0
     } else {
-      remoteRecords.value = []
-      remoteError.value = res.message || ''
+      remoteError.value = res.message || '在线检索失败'
     }
   } catch {
     if (seq === requestSeq) {
-      remoteRecords.value = []
+      remoteError.value = '在线检索失败'
     }
   } finally {
     if (seq === requestSeq) remoteLoading.value = false
@@ -204,13 +200,12 @@ async function fetchRemote(q) {
 watch(keyword, (val) => {
   clearTimeout(searchTimer)
   const q = val.trim()
-  if (!q) {
-    requestSeq++
-    remoteLoading.value = false
-    remoteError.value = ''
-    remoteRecords.value = []
-    return
-  }
+  requestSeq++
+  remoteLoading.value = Boolean(q)
+  remoteError.value = ''
+  remoteRecords.value = []
+  nextPage.value = 0
+  if (!q) return
   searchTimer = setTimeout(() => fetchRemote(q), 220)
 })
 
@@ -346,7 +341,8 @@ onUnmounted(() => {
           </li>
         </ul>
 
-        <div v-else-if="!remoteLoading" class="search-empty">
+        <button v-if="nextPage && !remoteLoading" type="button" class="ui-btn-secondary" @click="fetchRemote(keyword.trim(), nextPage)">加载更多在线结果</button>
+        <div v-if="!filteredResults.length && !remoteLoading && !nextPage" class="search-empty">
           <p>未在当前分类下找到与「{{ keyword.trim() }}」直接匹配的条目。</p>
           <div class="search-empty-actions">
             <button v-if="activeTab !== 'all'" type="button" class="ui-btn-secondary" @click="activeTab = 'all'">查看全部分类</button>

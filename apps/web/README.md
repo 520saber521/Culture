@@ -2,7 +2,7 @@
 
 江苏文化传承与创新平台的 Vue 3 前端，使用 Vite、Vue Router 和 Element Plus。
 
-首页默认使用 ECharts 的十三市文化星图，不再依赖高德密钥。设置 `VITE_MAP_STYLE_URL` 后可切换 MapLibre 地图漫游；该 URL 对应的瓦片、字体及样式必须由部署方提供并确认使用权限。`/works` 使用后端图片上传接口，`/admin/news` 使用 Tiptap 编辑已存在的新闻（服务端限制管理员保存）。
+首页使用视频轮播和十三市立体文化图鉴。地图在进入图鉴时加载，主路径无需地图服务密钥。专题和图库使用 `?id=` 直达详情，图鉴使用 `?atlas=1&city=suzhou&item=suzhou-kunqu`。从图鉴进入画室会保留条目来源，公开发布后可从作品详情返回图鉴。正式环境的 `/admin/news` 支持编辑和审核分工。
 
 ## 本地运行
 
@@ -17,7 +17,6 @@ npm run dev:web
 
 ```text
 VITE_API_BASE_URL=https://你的后端域名/api
-VITE_MAP_STYLE_URL=https://你的地图服务/style.json
 ```
 
 生产构建：

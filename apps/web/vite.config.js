@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { defineConfig, normalizePath } from 'vite'
+import { packGeometry } from './src/data/atlas/geometryCodec.js'
 import vue from '@vitejs/plugin-vue'
 import { fileURLToPath, URL } from 'node:url'
 
@@ -12,6 +13,12 @@ const waterPartLimit = 10 * 1024 * 1024
 // Keep coordinate arrays out of the bundler's JavaScript syntax tree.
 function parseJsonAtRuntime(json) {
   return `/* @__PURE__ */ JSON.parse(${JSON.stringify(json)})`
+}
+
+function packedModule(value) {
+  const { tree, bytes } = packGeometry(value)
+  return `import { unpackGeometry } from '@/data/atlas/geometryCodec.js';
+    export default unpackGeometry(${parseJsonAtRuntime(JSON.stringify(tree))}, "${Buffer.from(bytes).toString('base64')}");`
 }
 
 function splitAtlasWaterGeometry() {
@@ -50,19 +57,21 @@ function splitAtlasWaterGeometry() {
             size = 2
           }
           size += bytes + Number(current.length > 0)
-          current.push(encoded)
+          current.push(body)
         }
         if (current.length) parts.push(current)
 
         modules = new Map(parts.map((part, index) => [
           `${waterPartPrefix}${index + 1}`,
-          `export default ${parseJsonAtRuntime(`[${part.join(',')}]`)};`,
+          packedModule(part),
         ]))
+        const base = `${waterPartPrefix}base`
         const imports = [...modules.keys()].map((key, index) =>
           `import part${index} from ${JSON.stringify(key)};`)
+        modules.set(base, packedModule(geometry))
         const batches = parts.map((_, index) => `...part${index}`).join(',')
 
-        return `${imports.join('\n')}\nexport default { ...${parseJsonAtRuntime(JSON.stringify(geometry))}, water: [${batches}] };`
+        return `${imports.join('\n')}\nimport geometry from ${JSON.stringify(base)}; export default { ...geometry, water: [${batches}] };`
       }
       return modules?.get(id)
     },

@@ -101,6 +101,10 @@ function goToSection(index) {
 
 watch(()=>route.fullPath,()=>{
   if(route.path!=='/')return
+  if (route.query.city || route.query.item) {
+    directCityEntry.value = true
+    atlasRevealed.value = true
+  }
   const next=isAtlasRoute()?1:0
   activeSection.value=next;featuresVisible.value ||= next===1
   notifyHomeSectionChange(next)

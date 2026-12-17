@@ -30,3 +30,49 @@ test('local artwork aliases share integer pagination defaults and limits', async
     assert.deepEqual((await large.json()).data, { records: [], total: 0, current: 2, size: 100, pages: 0 })
   }
 })
+
+const catalogEnv = {
+  SUPABASE_URL: 'https://catalog-fixture.supabase.co',
+  SUPABASE_PUBLISHABLE_KEY: 'fixture-public',
+  SUPABASE_SECRET_KEY: 'fixture-secret',
+  UPSTASH_REDIS_REST_URL: '',
+}
+
+test('formal search requests a stable second page with an exact total and no duplicate history', async t => {
+  const paths = []
+  t.mock.method(globalThis, 'fetch', async input => {
+    const url = new URL(input.url || input)
+    paths.push(url.pathname)
+    assert.equal(url.searchParams.get('offset'), '20')
+    assert.equal(url.searchParams.get('limit'), '20')
+    assert.equal(url.searchParams.get('type'), 'eq.heritage')
+    assert.equal(url.searchParams.get('order'), 'view_count.desc,type.asc,id.asc')
+    return Response.json([{ id: 21, title: '昆曲', type: 'heritage' }], { headers: { 'content-range': '20-20/21' } })
+  })
+  const res = await formal.request('/api/search?keyword=昆&searchType=heritage&pageNum=2&pageSize=20', {}, catalogEnv)
+  const { data } = await res.json()
+  assert.deepEqual(paths, ['/rest/v1/search_catalog'])
+  assert.equal(data.total, 21)
+  assert.equal(data.pages, 2)
+  assert.equal(data.records[0].id, 21)
+})
+
+test('formal collections page only the signed-in profile’s visible targets and omit review notes', async t => {
+  let query
+  t.mock.method(globalThis, 'fetch', async input => {
+    const url = new URL(input.url || input)
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: 'fixture-user' })
+    if (url.pathname === '/rest/v1/profiles') return Response.json({ id: 7, role: 'user', status: 1 })
+    query = url
+    return Response.json([{ record: { id: 31, name: '苏绣', review_message: 'internal' } }], {
+      headers: { 'content-range': '0-0/1' },
+    })
+  })
+  const res = await formal.request('/api/collections/heritage', { headers: { authorization: 'Bearer fixture' } }, catalogEnv)
+  const { data } = await res.json()
+  assert.equal(query.pathname, '/rest/v1/visible_collections')
+  assert.equal(query.searchParams.get('user_id'), 'eq.7')
+  assert.equal(query.searchParams.get('target_type'), 'eq.heritage')
+  assert.equal(data.total, 1)
+  assert.deepEqual(data.records, [{ id: 31, name: '苏绣' }])
+})

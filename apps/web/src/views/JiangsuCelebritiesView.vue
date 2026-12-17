@@ -120,6 +120,7 @@
               </li>
             </ul>
           </div>
+          <CatalogInspiration :entry="selectedCelebrity" :guide="celebritiesCatalogGuide" />
         </div>
       </el-dialog>
     </div>
@@ -127,6 +128,8 @@
 </template>
 
 <script setup>
+import CatalogInspiration from '@/components/CatalogInspiration.vue'
+import { useDetailRoute } from '@/utils/useDetailRoute'
 import { catalogueMedia } from "@/data/assets.config.js"
 import { celebritiesCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
@@ -268,10 +271,10 @@ function resetFilter() {
 }
 
 // 显示名人详情
-function showDetail(celebrity) {
-  selectedCelebrity.value = celebrity
-  showDetailDialog.value = true
-}
+const showDetail = useDetailRoute({
+  selected: selectedCelebrity, visible: showDetailDialog, endpoint: 'celebrities',
+  local: celebritiesCatalogGuide, map: mapCelebrity,
+})
 </script>
 
 <style scoped>

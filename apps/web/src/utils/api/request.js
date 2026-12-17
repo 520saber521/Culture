@@ -28,16 +28,25 @@ export function removeToken() {
   localStorage.removeItem('avatar')
 }
 
-async function refreshSession() {
+// Parallel profile and passport requests must share a rotating refresh token.
+const pendingRefresh = new Map()
+function refreshSession() {
   const refreshToken = getRefreshToken()
   if (!refreshToken) return false
+  if (!pendingRefresh.has(refreshToken)) {
+    pendingRefresh.set(refreshToken, renewSession(refreshToken).finally(() => pendingRefresh.delete(refreshToken)))
+  }
+  return pendingRefresh.get(refreshToken)
+}
+
+async function renewSession(refreshToken) {
   const refreshResponse = await fetch(`${BASE_URL}/auth/refresh`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ refreshToken }),
   })
   const refreshData = await refreshResponse.json()
-  if (!refreshResponse.ok || refreshData.code !== 200) return false
+  if (!refreshResponse.ok || refreshData.code !== 200 || getRefreshToken() !== refreshToken) return false
   setToken(refreshData.data.token, refreshData.data.refreshToken)
   return true
 }
@@ -47,7 +56,7 @@ function endSession() {
   window.location.href = '/login'
 }
 
-export async function request(url, options = {}, canRetry = true) {
+export async function request(url, options = {}, canRetry = true, background = false) {
   const token = getToken()
   
   const defaultOptions = {
@@ -74,14 +83,15 @@ export async function request(url, options = {}, canRetry = true) {
     const response = await fetch(`${BASE_URL}${url}`, mergedOptions)
     const data = await response.json()
     
+    if (response.status === 401 && getToken() !== token) return data
     if (response.status === 401 && canRetry && url !== '/auth/login' && url !== '/auth/refresh') {
-      if (await refreshSession()) return request(url, options, false)
-      endSession()
+      if (await refreshSession()) return request(url, options, false, background)
+      if (!background && getToken() === token) endSession()
       return data
     }
 
     if (response.status === 401) {
-      removeToken()
+      if (!background) removeToken()
       return data
     }
     
@@ -135,9 +145,9 @@ export async function postStream(url, data = {}, { onStage, signal } = {}, canRe
   if (!(response.headers.get('content-type') || '').includes('application/x-ndjson')) {
     // Authentication, validation and quota errors are returned before streaming starts.
     const body = await response.json().catch(() => ({ code: response.status, message: '请求失败', data: null }))
-    if (response.status === 401 && canRetry) {
+    if (response.status === 401 && canRetry && getToken() === token) {
       if (await refreshSession()) return postStream(url, data, { onStage, signal }, false)
-      endSession()
+      if (getToken() === token) endSession()
     }
     return body
   }
