@@ -66,7 +66,10 @@
       </header>
 
       <div class="city-editorial atlas-sheet-width">
-        <p class="city-intro">{{ city.intro }}</p>
+        <p class="city-intro">
+          {{ city.intro }}
+          <router-link v-if="city.id === 'xuzhou'" class="ui-btn-text" to="/pavilion/xuzhou">徐州数字展馆 ↗</router-link>
+        </p>
 
         <div class="collection-heading">
           <div>

@@ -38,6 +38,7 @@ const reviewSchema = z.object({
 })
 // Data URLs sent to the reviewer stay well inside the provider's image input limit.
 const maxReviewImageLength = 8 * 1024 * 1024
+class PlannerUnavailableError extends Error {}
 const coordinate = z.number().int().min(0).max(999)
 const editRegionSchema = z.tuple([coordinate, coordinate, coordinate, coordinate])
   .refine(([left, top, right, bottom]) => left < right && top < bottom)
@@ -97,6 +98,7 @@ export function imageRequest(c, body) {
   if (!memory.success) throw new AppError(400, '画稿记忆格式无效')
   return {
     apiKey, prompt, image, editRegion,
+    atlasItemId: typeof body.atlasItemId === 'string' ? body.atlasItemId.trim().slice(0, 80) : '',
     referenceSize: image && Object.values(imageSizes).includes(body.referenceSize)
       ? body.referenceSize
       : editRegion ? regionalImageSize(body.referenceSize) : '',
@@ -123,7 +125,7 @@ function arkProvider(apiKey) {
   })
 }
 
-async function planImage({ apiKey, prompt, image, editRegion, referenceSize, memory, previousInstruction, agentModel, useReferenceVision }) {
+async function planImage({ apiKey, prompt, image, atlasItemId, editRegion, referenceSize, memory, previousInstruction, agentModel, useReferenceVision }, timeoutMs = 12000) {
   const inputSchema = useReferenceVision ? visionPlanSchema : planSchema
   const inlineReference = image.startsWith('data:')
   const userPrompt = [
@@ -152,7 +154,7 @@ async function planImage({ apiKey, prompt, image, editRegion, referenceSize, mem
         'memoryChanges 只记录用户在本轮明确新增、修改或清除的主体、画风、标题和保留项。旧画稿只有上一轮指令时，也可从那里补录明确的约定。',
         '不要把你建议的配色、构图或猜测写进画稿记忆。省略未改动的字段；清除某项用 null；调整保留项时保留其中仍然适用的部分。',
         '主体、画风和主标题分别写入各自的字段。保留项只记录其余需要延续的元素和限制，避免同一要求被记两次。',
-        imageCraftInstructions(prompt),
+        imageCraftInstructions(prompt, image ? '' : atlasItemId),
       ].filter(Boolean).join('\n'),
       messages: [{
         role: 'user',
@@ -185,10 +187,10 @@ async function planImage({ apiKey, prompt, image, editRegion, referenceSize, mem
       providerOptions: { ark: { thinking: { type: 'disabled' }, parallel_tool_calls: false } },
       maxOutputTokens: 1800,
       maxRetries: 0,
-      abortSignal: AbortSignal.timeout(12000),
+      abortSignal: AbortSignal.timeout(timeoutMs),
     })
   } catch {
-    throw new AppError(502, '生图助手暂时无法整理画面，稍后重试或使用直接生成。')
+    throw new PlannerUnavailableError('生图助手暂时无法整理画面')
   }
   const [call] = result.toolCalls
   if (result.toolCalls.length === 1) {
@@ -204,16 +206,35 @@ async function planImage({ apiKey, prompt, image, editRegion, referenceSize, mem
   throw new AppError(502, '生图助手没有给出有效的画面方案，请重试或使用直接生成。')
 }
 
-function renderPrompt(request, plan, memory, imageText) {
-  const requirements = plan ? [
+// On planner timeout or upstream failure, downgrade vision -> text -> direct render so the user still gets an image.
+async function planWithFallback(request, onStage) {
+  try {
+    return { plan: await planImage(request, 12000), fallback: null }
+  } catch (error) {
+    if (!(error instanceof PlannerUnavailableError)) throw error
+  }
+  if (request.useReferenceVision) {
+    onStage('planning_fallback')
+    try {
+      return { plan: await planImage({ ...request, useReferenceVision: false }, 10000), fallback: 'text' }
+    } catch (error) {
+      if (!(error instanceof PlannerUnavailableError)) throw error
+    }
+  }
+  onStage('fallback_direct')
+  return { plan: null, fallback: 'direct' }
+}
+
+function renderPrompt(request, plan, memory, imageText, keepMemoryContext = false) {
+  const requirements = (plan || keepMemoryContext) ? [
     request.image && '使用参考图，只执行本次指令明确要求的改动，保留其余主体、纹样、文字与构图。',
-    plan.editScope && `编辑目标：${plan.editScope.target}。具体改动：${plan.editScope.change}。原图中保留：${plan.editScope.preserve}。`,
+    plan?.editScope && `编辑目标：${plan.editScope.target}。具体改动：${plan.editScope.change}。原图中保留：${plan.editScope.preserve}。`,
     ...imageText.map(({ label, text }) => `${label}逐字使用「${text}」。`),
-    memory.title && !specifiedTitle(imageText) && `标题逐字使用「${memory.title}」。`,
-    !memory.title && plan.memoryChanges?.title === null && '移除画面主标题。',
-    request.image && memory.subject && `画稿主体：${memory.subject}。`,
-    request.image && memory.style && `画稿风格：${memory.style}。`,
-    request.image && memory.preserve && `保留要求：${memory.preserve}。`,
+    memory?.title && !specifiedTitle(imageText) && `标题逐字使用「${memory.title}」。`,
+    !memory?.title && plan?.memoryChanges?.title === null && '移除画面主标题。',
+    request.image && memory?.subject && `画稿主体：${memory.subject}。`,
+    request.image && memory?.style && `画稿风格：${memory.style}。`,
+    request.image && memory?.preserve && `保留要求：${memory.preserve}。`,
   ].filter(Boolean).join('\n') : ''
   const instruction = plan?.prompt ?? request.prompt
   const combined = requirements ? `${requirements}\n${instruction.slice(0, 1999 - requirements.length)}` : instruction
@@ -226,17 +247,24 @@ function renderPrompt(request, plan, memory, imageText) {
 
 export async function generateImage(request, onStage = () => {}) {
   // The server executes the validated tool call using only the supplied reference and configured provider.
-  if (request.agentModel) onStage('planning')
-  const plan = request.agentModel ? await planImage(request) : null
-  const keepReferenceSize = request.referenceSize && (request.editRegion || (plan && !plan.changeAspectRatio))
+  let plan = null
+  let fallback = null
+  if (request.agentModel) {
+    onStage('planning')
+    ;({ plan, fallback } = await planWithFallback(request, onStage))
+  }
+  const directFallback = fallback === 'direct'
+  const keepReferenceSize = Boolean(request.referenceSize && (request.editRegion || directFallback || (plan && !plan.changeAspectRatio)))
   const size = keepReferenceSize ? request.referenceSize : imageSizes[plan?.composition ?? 'square']
-  const imageText = plan ? specifiedImageText(request.prompt) : []
-  const memory = plan ? updateImageMemory(request.memory, plan.memoryChanges, imageText) : null
-  const prompt = renderPrompt(request, plan, memory, imageText)
+  const imageText = (plan || directFallback) ? specifiedImageText(request.prompt) : []
+  const memory = plan
+    ? updateImageMemory(request.memory, plan.memoryChanges, imageText)
+    : directFallback ? updateImageMemory(request.memory, {}, imageText) : null
+  const prompt = renderPrompt(request, plan, memory, imageText, directFallback)
   onStage('rendering')
   let image = await renderImage(request, prompt, size)
   let review = null
-  if (plan && request.reviewOutput) {
+  if (plan && request.reviewOutput && !fallback) {
     onStage('reviewing')
     const verdict = await reviewImage(request, { prompt, imageText, editScope: plan.editScope, image })
     if (verdict) {
@@ -254,7 +282,16 @@ export async function generateImage(request, onStage = () => {}) {
   }
   return {
     ...image,
-    plan: plan && { prompt, size, memory, ...(plan.editScope ? { editScope: plan.editScope } : {}), ...(review ? { review } : {}) },
+    plan: (plan || directFallback)
+      ? {
+        prompt,
+        size,
+        memory,
+        ...(plan?.editScope ? { editScope: plan.editScope } : {}),
+        ...(review ? { review } : {}),
+        ...(fallback ? { fallback } : {}),
+      }
+      : null,
   }
 }
 

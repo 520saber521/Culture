@@ -8,6 +8,7 @@ import HomeView from '../views/HomeView.vue';
 const routes = [
     { path: '/', component: HomeView }, // 访问根路径时，显示 HomeView
     { path: '/feiyi', component: () => import('../views/FeiyiView.vue') },
+    { path: '/pavilion/xuzhou', component: () => import('../views/XuzhouPavilion.vue') },
     { path: '/passport', component: () => import('../views/PassportView.vue') },
     { path: '/culture', component: () => import('../views/CultureLibraryView.vue') },
     { path: '/design', component: () => import('../views/AiDesignView.vue') },
@@ -26,6 +27,7 @@ const routes = [
     { path: '/intangible-heritage', component: () => import('../views/IntangibleHeritageView.vue') },
     { path: '/gallery', component: () => import('../views/GalleryView.vue') },
     { path: '/news', component: () => import('../views/NewsView.vue') },
+    { path: '/admin', component: () => import('../views/AdminView.vue'), meta: { requiresAuth: true } },
     { path: '/admin/news', component: () => import('../views/NewsEditorView.vue'), meta: { requiresAuth: true } }
 ];
 

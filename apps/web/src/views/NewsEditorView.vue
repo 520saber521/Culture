@@ -2,7 +2,7 @@
   <main class="editor-page">
     <div class="editor-container">
       <header class="editor-header">
-        <h1>文化动态编辑台</h1>
+        <div><RouterLink to="/admin?tab=content" class="ui-btn-text">← 管理后台</RouterLink><h1>文化动态编辑台</h1></div>
         <button v-if="canEdit" type="button" class="ui-btn-secondary" @click="createArticle">＋ 新建草稿</button>
       </header>
       <div class="editor-layout">
@@ -92,11 +92,13 @@
 
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { useRoute } from 'vue-router'
 import { Editor, EditorContent } from '@tiptap/vue-3'
 import StarterKit from '@tiptap/starter-kit'
 import BrandButton from '@/components/BrandButton.vue'
 import { get, post, put } from '@/utils/api/request'
 
+const route = useRoute()
 const articles = ref([])
 const selectedId = ref(null)
 const status = ref(0)
@@ -175,6 +177,10 @@ onMounted(async () => {
   role.value = result.data?.role || ''
   viewerId.value = result.data?.id
   await loadArticles()
+  if (canEdit.value || canReview.value) {
+    const id = Number(route.query.id)
+    if (Number.isSafeInteger(id) && id > 0) await openArticle(id)
+  }
 })
 onBeforeUnmount(() => editor.value?.destroy())
 </script>

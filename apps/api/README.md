@@ -6,13 +6,13 @@
 - Supabase PostgreSQL + Auth：数据库和用户认证
 - Upstash Redis：可选缓存；未配置时接口仍可运行
 
-正式环境升级前请按顺序应用全部未执行的迁移。2026-12-15 新增 [文化护照迁移](supabase/migrations/20261215000000_culture_passport.sql)，创建私有记录表 `passport_marks` 与服务端合并函数 `merge_passport`。前一轮功能依赖 `search_catalog`、`visible_collections` 和画稿及作品表的 `atlas_item_id` 字段。详见[首轮联调与发布检查](../../docs/technical/首轮联调与发布检查.md)。
+正式环境升级前请按顺序应用全部未执行的迁移，直至[管理后台事务函数](supabase/migrations/20261218000000_admin_actions.sql)。2026-12-15 新增 [文化护照迁移](supabase/migrations/20261215000000_culture_passport.sql)，创建私有记录表 `passport_marks` 与服务端合并函数 `merge_passport`。前一轮功能依赖 `search_catalog`、`visible_collections` 和画稿及作品表的 `atlas_item_id` 字段。详见[首轮联调与发布检查](../../docs/technical/首轮联调与发布检查.md)。
 
 ## 本地启动
 
 没有 Supabase 凭据时，运行 `npm run dev` 会启动本地开发后端，账号、会话、作品与图片保存在被 Git 忽略的 `.local-data` 目录中。它只供本机开发使用，不会由 Vercel 或 Cloudflare 入口加载。配置完整的 Supabase 变量后，`npm run dev` 自动使用正式 API；也可设置 `LOCAL_API_MODE=1` 强制使用本地后端。
 
-本地管理员账号可在 `apps/api` 目录执行 `npm run create-local-admin` 创建。命令随机生成初始密码，只显示一次；新建账号要重启本地 API 后才会被正在运行的进程读取。忘记本地账号密码时执行 `npm run reset-local-password -- <用户名>`，随后重启本地 API；命令会清除该账号旧会话。本地模式支持文化内容管理、搜索、图库编辑、收藏、举报、操作日志和统计。正式 Supabase 环境的角色仍通过下文的 `set-role` 命令管理。
+本地管理员账号可在 `apps/api` 目录执行 `npm run create-local-admin` 创建。命令随机生成初始密码，只显示一次；新建账号要重启本地 API 后才会被正在运行的进程读取。忘记本地账号密码时执行 `npm run reset-local-password -- <用户名>`，随后重启本地 API；命令会清除该账号旧会话。本地模式支持文化内容管理、搜索、图库编辑、收藏、举报、操作日志和统计。授权编辑和审核员可使用管理后台。正式环境的管理员授权仍使用下文的 `set-role` 命令。
 
 本地模式启动时及每 6 小时清理一次超过 24 小时且未关联作品的图片。可用 `npm run cleanup-local-images` 预览候选文件，或执行 `npm run cleanup-local-images -- --delete` 立即清理。
 
@@ -40,11 +40,11 @@ Secret Key 只能放在服务端环境变量中，绝不能使用 `VITE_` 前缀
 
 有参考图时，规划模型默认读取图片，在方案中明确改动的对象和位置、要做的改动以及要保留的元素。目标无法定位时，助手会先给出一个澄清问题，并在画室保留原指令和参考图。配置 `VOLCENGINE_AGENT_REFERENCE_INPUT=text` 可恢复文字规划，此时参考图只交给出图模型。
 
-出图后，助手默认用视觉模型检查画面是否满足明确要求（主体与数量、指定文字是否逐字正确、局部编辑是否改对、保留项是否保留），不符合时按问题自动重绘一次，重绘失败则保留首版；自检不可用时直接交付。客户端声明 `Accept: application/x-ndjson` 时，接口以 NDJSON 流返回「整理指令 → 生成 → 自检 → 修正」阶段与最终结果；配置 `VOLCENGINE_AGENT_REVIEW=off` 可关闭自检。
+出图后，助手默认用视觉模型检查画面是否满足明确要求（主体与数量、指定文字是否逐字正确、局部编辑是否改对、保留项是否保留），不符合时按问题自动重绘一次，重绘失败则保留首版；自检不可用时直接交付。看图规划超时或上游异常时，服务端自动先降级为文字规划，再不可用则降级为直接生成并保留原图尺寸、选区与画稿记忆。客户端声明 `Accept: application/x-ndjson` 时，接口以 NDJSON 流返回「整理指令 → 降级（如有）→ 生成 → 自检 → 修正」阶段与最终结果；配置 `VOLCENGINE_AGENT_REVIEW=off` 可关闭自检。
 
 生成的作品和上传的参考图都可以打开「编辑画板」。拖动框选后，后端将该选区作为坐标标记传给支持交互编辑的 `VOLCENGINE_EDIT_MODEL`，默认是 Seedream 5.0 Pro。留空选区可继续按整图编辑。每次生成会保存为新的画稿版本。用于局部编辑的模型需要在对应方舟项目中开通。
 
-识别到云锦或苏绣题材时，助手会加入图鉴中的织造或刺绣视觉参考。续改画稿会把原稿尺寸交给助手，并在送出的指令里要求保留未指定修改的内容。海报可用「标题是『锦上金陵』」这类写法标明需要原样呈现的文字。
+识别到江苏十三市代表性非遗与传统工艺题材（共 21 项，含云锦、苏绣、紫砂、惠山泥人、留青竹刻、乱针绣、蓝印花布、板鹞风筝、剪纸、扬州漆器、东台发绣、溱潼会船、云渡桃雕等）或传入对应图鉴 `atlasItemId` 时，助手会注入工艺视觉参考。续改画稿会把原稿尺寸交给助手，并在送出的指令里要求保留未指定修改的内容。海报可用「标题是『锦上金陵』」这类写法标明需要原样呈现的文字。
 
 助手为每张成功生成的作品返回一份创作记忆，记录用户明确给出的主体、风格、主标题和保留项。选中作品继续修改时，画室传入该版本的记忆，模型提出字段更新，后端合并后整理生图指令。新稿从空记忆开始，旧作品可从那一轮指令补录。记忆随本地画稿保存在浏览器中，生成失败时不会产出新版本。
 
@@ -88,14 +88,16 @@ Cloudflare Workers Free 不是“无限请求”，当前上限是每天 100,000
 - `works`：公开列表、我的作品、增删改、点赞
 - `POST /api/works/upload`：登录后上传 5 MB 以内的 JPG/PNG/WebP 图片到私有 Storage；返回图片路径，创建作品时传 `imagePath`。`DELETE /api/works/upload?path=...` 可清理未关联作品的本人图片。
 - `npm run cleanup-work-images` 预览正式 Storage 中超过 48 小时且未关联作品的图片，追加 `-- --delete` 执行清理。新作品需使用 24 小时内的上传图片，已关联的旧图仍能读取。
-- `/api/admin/content/:type` 支持草稿、待审核、退回、发布和下架。审核状态为 `0` 草稿、`1` 已发布、`2` 已下架、`3` 待审核、`4` 退回。审核人可以在文化动态编辑台审核新闻。
+- `/api/admin/content/:type` 支持草稿、待审核、退回、发布和下架。审核状态为 `0` 草稿、`1` 已发布、`2` 已下架、`3` 待审核、`4` 退回。列表可用 `status` 参数筛选。两种模式均需由另一位审核人决定发布或退回。
 - `/api/creators/:id` 返回公开资料和作品。登录用户可通过 `PUT` 或 `DELETE /api/creators/:id/follow` 关注或取消关注。
 - `GET /api/ai/design/history` 返回当前账号的云端生图记录。`GET /api/ai/design/history/:id/image` 可为自己的历史图片刷新签名链接。生图依赖 `VOLCENGINE_API_KEY`。
 - 非遗、传统艺术、名人、新闻和城市风物发布前必须填写 `sourceUrl`（HTTP/HTTPS）和 `licenseNote`；已发布内容不能清空这两项。
 - `PUT /api/admin/news/:id`：兼容旧新闻编辑接口；仅 `profiles.role = 'admin'` 可编辑。管理员角色需在可信任的管理端分配。
 - `GET /api/admin/metrics`：管理员查看各类内容当前数量和最近 7 天搜索有结果率、作品记录保存成功率的原始计数。搜索率按返回至少一条结果计算；作品保存率按图片验证通过后的数据库写入尝试计算。
 - `GET /api/city-features/list`：已发布的城市景点、活动与美食资料；管理员通过 `cityFeatures` 内容类型维护。
-- `POST /api/reports`：登录用户举报公开作品或评论；`GET /api/admin/reports` 和 `POST /api/admin/reports/:id/review` 供管理员处理。
+- 登录用户通过 `POST /api/reports` 举报公开作品或评论。审核员和管理员从 `GET /api/admin/reports` 读取待处理项，使用 `GET /api/admin/reports/:id/target` 查看仍公开的原内容，通过 `POST /api/admin/reports/:id/review` 提交 `hide` 或 `dismiss`。正式环境调用 `review_content_report` 事务函数。
+- 管理员通过 `GET /api/admin/users` 分页查看账号，可用 `username` 精确查找。使用 `PUT /api/admin/users/:id/role` 提交 `expectedRole` 与 `role`，仅接受 `user`、`editor`、`reviewer`。正式环境调用 `change_staff_role` 事务函数。角色冲突时刷新后重新核实。
+- `GET /api/admin/operation-logs` 仅管理员可读。参见[统一后台验收](../../docs/technical/统一后台验收.md)。
 - `comments` / `collections`
 - `search`：全局搜索、热门关键词、个人历史
 

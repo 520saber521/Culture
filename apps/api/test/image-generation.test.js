@@ -5,6 +5,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import formalApp from '../src/app.js'
 import { createLocalApp } from '../src/local-app.js'
+import { craftGuides, imageCraftInstructions } from '../src/image-craft-context.js'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXsQAAAAASUVORK5CYII='
 const reference = `data:image/png;base64,${png}`
@@ -26,6 +27,9 @@ async function imageFixture(t, environment = { VOLCENGINE_AGENT_REFERENCE_INPUT:
   const post = (path, body, authorization = {}) => app.request(path, {
     method: 'POST', headers: { ...headers, ...authorization }, body: JSON.stringify(body),
   }, { ...env, ...environment })
+  const get = (path, authorization = {}) => app.request(path, {
+    method: 'GET', headers: { ...authorization },
+  }, { ...env, ...environment })
   assert.equal((await post('/api/auth/register', { ...credentials, confirmPassword: credentials.password })).status, 200)
   const login = await post('/api/auth/login', credentials)
   const auth = { authorization: `Bearer ${(await login.json()).data.token}` }
@@ -41,6 +45,9 @@ async function imageFixture(t, environment = { VOLCENGINE_AGENT_REFERENCE_INPUT:
     }
     if (path.endsWith('/chat/completions')) {
       const next = mock.queue.shift() ?? { toolName: mock.toolName, plan: mock.plan }
+      if (next.status && next.status >= 400) {
+        return Response.json({ error: { message: 'upstream unavailable' } }, { status: next.status })
+      }
       return Response.json({
       id: 'planning-response',
       model: 'test-planner',
@@ -63,7 +70,7 @@ async function imageFixture(t, environment = { VOLCENGINE_AGENT_REFERENCE_INPUT:
     throw new Error(`Unexpected upstream request to ${path}`)
   })
 
-  return { post, auth, mock, upstream }
+  return { post, get, auth, mock, upstream }
 }
 
 test('the local atelier plans craft images and reference edits, and direct mode bypasses planning', async (t) => {
@@ -503,4 +510,111 @@ test('NDJSON clients receive generation stages, and errors after acceptance arri
   const invalid = await post(imagePath, { prompt: '' }, streaming)
   assert.equal(invalid.status, 400)
   assert.equal((await invalid.json()).code, 400)
+})
+
+test('craft guidance covers all 13 Jiangsu cities and supports atlas item fallback', () => {
+  assert.ok(craftGuides.length >= 20)
+  const citiesCovered = new Set(craftGuides.flatMap(({ atlasIds }) => atlasIds.map((id) => id.split('-')[0])))
+  assert.equal(citiesCovered.size, 13)
+  assert.match(imageCraftInstructions('画一把宜兴紫砂壶'), /宜兴紫砂：表现无釉紫泥/)
+  assert.match(imageCraftInstructions('设计南通蓝印花布团扇'), /南通蓝印花布：表现靛蓝/)
+  assert.match(imageCraftInstructions('做一幅扬州漆器螺钿盒'), /扬州漆器：表现深邃温润/)
+  assert.match(imageCraftInstructions('做一个团扇纹样', 'nantong-indigo'), /南通蓝印花布/)
+  assert.equal(imageCraftInstructions('普通风景画'), '')
+  // Caps matched craft guides at 3 so multi-topic prompts stay concise.
+  const many = imageCraftInstructions('融合云锦、苏绣、紫砂、蓝印花布和扬州漆器')
+  assert.equal(many.split('\n').length, 4)
+})
+
+test('planner outages downgrade from vision to text planning, then to direct render with preserved context', async (t) => {
+  const { post, auth, mock, upstream } = await imageFixture(t, { VOLCENGINE_AGENT_REVIEW: 'on' })
+  const streaming = { ...auth, accept: 'application/x-ndjson' }
+  const events = async (response) => (await response.text()).trim().split('\n').map((line) => JSON.parse(line))
+
+  // 1) Vision planner fails -> falls back to text planning, skips review, still renders.
+  mock.queue.push(
+    { status: 503 },
+    { toolName: 'generateImage', plan: { prompt: '只把背景改成宣纸白。', composition: 'square' } },
+  )
+  const textFallback = await post(imagePath, {
+    agent: true, prompt: '只把背景改成宣纸白', image: reference, referenceSize: '1600x2560',
+  }, streaming)
+  const textEvents = (await events(textFallback)).filter(({ type }) => type !== 'ping')
+  assert.deepEqual(
+    textEvents.filter(({ type }) => type === 'stage').map(({ stage }) => stage),
+    ['planning', 'planning_fallback', 'rendering'],
+  )
+  const textResult = textEvents.at(-1)
+  assert.equal(textResult.type, 'result')
+  assert.equal(textResult.data.plan.fallback, 'text')
+  assert.equal(textResult.data.plan.size, '1600x2560')
+  assert.equal(textResult.data.plan.review, undefined)
+  // First call sent image_url (vision); fallback call sent plain text.
+  assert.ok(Array.isArray(upstream[0].body.messages.find(({ role }) => role === 'user').content))
+  assert.equal(typeof upstream[1].body.messages.find(({ role }) => role === 'user').content, 'string')
+  assert.equal(upstream.length, 3)
+
+  // 2) Both vision and text planning fail -> falls back to direct render, keeping size, memory, title and bbox.
+  mock.queue.push({ status: 503 }, { status: 503 })
+  const editRegion = [100, 120, 600, 700]
+  const directFallback = await post(imagePath, {
+    agent: true,
+    prompt: '把选区里的花纹调淡，标题写成「金陵秋韵」',
+    image: reference,
+    referenceSize: '1600x2560',
+    editRegion,
+    memory: { subject: '南京云锦', preserve: '保留边缘金线' },
+  }, streaming)
+  const directEvents = (await events(directFallback)).filter(({ type }) => type !== 'ping')
+  assert.deepEqual(
+    directEvents.filter(({ type }) => type === 'stage').map(({ stage }) => stage),
+    ['planning', 'planning_fallback', 'fallback_direct', 'rendering'],
+  )
+  const directResult = directEvents.at(-1)
+  assert.equal(directResult.type, 'result')
+  assert.equal(directResult.data.plan.fallback, 'direct')
+  assert.equal(directResult.data.plan.size, '1600x2560')
+  assert.deepEqual(directResult.data.plan.memory, {
+    subject: '南京云锦',
+    preserve: '保留边缘金线',
+    title: '金陵秋韵',
+  })
+  const directRender = upstream.at(-1).body
+  assert.match(directRender.prompt, /^只编辑图1<bbox>100 120 600 700<\/bbox>/)
+  assert.match(directRender.prompt, /标题逐字使用「金陵秋韵」/)
+  assert.match(directRender.prompt, /保留要求：保留边缘金线/)
+})
+
+test('quota endpoint reports daily usage in cloud mode and unlimited in local mode', async (t) => {
+  const { get, auth } = await imageFixture(t)
+  assert.equal((await get('/api/ai/image/quota')).status, 401)
+  const localRes = await get('/api/ai/image/quota', auth)
+  assert.equal(localRes.status, 200)
+  assert.deepEqual((await localRes.json()).data, { limit: null, used: 0, remaining: null, unlimited: true })
+
+  t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+    const url = new URL(input)
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: 'quota-artist' })
+    if (url.pathname === '/rest/v1/profiles') return Response.json({ id: 52, status: 1, role: 'user' })
+    if (url.pathname === '/rest/v1/ai_generations' && init.method === 'HEAD') {
+      assert.equal(url.searchParams.get('user_id'), 'eq.52')
+      assert.equal(url.searchParams.get('status'), 'in.(pending,succeeded)')
+      assert.match(url.searchParams.get('created_at'), /^gte\.\d{4}-\d{2}-\d{2}T16:00:00\.000Z$/)
+      return new Response(null, { status: 200, headers: { 'content-range': '*/2' } })
+    }
+    throw new Error(`Unexpected upstream request to ${init.method} ${url.pathname}`)
+  })
+  const cloudEnv = {
+    ...env,
+    AI_DAILY_LIMIT: '5',
+    SUPABASE_URL: 'https://cultural-fixture.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'fixture-public',
+    SUPABASE_SECRET_KEY: 'fixture-secret',
+    UPSTASH_REDIS_REST_URL: '',
+  }
+  const cloudRes = await formalApp.request('/api/ai/image/quota', {
+    headers: { authorization: 'Bearer fixture-token' },
+  }, cloudEnv)
+  assert.equal(cloudRes.status, 200)
+  assert.deepEqual((await cloudRes.json()).data, { limit: 5, used: 2, remaining: 3, unlimited: false })
 })

@@ -45,7 +45,7 @@ const cases = []
 const requests = []
 const suffix = randomBytes(5).toString('hex')
 const password = randomBytes(18).toString('base64url')
-const actors = Object.fromEntries((local ? ['a', 'b', 'admin'] : ['a', 'b', 'admin', 'editor', 'reviewer']).map(role => [role, { username: `audit_${suffix}_${role}` }]))
+const actors = Object.fromEntries(['a', 'b', 'admin', 'editor', 'reviewer'].map(role => [role, { username: `audit_${suffix}_${role}` }]))
 const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVQIHWP4z8DwHwAFgAI/ScL/nwAAAABJRU5ErkJggg==', 'base64')
 
 function start(fetch) {
@@ -178,7 +178,7 @@ try {
   await run('AUTH-02', '受信任的角色初始化、正确及错误密码、未登录拒绝', async () => {
     if (local) {
       const db = readDb()
-      db.users.find(user => user.username === manager.username).role = 'admin'
+      for (const role of ['admin', 'editor', 'reviewer']) db.users.find(user => user.username === actors[role].username).role = role
       writeFileSync(dbFile, JSON.stringify(db))
       app = createLocalApp(root)
     } else {
@@ -195,6 +195,15 @@ try {
     await get('/api/auth/info', { actor: { token: 'invalid' }, status: 401 })
     await get('/api/admin/metrics', { actor: a, status: 403 })
   })
+  await run('AUTH-TOOLS', '个人工具数据隔离和匿名写入拒绝', async () => {
+    await get('/api/ai/image/quota', { actor: a })
+    await get('/api/ai/design/history', { actor: a })
+    await get('/api/collections/celebrity', { actor: a })
+    await post('/api/ai/image/generate', {}, null, 401)
+    await post('/api/works/from-generation', {}, null, 401)
+    await post('/api/passport/sync', { marks: { 'visit:suzhou': 1 } }, a)
+    assert.deepEqual((await post('/api/passport/sync', { marks: {} }, b)).marks, {})
+  }, actorReady(a, b))
   await run('AUTH-03', '资料写入、字段白名单与存储一致性', async () => {
     await put('/api/auth/info', { nickname: '苏作研究者', role: 'admin' }, a)
     const profile = await get('/api/auth/info', { actor: a })
@@ -240,17 +249,15 @@ try {
       assert.ok((await get(`${adminPath}?pageSize=100`, { actor: editor })).records.some(item => item.id === id))
       await get(adminPath, { actor: a, status: 403 })
       if (alias) await get(`/api/${route}/detail/${id}`, { status: 404 })
-      if (metadata) await post(`${path}/status`, { status: local ? 1 : 3 }, editor, 400)
+      if (metadata) await post(`${path}/status`, { status: 3 }, editor, 400)
       await put(path, metadata ? { sourceUrl: 'https://www.ihchina.cn/', licenseNote: '隔离测试记录' } : { description: '隔离测试记录' }, editor)
-      if (!local) {
-        if (type === 'news') await put(`/api/admin/news/${id}`, { title: name, content: '<p>江苏文化</p><div>正文</div>' }, manager)
+      if (!local && type === 'news') await put(`/api/admin/news/${id}`, { title: name, content: '<p>江苏文化</p><div>正文</div>' }, manager)
+      await post(`${path}/status`, { status: 3 }, editor)
+      await post(`${path}/status`, { status: 1 }, editor, 403)
+      if (type === 'news') {
+        await post(`${path}/status`, { status: 4, note: '核对资料' }, reviewer)
+        assert.equal((await get(path, { actor: editor })).status, 4)
         await post(`${path}/status`, { status: 3 }, editor)
-        await post(`${path}/status`, { status: 1 }, editor, 403)
-        if (type === 'news') {
-          await post(`${path}/status`, { status: 4, note: '核对资料' }, reviewer)
-          assert.equal((await get(path, { actor: editor })).status, 4)
-          await post(`${path}/status`, { status: 3 }, editor)
-        }
       }
       assert.equal((await post(`${path}/status`, { status: 1 }, reviewer)).status, 1)
       const table = local ? type : ({ arts: 'traditional_arts', cityFeatures: 'city_features' }[type] || type)
@@ -401,11 +408,21 @@ try {
     await post('/api/reports', body, b, 409)
     await get('/api/admin/reports', { actor: b, status: 403 })
     reportId = (await get('/api/admin/reports', { actor: reviewer })).records.find(item => item.targetId === workId && item.targetType === 'work').id
+    assert.equal((await get(`/api/admin/reports/${reportId}/target`, { actor: reviewer })).id, workId)
     await post(`/api/admin/reports/${reportId}/review`, { action: 'hide' }, reviewer)
     await get(`/api/works/detail/${workId}`, { status: 404 })
     assert.equal((await row(local ? 'reports' : 'content_reports', reportId)).status, 'hidden')
     assert.equal((await row(local ? 'works' : 'user_works', workId)).status, 2)
   }, workReady())
+  await run('ADMIN-02', '后台角色授权和回收', async () => {
+    const list = await get('/api/admin/users?username=' + b.username, { actor: manager })
+    assert.equal(list.total, 1)
+    assert.equal(list.records[0].id, b.id)
+    await put(`/api/admin/users/${b.id}/role`, { expectedRole: 'user', role: 'editor' }, manager)
+    await get('/api/admin/content/news', { actor: b })
+    await put(`/api/admin/users/${b.id}/role`, { expectedRole: 'editor', role: 'user' }, manager)
+    await get('/api/admin/content/news', { actor: b, status: 403 })
+  }, actorReady(manager, b))
   await run('ADMIN-01', '后台统计、操作日志与普通账号拒绝', async () => {
     const metrics = await get('/api/admin/metrics', { actor: manager })
     assert.ok(metrics.counts.profiles >= Object.keys(actors).length)

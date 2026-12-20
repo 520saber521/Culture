@@ -1,3 +1,5 @@
+import { z } from 'zod'
+import { adminContent, requireEditor, requireReviewer, reviewActions, roleChange, statusFilter, transition, editorialBody, reportSchema } from './editorial.js'
 import { validateMarks } from './passport.js'
 import { randomBytes, randomUUID, createHmac, scryptSync, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
@@ -5,10 +7,9 @@ import { join, dirname } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
-import sanitizeHtml from 'sanitize-html'
 import { generateImage, imageRequest } from './image-generation.js'
 import { generationResponse } from './generation-response.js'
-import { atlasItemId, jsonObject, pageParams } from './lib.js'
+import { atlasItemId, camelize, jsonObject, pageParams, snakeObject } from './lib.js'
 
 const types = { 'image/jpeg': 'jpg', 'image/png': 'png', 'image/webp': 'webp' }
 const cities = ['南京','无锡','徐州','常州','苏州','南通','连云港','淮安','盐城','扬州','镇江','泰州','宿迁']
@@ -20,10 +21,6 @@ const reply = (c, data = null, message = '操作成功') => c.json({ code: 200, 
 const error = (status, message) => Object.assign(new Error(message), { status })
 const publicUser = (user) => ({ id: user.id, username: user.username, nickname: user.nickname, avatar: user.avatar || null, email: user.email || null, phone: user.phone || null, bio: user.bio || null, role: user.role || 'user' })
 const hashPassword = (password, salt) => scryptSync(password, salt, 64).toString('hex')
-const validSourceUrl = (value) => {
-  try { return ['http:', 'https:'].includes(new URL(String(value)).protocol) } catch { return false }
-}
-
 export function createLocalApp(root = fileURLToPath(new URL('../.local-data', import.meta.url))) {
   mkdirSync(join(root, 'images'), { recursive: true })
   const dbFile = join(root, 'data.json')
@@ -39,7 +36,8 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   if (!existsSync(dbFile)) save()
   const app = new Hono()
   app.use('*', cors({ origin: 'http://localhost:3000', allowHeaders: ['Content-Type', 'Authorization'], allowMethods: ['GET', 'POST', 'PUT', 'DELETE', 'OPTIONS'] }))
-  app.onError((e, c) => c.json({ code: e.status || 500, message: e.status ? e.message : '本地服务出错', data: null, timestamp: Date.now() }, e.status || 500))
+  app.use('/api/admin/*', async (c, next) => { c.header('Cache-Control', 'private, no-store'); await next() })
+  app.onError((e, c) => e instanceof z.ZodError ? c.json({ code: 400, message: '请求参数无效', data: null, timestamp: Date.now() }, 400) : c.json({ code: e.status || 500, message: e.status ? e.message : '本地服务出错', data: null, timestamp: Date.now() }, e.status || 500))
   const auth = (c) => {
     const token = (c.req.header('authorization') || '').replace(/^Bearer /, '')
     const session = db.sessions.find((item) => item.token === token)
@@ -53,14 +51,21 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     if (user.role !== 'admin') throw error(403, '仅管理员可维护内容')
     return user
   }
+  const staff = (c) => {
+    const { user } = auth(c)
+    if (!['admin', 'editor', 'reviewer'].includes(user.role)) throw error(403, '没有内容管理权限')
+    return user
+  }
   const signedUrl = (c, path) => {
     const exp = Math.floor(Date.now() / 1000) + 3600
     const sig = createHmac('sha256', db.secret).update(`${path}:${exp}`).digest('hex')
     return `${new URL(c.req.url).origin}/api/local-images/${path}?exp=${exp}&sig=${sig}`
   }
+  // Older local comments predate the moderation status field.
+  const activeComment = item => (item.status ?? 1) === 1 && !item.deleted
   const present = (c, work) => {
     const user = db.users.find((item) => item.id === work.userId)
-    return { ...work, imageUrl: signedUrl(c, work.imagePath), userNickname: user?.nickname || user?.username || '用户', userAvatar: user?.avatar || null, userId: work.userId, isPublic: work.isPublic, likeCount: db.likes.filter((item) => item.type === 'work' && item.targetId === work.id).length, collectCount: db.collections.filter((item) => item.type === 'work' && item.targetId === work.id).length, commentCount: db.comments.filter((item) => item.targetType === 'work' && item.targetId === work.id).length }
+    return { ...work, imageUrl: signedUrl(c, work.imagePath), userNickname: user?.nickname || user?.username || '用户', userAvatar: user?.avatar || null, userId: work.userId, isPublic: work.isPublic, likeCount: db.likes.filter((item) => item.type === 'work' && item.targetId === work.id).length, collectCount: db.collections.filter((item) => item.type === 'work' && item.targetId === work.id).length, commentCount: db.comments.filter((item) => activeComment(item) && item.targetType === 'work' && item.targetId === work.id).length }
   }
   const ownedPath = (user, path) => typeof path === 'string' && new RegExp(`^${user.id}/[a-f0-9-]+\\.(jpg|png|webp)$`).test(path)
   const activeWork = (item) => item && item.status !== 2
@@ -72,22 +77,19 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     db.idCounters[key] = id
     return id
   }
-  const contentTypes = {
-    heritage: { key: 'heritage', title: 'name', fields: ['name','description','content','category','city','coverImage','level','history','features','tags','sourceUrl','licenseNote','verifiedAt'] },
-    arts: { key: 'arts', title: 'name', fields: ['name','description','content','category','city','coverImage','artForm','levelLabel','history','features','representatives','sourceUrl','licenseNote','verifiedAt'] },
-    celebrities: { key: 'celebrities', title: 'name', fields: ['name','description','content','city','dynasty','title','field','avatar','achievements','works','birthYear','deathYear','sourceUrl','licenseNote','verifiedAt'] },
-    news: { key: 'news', title: 'title', fields: ['title','summary','content','category','coverImage','source','sourceUrl','licenseNote','verifiedAt'] },
-    cities: { key: 'cities', title: 'name', fields: ['name','code','description','coverImage','sortOrder'] },
-    categories: { key: 'categories', title: 'name', fields: ['name','code','type','description','sortOrder'] },
-    cityFeatures: { key: 'cityFeatures', title: 'name', fields: ['name','city','featureType','description','imageUrl','highlights','level','tips','crowd','season','history','taste','restaurant','sourceUrl','licenseNote','verifiedAt'] },
-  }
-  const configFor = (name) => contentTypes[name] || contentTypes[name === 'city-features' ? 'cityFeatures' : '']
-  const visible = (items) => items.filter((item) => item.status === 1 && !item.deleted)
+  const contentTypes = Object.fromEntries(Object.entries(adminContent).map(([key, config]) => [key, {
+    ...config, key,
+  }]))
+  const configFor = name => Object.hasOwn(contentTypes, name) ? contentTypes[name] : name === 'city-features' ? contentTypes.cityFeatures : null
+  const published = item => item.status === 1 && !item.deleted
+  const publicContent = ({ reviewMessage, submittedBy, updatedBy, ...item }) => item
+  const visible = items => items.filter(published).map(publicContent)
   const publicTarget = (type, id) => {
     if (type === 'work') return publicWork(id)
     const source = { heritage: db.heritage, art: db.arts, celebrity: db.celebrities, news: db.news }[type]
     return source && visible(source).find((item) => item.id === Number(id))
   }
+  const publicComment = id => db.comments.find(item => item.id === id && activeComment(item) && publicTarget(item.targetType, item.targetId))
   const filterContent = (items, c) => {
     const keyword = String(c.req.query('keyword') || '').trim().toLowerCase().slice(0, 100)
     return visible(items).filter((item) => {
@@ -99,11 +101,11 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   }
   const audit = (user, action, type, id) => db.operationLogs.push({ id: nextId(db.operationLogs), operatorId: user.id, action, targetType: type, targetId: id, createTime: new Date().toISOString() })
   const contentDetail = (c, config) => {
-    const item = visible(db[config.key]).find((entry) => entry.id === Number(c.req.param('id')))
+    const item = db[config.key].find((entry) => published(entry) && entry.id === Number(c.req.param('id')))
     if (!item) throw error(404, '内容不存在')
     item.viewCount = (item.viewCount || 0) + 1
     save()
-    return reply(c, item)
+    return reply(c, publicContent(item))
   }
 
   app.get('/api/health', (c) => reply(c, { status: 'ok', mode: 'local' }))
@@ -121,6 +123,10 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     return reply(c, { marks: merged })
   })
 
+  app.get('/api/ai/image/quota', (c) => {
+    auth(c)
+    return reply(c, { limit: null, used: 0, remaining: null, unlimited: true })
+  })
   app.post('/api/ai/image/generate', async (c) => {
     auth(c)
     const request = imageRequest(c, await jsonObject(c))
@@ -347,27 +353,27 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   for (const type of ['work', 'heritage', 'art', 'celebrity', 'news']) app.get(`/api/collections/${type}`, (c) => {
     const { user } = auth(c)
     const source = { work: db.works, heritage: db.heritage, art: db.arts, celebrity: db.celebrities, news: db.news }[type]
-    const records = db.collections.filter((item) => item.userId === user.id && item.type === type).map((item) => source.find((entry) => entry.id === item.targetId)).filter((item) => item && (type === 'work' ? item.isPublic && activeWork(item) : item.status === 1 && !item.deleted)).map((item) => type === 'work' ? present(c, item) : item)
+    const records = db.collections.filter((item) => item.userId === user.id && item.type === type).map((item) => source.find((entry) => entry.id === item.targetId)).filter((item) => item && (type === 'work' ? item.isPublic && activeWork(item) : item.status === 1 && !item.deleted)).map((item) => type === 'work' ? present(c, item) : publicContent(item))
     return reply(c, page(records, c))
   })
   app.get('/api/comments/list', (c) => {
     const targetId = Number(c.req.query('targetId'))
     const targetType = c.req.query('targetType')
     if (!publicTarget(targetType, targetId)) throw error(404, '评论目标不存在')
-    return reply(c, page(db.comments.filter((item) => item.targetType === targetType && item.targetId === targetId).slice().reverse(), c))
+    return reply(c, page(db.comments.filter((item) => activeComment(item) && item.targetType === targetType && item.targetId === targetId).slice().reverse(), c))
   })
   app.post('/api/comments', async (c) => {
     const { user } = auth(c)
     const body = await jsonObject(c)
     if (!publicTarget(body.targetType, body.targetId) || !String(body.content || '').trim()) throw error(400, '评论参数错误')
-    const comment = { id: nextId(db.comments), targetType: body.targetType, targetId: Number(body.targetId), userId: user.id, userNickname: user.nickname, userAvatar: user.avatar || null, content: String(body.content).trim().slice(0, 1000), likeCount: 0, createTime: new Date().toISOString() }
+    const comment = { id: nextId(db.comments), status: 1, targetType: body.targetType, targetId: Number(body.targetId), userId: user.id, userNickname: user.nickname, userAvatar: user.avatar || null, content: String(body.content).trim().slice(0, 1000), likeCount: 0, createTime: new Date().toISOString() }
     db.comments.push(comment)
     save()
     return reply(c, comment.id, '评论成功')
   })
   app.post('/api/comments/like/:id', (c) => {
     const { user } = auth(c)
-    const item = db.comments.find((entry) => entry.id === Number(c.req.param('id')) && publicTarget(entry.targetType, entry.targetId))
+    const item = publicComment(Number(c.req.param('id')))
     if (!item) throw error(404, '评论不存在')
     const index = db.likes.findIndex((entry) => entry.userId === user.id && entry.type === 'comment' && entry.targetId === item.id)
     if (index >= 0) db.likes.splice(index, 1)
@@ -401,7 +407,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   }
   app.post('/api/heritage/like/:id', (c) => {
     const { user } = auth(c)
-    const item = visible(db.heritage).find((entry) => entry.id === Number(c.req.param('id')))
+    const item = db.heritage.find((entry) => published(entry) && entry.id === Number(c.req.param('id')))
     if (!item) throw error(404, '非遗信息不存在')
     const index = db.likes.findIndex((entry) => entry.userId === user.id && entry.type === 'heritage' && entry.targetId === item.id)
     if (index >= 0) db.likes.splice(index, 1)
@@ -411,67 +417,58 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     return reply(c, { liked: index < 0 })
   })
   app.get('/api/admin/content/:type', (c) => {
-    admin(c)
+    staff(c)
     const config = configFor(c.req.param('type'))
     if (!config) throw error(404, '内容类型不存在')
-    return reply(c, page(db[config.key].filter((item) => !item.deleted).slice().reverse(), c))
+    const status = statusFilter(c)
+    const rows = db[config.key].filter(item => !item.deleted && (status === null || item.status === status))
+    rows.sort((a,b) => (b.updateTime || '').localeCompare(a.updateTime || '') || b.id - a.id)
+    return reply(c, page(rows, c))
   })
   app.get('/api/admin/content/:type/:id', (c) => {
-    admin(c)
+    staff(c)
     const config = configFor(c.req.param('type'))
     const item = config && db[config.key].find((entry) => entry.id === Number(c.req.param('id')) && !entry.deleted)
     if (!item) throw error(404, '内容不存在')
     return reply(c, item)
   })
   app.post('/api/admin/content/:type', async (c) => {
-    const user = admin(c)
+    const user = staff(c)
+    requireEditor(user)
     const config = configFor(c.req.param('type'))
     if (!config) throw error(404, '内容类型不存在')
-    const body = await jsonObject(c)
-    const title = String(body[config.title] || '').trim()
-    if (!title || title.length > 200) throw error(400, '标题或名称应为 1-200 字')
-    if ('sourceUrl' in body && (typeof body.sourceUrl !== 'string' || (body.sourceUrl && (!validSourceUrl(body.sourceUrl) || body.sourceUrl.length > 2000)))) throw error(400, '来源链接无效')
-    if ('licenseNote' in body && (typeof body.licenseNote !== 'string' || body.licenseNote.length > 500)) throw error(400, '授权说明无效')
-    const item = { id: nextId(db[config.key]), status: 0, deleted: false, createTime: new Date().toISOString(), updateTime: new Date().toISOString() }
-    for (const field of config.fields) if (field in body) item[field] = field === 'content' ? sanitizeHtml(String(body[field] || '')) : body[field]
-    item[config.title] = title
-    if (config.key === 'cityFeatures' && (!item.city || !['attraction','activity','food'].includes(item.featureType))) throw error(400, '城市和资料类型不能为空')
-    if (config.key === 'categories' && (!item.code || !item.type)) throw error(400, '分类编码和类型不能为空')
-    if (config.key === 'cities' && !item.code) throw error(400, '城市编码不能为空')
+    const body = editorialBody(config, await jsonObject(c), true)
+    const now = new Date().toISOString()
+    const item = { ...body, id: nextId(db[config.key]), status: 0, updatedBy: user.id, deleted: false, createTime: now, updateTime: now }
     db[config.key].push(item)
     audit(user, 'create', config.key, item.id)
     save()
     return reply(c, item.id, '草稿已创建')
   })
   app.put('/api/admin/content/:type/:id', async (c) => {
-    const user = admin(c)
+    const user = staff(c)
+    requireEditor(user)
     const config = configFor(c.req.param('type'))
     const item = config && db[config.key].find((entry) => entry.id === Number(c.req.param('id')) && !entry.deleted)
     if (!item) throw error(404, '内容不存在')
-    const body = await jsonObject(c)
-    if (config.title in body && !String(body[config.title] || '').trim()) throw error(400, '标题或名称不能为空')
-    if (!config.fields.some((field) => field in body)) throw error(400, '没有可更新的字段')
-    if ('sourceUrl' in body && (typeof body.sourceUrl !== 'string' || (body.sourceUrl && (!validSourceUrl(body.sourceUrl) || body.sourceUrl.length > 2000)))) throw error(400, '来源链接无效')
-    if ('licenseNote' in body && (typeof body.licenseNote !== 'string' || body.licenseNote.length > 500)) throw error(400, '授权说明无效')
-    if (item.status === 1 && ['heritage','arts','celebrities','news','cityFeatures'].includes(config.key) && (!validSourceUrl(body.sourceUrl ?? item.sourceUrl) || !String(body.licenseNote ?? item.licenseNote ?? '').trim())) throw error(400, '已发布内容需保留有效的来源链接和授权说明')
-    for (const field of config.fields) if (field in body) item[field] = field === 'content' ? sanitizeHtml(String(body[field] || '')) : body[field]
-    item.updateTime = new Date().toISOString()
+    const body = editorialBody(config, await jsonObject(c))
+    if (![0, 2, 4].includes(item.status)) throw error(409, '请先撤回已发布或待审核的内容')
+    Object.assign(item, body, { status: 0, updatedBy: user.id, updateTime: new Date().toISOString() })
     audit(user, 'update', config.key, item.id)
     save()
     return reply(c, item.id, '保存成功')
   })
   app.post('/api/admin/content/:type/:id/status', async (c) => {
-    const user = admin(c)
+    const user = staff(c)
     const config = configFor(c.req.param('type'))
     const item = config && db[config.key].find((entry) => entry.id === Number(c.req.param('id')) && !entry.deleted)
     if (!item) throw error(404, '内容不存在')
-    const { status } = await jsonObject(c)
-    if (![0, 1, 2].includes(status)) throw error(400, '状态无效')
-    if (status === 1 && ['heritage','arts','celebrities','news','cityFeatures'].includes(config.key) && (!validSourceUrl(item.sourceUrl) || !String(item.licenseNote || '').trim())) throw error(400, '发布前请填写有效的来源链接和授权说明')
-    item.status = status
-    if (status === 1 && ['heritage','arts','celebrities','news','cityFeatures'].includes(config.key)) item.verifiedAt = new Date().toISOString()
-    if (status === 1 && config.key === 'news') item.publishTime = new Date().toISOString()
-    audit(user, ['draft','publish','withdraw'][status], config.key, item.id)
+    const body = await jsonObject(c)
+    const row = snakeObject(item, ['status', 'updated_by', 'submitted_by', 'source_url', 'license_note'])
+    const values = transition(user, config, row, body)
+    Object.assign(item, camelize(values), { updateTime: new Date().toISOString() })
+    const { status } = values
+    audit(user, reviewActions[status], config.key, item.id)
     save()
     return reply(c, { id: item.id, status }, '状态已更新')
   })
@@ -517,27 +514,57 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   })
   app.post('/api/reports', async (c) => {
     const { user } = auth(c)
-    const body = await jsonObject(c)
-    if (!['work','comment'].includes(body.targetType) || !Number.isSafeInteger(body.targetId) || String(body.reason || '').trim().length < 5 || String(body.reason).length > 500) throw error(400, '举报参数无效')
-    const exists = body.targetType === 'work' ? publicWork(body.targetId) : db.comments.some((item) => item.id === body.targetId && publicTarget(item.targetType, item.targetId))
+    const body = reportSchema.parse(await jsonObject(c))
+    const exists = body.targetType === 'work' ? publicWork(body.targetId) : publicComment(body.targetId)
     if (!exists) throw error(404, '举报目标不存在')
     if (db.reports.some((item) => item.reporterId === user.id && item.targetType === body.targetType && item.targetId === body.targetId && item.status === 'pending')) throw error(409, '你已举报过该内容，请等待处理')
-    db.reports.push({ id: nextId(db.reports), reporterId: user.id, targetType: body.targetType, targetId: body.targetId, reason: body.reason.trim(), status: 'pending', createTime: new Date().toISOString() })
+    db.reports.push({ id: nextId(db.reports), reporterId: user.id, targetType: body.targetType, targetId: body.targetId, reason: body.reason, status: 'pending', createTime: new Date().toISOString() })
     save()
     return reply(c, null, '举报已提交')
   })
-  app.get('/api/admin/reports', (c) => { admin(c); return reply(c, page(db.reports.filter((item) => item.status === 'pending').slice().reverse(), c)) })
+  app.get('/api/admin/users', c => {
+    admin(c)
+    const name = c.req.query('username')?.trim()
+    const users = db.users.filter(u => !u.deleted && u.role !== 'exhibition' && (!name || name === u.username))
+      .map(({ id, username, nickname, role = 'user', status = 1 }) => ({ id, username, nickname, role, status }))
+    return reply(c, page(users.reverse(), c))
+  })
+  app.put('/api/admin/users/:id/role', async c => {
+    const body = await jsonObject(c)
+    const actor = admin(c)
+    const id = Number(c.req.param('id'))
+    const { role, expectedRole } = roleChange(actor, id, body)
+    const target = db.users.find(u => u.id === id && !u.deleted && (u.status ?? 1) === 1 && (u.role || 'user') === expectedRole)
+    if (!target) throw error(409, '账号状态已变化或无法调整，请刷新')
+    target.role = role
+    audit(actor, 'role_' + expectedRole + '_' + role, 'profile', id)
+    save()
+    return reply(c, { id, role }, '角色已更新')
+  })
+  const reportTarget = report => report.targetType === 'work' ? publicWork(report.targetId)
+    : publicComment(report.targetId)
+  app.get('/api/admin/reports/:id/target', c => {
+    requireReviewer(staff(c))
+    const report = db.reports.find(item => item.id === Number(c.req.param('id')) && item.status === 'pending')
+    if (!report) throw error(404, '待处理举报不存在')
+    const target = reportTarget(report)
+    if (!target) return reply(c)
+    return reply(c, report.targetType === 'work'
+      ? { id: target.id, title: target.title, description: target.description, imageUrl: signedUrl(c, target.imagePath) }
+      : { content: target.content })
+  })
+  app.get('/api/admin/reports', (c) => { requireReviewer(staff(c)); return reply(c, page(db.reports.filter((item) => item.status === 'pending').slice().reverse(), c)) })
   app.post('/api/admin/reports/:id/review', async (c) => {
-    const user = admin(c)
+    const { action } = await jsonObject(c)
+    const user = staff(c)
+    requireReviewer(user)
     const report = db.reports.find((item) => item.id === Number(c.req.param('id')) && item.status === 'pending')
     if (!report) throw error(404, '待处理举报不存在')
-    const { action } = await jsonObject(c)
     if (!['dismiss','hide'].includes(action)) throw error(400, '处理方式无效')
     if (action === 'hide') {
-      if (report.targetType === 'work') {
-        const work = db.works.find((item) => item.id === report.targetId)
-        if (work) work.status = 2
-      } else removeComments(item => item.id === report.targetId)
+      const target = reportTarget(report)
+      if (!target) throw error(409, '原内容已变化，请刷新')
+      target.status = 2
     }
     report.status = action === 'hide' ? 'hidden' : 'dismissed'
     report.reviewedBy = user.id
@@ -549,9 +576,10 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   app.get('/api/admin/operation-logs', (c) => { admin(c); return reply(c, page(db.operationLogs.slice().reverse(), c)) })
   app.get('/api/admin/metrics', (c) => {
     admin(c)
+    const count = items => items.filter(item => !item.deleted).length
     const since = Date.now() - 7 * 86400000
     const recent = db.metricEvents.filter((item) => Date.parse(item.createTime) >= since)
-    return reply(c, { counts: { profiles: db.users.length, heritage: visible(db.heritage).length, traditional_arts: visible(db.arts).length, celebrities: visible(db.celebrities).length, news: visible(db.news).length, city_features: visible(db.cityFeatures).length, user_works: db.works.length, comments: db.comments.length }, last7Days: { searchRequests: recent.filter((item) => item.type === 'search').length, searchWithResults: recent.filter((item) => item.type === 'search' && item.succeeded).length, workSaveAttempts: recent.filter((item) => item.type === 'work_save').length, workSaveSucceeded: recent.filter((item) => item.type === 'work_save' && item.succeeded).length } })
+    return reply(c, { counts: { profiles: db.users.length, heritage: count(db.heritage), traditional_arts: count(db.arts), celebrities: count(db.celebrities), news: count(db.news), city_features: count(db.cityFeatures), user_works: db.works.length, comments: db.comments.length }, last7Days: { searchRequests: recent.filter((item) => item.type === 'search').length, searchWithResults: recent.filter((item) => item.type === 'search' && item.succeeded).length, workSaveAttempts: recent.filter((item) => item.type === 'work_save').length, workSaveSucceeded: recent.filter((item) => item.type === 'work_save' && item.succeeded).length } })
   })
   app.notFound((c) => c.json({ code: 404, message: '接口不存在', data: null, timestamp: Date.now() }, 404))
   return app

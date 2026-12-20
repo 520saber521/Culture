@@ -61,13 +61,14 @@ test('local content, search and reports follow publication and ownership rules',
   const dir = mkdtempSync(join(tmpdir(), 'cultural-api-'))
   try {
     const app = createLocalApp(dir)
-    for (const username of ['editor', 'reader']) {
+    for (const username of ['editor', 'reader', 'reviewer']) {
       const res = await app.request('/api/auth/register', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password: 'secret123', confirmPassword: 'secret123' }) })
       assert.equal(res.status, 200)
     }
     const file = join(dir, 'data.json')
     const db = JSON.parse(readFileSync(file, 'utf8'))
     db.users[0].role = 'admin'
+    db.users[2].role = 'reviewer'
     writeFileSync(file, JSON.stringify(db))
     const active = createLocalApp(dir)
     const req = async (path, method = 'GET', body, token) => {
@@ -75,16 +76,21 @@ test('local content, search and reports follow publication and ownership rules',
       return { status: res.status, body: await res.json() }
     }
     const editor = (await req('/api/auth/login', 'POST', { username: 'editor', password: 'secret123' })).body.data.token
+    const reviewer = (await req('/api/auth/login', 'POST', { username: 'reviewer', password: 'secret123' })).body.data.token
     const reader = (await req('/api/auth/login', 'POST', { username: 'reader', password: 'secret123' })).body.data.token
     assert.equal((await req('/api/admin/content/heritage', 'POST', { name: '苏州刺绣' }, reader)).status, 403)
     const draft = await req('/api/admin/content/heritage', 'POST', { name: '苏州刺绣', description: '江苏传统工艺' }, editor)
     assert.equal(draft.status, 200)
     const id = draft.body.data
     assert.equal((await req('/api/heritage/list')).body.data.total, 0)
-    assert.equal((await req(`/api/admin/content/heritage/${id}/status`, 'POST', { status: 1 }, editor)).status, 400)
+    assert.equal((await req(`/api/admin/content/heritage/${id}/status`, 'POST', { status: 3 }, editor)).status, 400)
     assert.equal((await req(`/api/admin/content/heritage/${id}`, 'PUT', { sourceUrl: 'https://example.com/source', licenseNote: '已获授权' }, editor)).status, 200)
-    assert.equal((await req(`/api/admin/content/heritage/${id}/status`, 'POST', { status: 1 }, editor)).status, 200)
-    assert.equal((await req(`/api/admin/content/heritage/${id}`, 'PUT', { licenseNote: '' }, editor)).status, 400)
+    const statusPath = `/api/admin/content/heritage/${id}/status`
+    assert.equal((await req(statusPath, 'POST', { status: 1 }, editor)).status, 409)
+    assert.equal((await req(statusPath, 'POST', { status: 3 }, editor)).status, 200)
+    assert.equal((await req(statusPath, 'POST', { status: 1 }, editor)).status, 403)
+    assert.equal((await req(statusPath, 'POST', { status: 1 }, reviewer)).status, 200)
+    assert.equal((await req(`/api/admin/content/heritage/${id}`, 'PUT', { licenseNote: '' }, editor)).status, 409)
     assert.equal((await req('/api/heritage/list?keyword=刺绣')).body.data.total, 1)
     assert.equal((await req(`/api/heritage/detail/${id}`)).body.data.name, '苏州刺绣')
     const comment = await req('/api/comments', 'POST', { targetType: 'heritage', targetId: id, content: '很有代表性的工艺' }, reader)

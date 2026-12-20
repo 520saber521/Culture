@@ -1,7 +1,8 @@
+import { adminContent, requireEditor, requireReviewer, reviewActions, roleChange, statusFilter, transition, editorialBody, reportSchema, cleanContent } from './editorial.js'
 import { validateMarks } from './passport.js'
 import { Hono } from 'hono'
 import { z } from 'zod'
-import sanitizeHtml from 'sanitize-html'
+export { cleanContent } from './editorial.js'
 import { workUploadMaxAge } from '../supabase/functions/_shared/cleanup-work-images.js'
 import { generateImage, imageExtensions, imageRequest, validImageSignature } from './image-generation.js'
 import { generationResponse } from './generation-response.js'
@@ -16,11 +17,6 @@ const targetTables = {
 }
 const workBucket = 'user-works'
 const generationBucket = 'ai-generations'
-const htmlOptions = {
-  allowedTags: ['p', 'br', 'strong', 'em', 's', 'h2', 'h3', 'ul', 'ol', 'li', 'blockquote', 'code', 'pre'],
-  allowedAttributes: {},
-}
-
 export function workImagePath(value) {
   const raw = String(value || '')
   if (/^\d+\/[\w-]+\.(jpg|png|webp)$/.test(raw)) return raw
@@ -31,10 +27,6 @@ export function workImagePath(value) {
     if (position !== -1) return decodeURIComponent(url.pathname.slice(position + marker.length))
   } catch { /* An external legacy image has no storage path. */ }
   return null
-}
-
-export function cleanContent(value) {
-  return sanitizeHtml(value || '', htmlOptions)
 }
 
 async function presentWork(c, work) {
@@ -88,6 +80,7 @@ app.onError((error, c) => {
 app.use('/api/*', async (c, next) => {
   const path = c.req.path
   const method = c.req.method
+  if (path.startsWith('/api/admin/')) c.header('Cache-Control', 'private, no-store')
   let rule = null
   if (method === 'POST' && /^\/api\/auth\/(login|register|refresh)$/.test(path)) rule = ['auth', 10, 60]
   else if (method === 'POST' && path.startsWith('/api/auth/recovery/')) rule = ['recovery', 8, 900]
@@ -125,6 +118,31 @@ app.post('/api/passport/sync', async c => {
   return ok(c, { marks: merged })
 })
 
+function shanghaiDayStartIso(now = Date.now()) {
+  const offset = 8 * 60 * 60 * 1000
+  const local = new Date(now + offset)
+  const startUtc = Date.UTC(local.getUTCFullYear(), local.getUTCMonth(), local.getUTCDate()) - offset
+  return new Date(startUtc).toISOString()
+}
+
+function aiDailyLimit(c) {
+  return Math.min(100, Math.max(1, Number(env(c, 'AI_DAILY_LIMIT', 5)) || 5))
+}
+
+app.get('/api/ai/image/quota', async (c) => {
+  const { profile, admin } = await requireUser(c)
+  const limit = aiDailyLimit(c)
+  const result = await admin.from('ai_generations')
+    .select('id', { count: 'exact', head: true })
+    .eq('user_id', profile.id)
+    .in('status', ['pending', 'succeeded'])
+    .gte('created_at', shanghaiDayStartIso())
+  assertDb(result)
+  const used = result.count ?? 0
+  c.header('Cache-Control', 'private, no-store')
+  return ok(c, { limit, used, remaining: Math.max(0, limit - used), unlimited: false })
+})
+
 app.post('/api/ai/image/generate', async (c) => {
   const { profile, admin } = await requireUser(c)
   // Count per account so refreshing the access token does not open a new bucket.
@@ -132,7 +150,7 @@ app.post('/api/ai/image/generate', async (c) => {
   const body = await jsonObject(c)
   const sourceId = atlasItemId(body.atlasItemId)
   const request = imageRequest(c, body)
-  const dailyLimit = Math.min(100, Math.max(1, Number(env(c, 'AI_DAILY_LIMIT', 5)) || 5))
+  const dailyLimit = aiDailyLimit(c)
   const reservation = await admin.rpc('reserve_ai_generation', { p_user_id: profile.id, p_daily_limit: dailyLimit })
   if (reservation.error) {
     if (reservation.error.message.includes('daily image generation limit reached')) throw new AppError(429, '今日生图额度已用完')
@@ -255,23 +273,6 @@ app.put('/api/admin/news/:id', async (c) => {
   return ok(c, result.data.id, '保存成功')
 })
 
-const adminText = (length) => z.string().trim().max(length)
-const validSourceUrl = (value) => {
-  try { return ['http:', 'https:'].includes(new URL(String(value)).protocol) } catch { return false }
-}
-const adminMetadata = {
-  sourceUrl: adminText(2000), licenseNote: adminText(500),
-}
-const adminContent = {
-  heritage: { table: 'heritage', required: 'name', fields: { name: adminText(100), description: adminText(500), content: adminText(100000), category: adminText(50), city: adminText(50), coverImage: adminText(2000), level: z.number().int().min(0).max(10), history: adminText(10000), features: z.array(adminText(200)).max(30), tags: z.array(adminText(30)).max(20), ...adminMetadata } },
-  arts: { table: 'traditional_arts', required: 'name', fields: { name: adminText(100), description: adminText(500), content: adminText(100000), category: adminText(50), city: adminText(50), coverImage: adminText(2000), artForm: adminText(50), levelLabel: adminText(30), history: adminText(10000), features: z.array(adminText(200)).max(30), representatives: z.array(adminText(200)).max(30), ...adminMetadata } },
-  celebrities: { table: 'celebrities', required: 'name', fields: { name: adminText(50), description: adminText(500), content: adminText(100000), city: adminText(50), dynasty: adminText(50), title: adminText(100), field: adminText(50), avatar: adminText(2000), achievements: z.array(adminText(200)).max(30), works: z.array(adminText(200)).max(30), birthYear: z.number().int(), deathYear: z.number().int(), ...adminMetadata } },
-  news: { table: 'news', required: 'title', fields: { title: adminText(200), summary: adminText(500), content: adminText(100000), category: adminText(50), coverImage: adminText(2000), source: adminText(100), ...adminMetadata } },
-  cities: { table: 'cities', required: 'name', fields: { name: adminText(50), code: adminText(20), description: adminText(500), coverImage: adminText(2000), sortOrder: z.number().int() } },
-  categories: { table: 'categories', required: 'name', fields: { name: adminText(50), code: adminText(50), type: adminText(30), description: adminText(200), sortOrder: z.number().int() } },
-  cityFeatures: { table: 'city_features', required: 'name', fields: { name: adminText(100), city: adminText(50), featureType: z.enum(['attraction', 'activity', 'food']), description: adminText(10000), imageUrl: adminText(2000), highlights: z.array(adminText(100)).max(20), level: adminText(50), tips: adminText(1000), crowd: adminText(100), season: adminText(100), history: adminText(10000), taste: adminText(200), restaurant: adminText(200), ...adminMetadata } },
-}
-
 async function adminContext(c) {
   const user = await requireUser(c)
   if (!['admin', 'editor', 'reviewer'].includes(user.profile.role)) throw new AppError(403, '没有内容管理权限')
@@ -281,18 +282,6 @@ async function adminContext(c) {
   return { ...user, config }
 }
 
-const publishMetadataTables = new Set(['heritage', 'traditional_arts', 'celebrities', 'news', 'city_features'])
-function requireEditor(profile) {
-  if (!['admin', 'editor'].includes(profile.role)) throw new AppError(403, '没有编辑权限')
-}
-function requireReviewer(profile) {
-  if (!['admin', 'reviewer'].includes(profile.role)) throw new AppError(403, '没有审核权限')
-}
-function checkPublishMetadata(table, record) {
-  if (publishMetadataTables.has(table) && (!validSourceUrl(record.source_url) || !String(record.license_note || '').trim())) {
-    throw new AppError(400, '请填写有效的来源链接和授权说明')
-  }
-}
 async function readEditorialRecord(admin, table, id) {
   const record = assertDb(await admin.from(table).select('*').eq('id', id).eq('deleted', false).maybeSingle())
   if (!record) throw new AppError(404, '内容不存在')
@@ -334,7 +323,10 @@ async function invalidateContent(c, table, id) {
 app.get('/api/admin/content/:type', async (c) => {
   const { admin, config } = await adminContext(c)
   const { pageNum, pageSize, from, to } = pageParams(c)
-  const result = await admin.from(config.table).select('*', { count: 'exact' }).eq('deleted', false).order('updated_at', { ascending: false }).range(from, to)
+  const status = statusFilter(c)
+  let query = admin.from(config.table).select('*', { count: 'exact' }).eq('deleted', false)
+  if (status !== null) query = query.eq('status', status)
+  const result = await query.order('updated_at', { ascending: false }).order('id', { ascending: false }).range(from, to)
   assertDb(result)
   return ok(c, pageResult(result.data, result.count || 0, pageNum, pageSize))
 })
@@ -349,13 +341,7 @@ app.get('/api/admin/content/:type/:id', async (c) => {
 app.post('/api/admin/content/:type', async (c) => {
   const { profile, admin, config } = await adminContext(c)
   requireEditor(profile)
-  const body = z.strictObject(config.fields).partial().parse(await jsonObject(c))
-  if (body.sourceUrl && !validSourceUrl(body.sourceUrl)) throw new AppError(400, '来源链接需为 HTTP 或 HTTPS 地址')
-  if (!body[config.required]) throw new AppError(400, '缺少必填标题或名称')
-  if (config.table === 'categories' && (!body.code || !body.type)) throw new AppError(400, '分类编码和类型不能为空')
-  if (config.table === 'cities' && !body.code) throw new AppError(400, '城市编码不能为空')
-  if (config.table === 'city_features' && (!body.city || !body.featureType)) throw new AppError(400, '城市和资料类型不能为空')
-  if (body.content) body.content = cleanContent(body.content)
+  const body = editorialBody(config, await jsonObject(c), true)
   const values = { ...snakeObject(body, Object.keys(config.fields).map((key) => key.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`))), status: 0, updated_by: profile.id }
   const record = assertDb(await admin.from(config.table).insert(values).select('id').single())
   await audit(admin, profile.id, 'create', c.req.param('type'), record.id)
@@ -367,13 +353,9 @@ app.put('/api/admin/content/:type/:id', async (c) => {
   const { profile, admin, config } = await adminContext(c)
   requireEditor(profile)
   const id = adminId(c)
-  const body = z.strictObject(config.fields).partial().parse(await jsonObject(c))
-  if (body.sourceUrl && !validSourceUrl(body.sourceUrl)) throw new AppError(400, '来源链接需为 HTTP 或 HTTPS 地址')
-  if (!Object.keys(body).length) throw new AppError(400, '没有可更新的字段')
-  if (config.required in body && !body[config.required]) throw new AppError(400, '标题或名称不能为空')
+  const body = editorialBody(config, await jsonObject(c))
   const current = await readEditorialRecord(admin, config.table, id)
   if (![0, 2, 4].includes(current.status)) throw new AppError(409, '请先撤回已发布或待审核的内容')
-  if (body.content) body.content = cleanContent(body.content)
   const values = snakeObject(body, Object.keys(config.fields).map((key) => key.replace(/[A-Z]/g, (char) => `_${char.toLowerCase()}`)))
   await updateEditorialRecord(admin, config.table, current, { ...values, status: 0, updated_by: profile.id })
   await audit(admin, profile.id, 'update', c.req.param('type'), id)
@@ -384,34 +366,12 @@ app.put('/api/admin/content/:type/:id', async (c) => {
 app.post('/api/admin/content/:type/:id/status', async (c) => {
   const { profile, admin, config } = await adminContext(c)
   const id = adminId(c)
-  const { status, note } = z.object({ status: z.number().int().min(0).max(4), note: adminText(500).optional() }).parse(await jsonObject(c))
+  const body = await jsonObject(c)
   const record = await readEditorialRecord(admin, config.table, id)
-  const values = { status }
-  if (status === 3) {
-    requireEditor(profile)
-    if (![0, 2, 4].includes(record.status)) throw new AppError(409, '只有草稿或退回的内容可提交审核')
-    checkPublishMetadata(config.table, record)
-    Object.assign(values, { submitted_by: profile.id, review_message: null })
-  } else if (status === 1 || status === 4) {
-    requireReviewer(profile)
-    if (record.status !== 3) throw new AppError(409, '内容尚未提交审核')
-    if ([record.submitted_by, record.updated_by].includes(profile.id)) throw new AppError(403, '请由另一位审核人处理')
-    if (status === 1) {
-      checkPublishMetadata(config.table, record)
-      if (publishMetadataTables.has(config.table)) values.verified_at = new Date().toISOString()
-      if (config.table === 'news') values.publish_time = new Date().toISOString()
-    } else if (!note) throw new AppError(400, '请填写退回原因')
-    values.review_message = note || null
-  } else if (status === 2) {
-    requireReviewer(profile)
-    if (record.status !== 1) throw new AppError(409, '只有已发布的内容可下架')
-  } else {
-    requireEditor(profile)
-    if (record.status !== 3 || (record.submitted_by !== profile.id && profile.role !== 'admin')) throw new AppError(403, '只有提交者或管理员可以撤回送审')
-    values.submitted_by = null
-  }
+  const values = transition(profile, config, record, body)
+  const { status } = values
   await updateEditorialRecord(admin, config.table, record, values)
-  await audit(admin, profile.id, ['cancel_review', 'publish', 'withdraw', 'submit_review', 'request_changes'][status], c.req.param('type'), id)
+  await audit(admin, profile.id, reviewActions[status], c.req.param('type'), id)
   await invalidateContent(c, config.table, id)
   return ok(c, { id, status }, '状态已更新')
 })
@@ -425,6 +385,30 @@ app.delete('/api/admin/content/:type/:id', async (c) => {
   await audit(admin, profile.id, 'delete', c.req.param('type'), id)
   await invalidateContent(c, config.table, id)
   return ok(c, null, '内容已删除')
+})
+
+app.get('/api/admin/users', async c => {
+  const { profile, admin } = await requireUser(c)
+  if (profile.role !== 'admin') throw new AppError(403, '仅管理员可查看账号')
+  const { pageNum, pageSize, from, to } = pageParams(c)
+  const name = c.req.query('username')?.trim()
+  let query = admin.from('profiles').select('id,username,nickname,role,status', { count: 'exact' })
+    .eq('deleted', false).neq('role', 'exhibition')
+  if (name) query = query.eq('username', name)
+  const result = await query.order('id', { ascending: false }).range(from, to)
+  assertDb(result)
+  return ok(c, pageResult(result.data, result.count || 0, pageNum, pageSize))
+})
+
+app.put('/api/admin/users/:id/role', async c => {
+  const { profile, admin } = await requireUser(c)
+  const id = adminId(c)
+  const { role, expectedRole } = roleChange(profile, id, await jsonObject(c))
+  const changed = assertDb(await admin.rpc('change_staff_role', {
+    p_actor: profile.id, p_target: id, p_expected: expectedRole, p_role: role,
+  }))
+  if (!changed) throw new AppError(409, '账号状态已变化或无法调整，请刷新')
+  return ok(c, { id, role }, '角色已更新')
 })
 
 app.get('/api/admin/operation-logs', async (c) => {
@@ -458,19 +442,34 @@ app.get('/api/admin/reports', async (c) => {
   return ok(c, pageResult(result.data, result.count || 0, pageNum, pageSize))
 })
 
+app.get('/api/admin/reports/:id/target', async c => {
+  const { profile, admin } = await requireUser(c)
+  requireReviewer(profile)
+  const report = assertDb(await admin.from('content_reports').select('target_id,target_type')
+    .eq('id', adminId(c)).eq('status', 'pending').maybeSingle())
+  if (!report) throw new AppError(404, '待处理举报不存在')
+  if (report.target_type === 'work') {
+    const work = assertDb(await admin.from('user_works').select('id,title,description,image_url,is_public')
+      .eq('id', report.target_id).eq('status', 1).eq('deleted', false).eq('is_public', 1).maybeSingle())
+    return ok(c, work ? await presentWork(c, work) : null)
+  }
+  const comment = assertDb(await admin.from('comments').select('content,target_type,target_id')
+    .eq('id', report.target_id).eq('status', 1).eq('deleted', false).maybeSingle())
+  if (!comment) return ok(c, null)
+  try { await requirePublicTarget(c, comment.target_type, comment.target_id) }
+  catch (error) { if (error.status === 404) return ok(c, null); throw error }
+  return ok(c, { content: comment.content })
+})
+
 app.post('/api/admin/reports/:id/review', async (c) => {
   const { profile, admin } = await requireUser(c)
   requireReviewer(profile)
   const id = adminId(c)
   const { action } = z.object({ action: z.enum(['dismiss', 'hide']) }).parse(await jsonObject(c))
-  const report = assertDb(await admin.from('content_reports').select('*').eq('id', id).eq('status', 'pending').maybeSingle())
-  if (!report) throw new AppError(404, '待处理举报不存在')
-  if (action === 'hide') {
-    const table = report.target_type === 'work' ? 'user_works' : 'comments'
-    assertDb(await admin.from(table).update({ status: 2 }).eq('id', report.target_id))
-  }
-  assertDb(await admin.from('content_reports').update({ status: action === 'hide' ? 'hidden' : 'dismissed', reviewed_by: profile.id, reviewed_at: new Date().toISOString() }).eq('id', id))
-  await audit(admin, profile.id, action === 'hide' ? 'hide' : 'dismiss', report.target_type, report.target_id)
+  const reviewed = assertDb(await admin.rpc('review_content_report', {
+    p_actor: profile.id, p_report: id, p_action: action,
+  }))
+  if (!reviewed) throw new AppError(409, '举报或原内容已变化，请刷新')
   return ok(c, null, '举报已处理')
 })
 
@@ -973,11 +972,7 @@ app.post('/api/comments/like/:id', async (c) => {
 
 app.post('/api/reports', async (c) => {
   const { profile, admin } = await requireUser(c)
-  const body = z.object({
-    targetType: z.enum(['work', 'comment']),
-    targetId: z.number().int().positive(),
-    reason: z.string().trim().min(5).max(500),
-  }).parse(await jsonObject(c))
+  const body = reportSchema.parse(await jsonObject(c))
   if (body.targetType === 'work') await requirePublicTarget(c, 'work', body.targetId)
   else {
     const comment = assertDb(await admin.from('comments').select('target_type,target_id').eq('id', body.targetId).eq('status', 1).eq('deleted', false).maybeSingle())

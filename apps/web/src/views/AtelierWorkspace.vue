@@ -28,10 +28,13 @@ let clock = null
 let generationController = null
 const stageLabels = {
   planning: '正在整理创作指令',
+  planning_fallback: '看图规划超时，改用文字规划',
+  fallback_direct: '助手暂不可用，已切换为直接生成',
   rendering: '正在生成画面',
   reviewing: '正在检查画面是否符合要求',
   revising: '发现不符之处，正在修正重绘',
 }
+const quota = ref(null)
 const memoryFields = [
   { key: 'subject', label: '主体', max: 180, hint: '例如：一只衬着云纹的白鹤' },
   { key: 'style', label: '画风', max: 180, hint: '例如：工笔设色，低饱和' },
@@ -422,9 +425,23 @@ async function generate(turn) {
     generationController = null
     turn.stage = ''
     busy.value = false
+    loadQuota()
     persist()
     scrollBottom()
   }
+}
+async function loadQuota() {
+  if (!getToken()) {
+    quota.value = null
+    return
+  }
+  const result = await get('/ai/image/quota')
+  if (result.code === 200 && result.data) quota.value = result.data
+}
+function fallbackNote(fallback) {
+  if (fallback === 'text') return '规划提示：看图规划超时，已自动改用文字规划完成。'
+  if (fallback === 'direct') return '规划提示：生图助手暂时繁忙，已自动降级为直接生成并保留原图尺寸与画稿记忆。'
+  return ''
 }
 function stopWaiting() {
   generationController?.abort()
@@ -660,6 +677,7 @@ onMounted(async () => {
   if (!active.value) newSession(false)
   ready.value = true
   acceptInspiration()
+  loadQuota()
   // A reload drops the in-flight request; never leave a turn spinning forever.
   for (const session of sessions.value) {
     for (const turn of session.turns) {
@@ -710,6 +728,15 @@ onBeforeUnmount(() => {
         <button type="button" class="mobile-menu" aria-label="打开创作档案" @click="sidebarOpen = true">☰</button>
         <h1>{{ turns.length ? active?.title : '江苏造物手帖' }}</h1>
         <div class="header-right">
+          <span
+            v-if="quota && !quota.unlimited"
+            class="header-quota"
+            :class="{ 'is-exhausted': quota.remaining === 0 }"
+            :title="`每日共 ${quota.limit} 次生图额度，已使用 ${quota.used} 次`"
+          >
+            今日余 {{ quota.remaining }}/{{ quota.limit }} 次
+          </span>
+          <span v-else-if="quota?.unlimited" class="header-quota">本地模式 · 不限次</span>
           <span class="ink-dot" aria-hidden="true"></span>
           <span class="header-index">{{ String(turns.length).padStart(2, '0') }} 轮</span>
         </div>
@@ -781,6 +808,7 @@ onBeforeUnmount(() => {
               <details v-if="turn.status === 'done' && turn.plan" class="artwork-plan">
                 <summary>查看生图指令 <span>{{ turn.plan.size.replace('x', ' × ') }}</span></summary>
                 <p>{{ turn.plan.prompt }}</p>
+                <p v-if="turn.plan.fallback" class="artwork-review is-flagged">{{ fallbackNote(turn.plan.fallback) }}</p>
                 <p v-if="turn.plan.review" class="artwork-review" :class="{ 'is-flagged': !turn.plan.review.passed }">{{ reviewNote(turn.plan.review) }}</p>
               </details>
               <details v-if="turn.status === 'done' && turn.plan?.memory" class="artwork-plan artwork-memory">
@@ -1151,6 +1179,16 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
 }
 .ink-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--brand-red); }
 .header-index { font-variant-numeric: tabular-nums; color: var(--ink-secondary); }
+.header-quota {
+  padding: 2px var(--sp-2);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+}
+.header-quota.is-exhausted { color: var(--brand-red); border-color: var(--brand-red); }
 .mobile-menu {
   display: none;
   width: 44px;

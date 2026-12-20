@@ -9,6 +9,7 @@
           <div class="cover-links">
             <BrandButton class="cover-action" @click="openCities">选择城市</BrandButton>
             <RouterLink class="ui-btn-text" to="/passport">文化护照 ↗</RouterLink>
+            <RouterLink class="ui-btn-text" to="/pavilion/xuzhou">徐州数字展馆 ↗</RouterLink>
           </div>
         </div>
         <div class="cover-art">
@@ -46,6 +47,7 @@
               </li>
             </ul>
             <div class="rail-actions">
+              <RouterLink v-if="selectedCity.id === 'xuzhou'" class="rail-link" to="/pavilion/xuzhou">徐州数字展馆 ↗</RouterLink>
               <RouterLink
                 class="rail-link rail-link--primary"
                 :to="{ path: '/', query: { atlas: '1', city: selectedCity.id } }"

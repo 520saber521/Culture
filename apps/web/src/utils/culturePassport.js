@@ -5,7 +5,7 @@ export const cityStamps = [
   { cityId: 'nanjing', name: '南京', seal: '金陵\n锦绣', motto: '山水城林，经纬云锦', color: '#9E313C', pavilionPath: '/culture?city=南京' },
   { cityId: 'suzhou', name: '苏州', seal: '姑苏\n园影', motto: '一园一曲，一针一线', color: '#3E6B5C', pavilionPath: '/culture?city=苏州' },
   { cityId: 'wuxi', name: '无锡', seal: '太湖\n陶韵', motto: '太湖清气，泥火匠心', color: '#8A523B', pavilionPath: '/culture?city=无锡' },
-  { cityId: 'xuzhou', name: '徐州', seal: '彭城\n汉风', motto: '汉风入石，乡音入心', color: '#7A4632', pavilionPath: '/culture?city=徐州' },
+  { cityId: 'xuzhou', name: '徐州', seal: '彭城\n汉风', motto: '汉风入石，乡音入心', color: '#7A4632', pavilionPath: '/pavilion/xuzhou' },
   { cityId: 'changzhou', name: '常州', seal: '龙城\n留青', motto: '竹上留青，运河留声', color: '#586A42', pavilionPath: '/culture?city=常州' },
   { cityId: 'nantong', name: '南通', seal: '江海\n蓝印', motto: '江海有声，蓝白有纹', color: '#385778', pavilionPath: '/culture?city=南通' },
   { cityId: 'lianyungang', name: '连云港', seal: '海州\n山海', motto: '山海之间，古调悠长', color: '#456D7D', pavilionPath: '/culture?city=连云港' },

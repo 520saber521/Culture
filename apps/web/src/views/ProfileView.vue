@@ -5,7 +5,7 @@
       <header class="identity-header">
         <button class="identity-avatar" aria-label="编辑头像和资料" @click="openEditProfile"><el-avatar :src="avatar" :size="80">{{ nickname.slice(0,1) || '我' }}</el-avatar></button>
         <div class="identity-copy"><p class="username">@{{ username || '—' }}</p><h1>{{ nickname || '文化同好' }}<span>的文化小集</span></h1><p class="bio">{{ signature || '从一份喜欢开始，慢慢收集自己的江苏。' }}</p></div>
-        <div class="identity-actions"><button class="outline-button" @click="openEditProfile">编辑资料 <span>↗</span></button><el-dropdown trigger="click" @command="handleAccountCommand"><button class="account-button" aria-label="账户设置">•••</button><template #dropdown><el-dropdown-menu><el-dropdown-item command="edit">个人资料与联系方式</el-dropdown-item><el-dropdown-item command="recovery">设置恢复码</el-dropdown-item><el-dropdown-item v-if="canManageNews" command="editorial">文化动态编辑台</el-dropdown-item><el-dropdown-item command="logout" :disabled="loggingOut">{{ loggingOut ? '正在退出…' : '退出登录' }}</el-dropdown-item></el-dropdown-menu></template></el-dropdown></div>
+        <div class="identity-actions"><button class="outline-button" @click="openEditProfile">编辑资料 <span>↗</span></button><el-dropdown trigger="click" @command="handleAccountCommand"><button class="account-button" aria-label="账户设置">•••</button><template #dropdown><el-dropdown-menu><el-dropdown-item command="edit">个人资料与联系方式</el-dropdown-item><el-dropdown-item command="recovery">设置恢复码</el-dropdown-item><el-dropdown-item v-if="canManageNews" command="editorial">管理后台</el-dropdown-item><el-dropdown-item command="logout" :disabled="loggingOut">{{ loggingOut ? '正在退出…' : '退出登录' }}</el-dropdown-item></el-dropdown-menu></template></el-dropdown></div>
         <div v-if="profileError" class="identity-error" role="status">个人资料暂未同步 <button class="text-link" @click="loadProfile">重试</button></div>
       </header>
       <div class="archive-index"><nav aria-label="个人内容目录"><a href="#my-exhibition">作品选页 <span>{{ worksReady ? works.length : '—' }}</span></a><a href="#my-collections">灵感收藏 <span>{{ collectionReady ? collections.length : '—' }}</span></a></nav><span class="like-count">作品获赞 <b>{{ worksReady ? totalLikes : '—' }}</b></span></div>
@@ -193,7 +193,7 @@ function setCollectionFilter(id){collectionFilter.value=id;showAllCollections.va
 function handleAccountCommand(command) {
   if (command === 'edit') openEditProfile()
   else if (command === 'recovery') router.push('/profile/recovery')
-  else if (command === 'editorial') router.push('/admin/news')
+  else if (command === 'editorial') router.push('/admin')
   else if (command === 'logout') logout()
 }
 async function allPages(fetcher){const items=[];for(let pageNum=1;;pageNum++){const result=await fetcher({pageNum,pageSize:100});if(result.code!==200||!Array.isArray(result.data?.records))throw new Error('load');items.push(...result.data.records);if(pageNum >= (Number(result.data.pages)||1))return items}}
