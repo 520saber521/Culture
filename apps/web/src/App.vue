@@ -15,7 +15,7 @@ const isWorkspace = computed(() => route.matched[0]?.path === '/design')
     <div class="site-content">
       <RouterView v-slot="{ Component }">
         <Transition name="page-transition" mode="out-in">
-          <component :is="Component" />
+          <component :is="Component" :key="route.meta.pavilion ? route.path : undefined" />
         </Transition>
       </RouterView>
     </div>

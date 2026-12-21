@@ -1,0 +1,42 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 675" role="img">
+  <title>弶港渔民号子 · 一领众和的节奏关系示意</title>
+  <defs>
+    <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h8M0 4h4" stroke="#8d6a42" opacity=".075"/></pattern>
+    <path id="wave" d="M0 0q30-19 60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0" stroke="#cdd6bc" stroke-width="3" fill="none"/>
+  <g id="worker">
+    <path d="M-26-30L-41 0H-24L0-25L21 0H39L10-52Z"/>
+    <path d="M-31-27Q-34-79 4-96L23-82L14-33Z" fill="#42695e"/>
+    <circle cx="13" cy="-98" r="15"/>
+    <path d="M-18-112L3-133L53-109L-15-104Z" fill="#c19451"/>
+    <path d="M6-76L23-52L65-60" stroke="#213b3b" stroke-width="14" fill="none" stroke-linecap="round"/>
+  </g>
+  <g id="boat">
+    <path d="M0 0Q222 71 488-3L423 58H77Z"/>
+    <path d="M22 16Q241 77 456 14" fill="none" stroke="#b48b53" stroke-width="5"/>
+    <path d="M122 23V-201M107-173L274-141M110-7L257-32" fill="none" stroke="#263e3a" stroke-width="7"/>
+    <path d="M130-164L270-137Q250-95 261-40L132-11Z" fill="#aa4f33"/>
+    <path d="M132-132L260-115M132-98L256-91M132-60L257-65" stroke="#e6b272" stroke-width="3"/>
+  </g>
+  </defs>
+  <path fill="#f6edda" d="M0 0h1000v675H0z"/>
+  <path fill="url(#grain)" d="M0 0h1000v675H0z"/>
+  <g fill="#263e3a" font-family="SimSun,serif">
+    <text x="76" y="95" font-size="42" letter-spacing="7">一领众和</text>
+    <text x="920" y="90" text-anchor="end" font-size="22">呼应关系示意，非演唱曲谱</text>
+    <path d="M74 135H927M74 531H927" stroke="#b7a684" stroke-width="2"/>
+    <g transform="translate(78 166)"><use xlink:href="#boat" transform="translate(13 96) scale(.42)"/><text font-size="29" x="77" y="165">领唱</text>
+      <use xlink:href="#worker" transform="translate(40 304) scale(.64)"/><use xlink:href="#worker" transform="translate(104 304) scale(.64)"/><use xlink:href="#worker" transform="translate(168 304) scale(.64)"/>
+      <text font-size="29" x="77" y="342">应和</text></g>
+    <path d="M330 246H920M330 424H920" stroke="#a7a48a" stroke-width="3"/>
+    <path d="M383 247L517 424L684 246L844 424" fill="none" stroke="#ad9b78" stroke-dasharray="7 7" stroke-width="3"/>
+    <g transform="translate(383 246)" fill="#ba4331"><rect x="-53" y="-15" width="10" rx="5" height="30"/><rect x="-37" y="-30" width="10" rx="5" height="60"/><rect x="-21" y="-45" width="10" rx="5" height="90"/><rect x="-5" y="-62" width="10" rx="5" height="124"/><rect x="11" y="-44" width="10" rx="5" height="88"/><rect x="27" y="-31" width="10" rx="5" height="62"/><rect x="43" y="-16" width="10" rx="5" height="32"/></g>
+    <g transform="translate(517 424)" fill="#326965"><rect x="-53" y="-15" width="10" rx="5" height="30"/><rect x="-37" y="-30" width="10" rx="5" height="60"/><rect x="-21" y="-45" width="10" rx="5" height="90"/><rect x="-5" y="-62" width="10" rx="5" height="124"/><rect x="11" y="-44" width="10" rx="5" height="88"/><rect x="27" y="-31" width="10" rx="5" height="62"/><rect x="43" y="-16" width="10" rx="5" height="32"/></g>
+    <g transform="translate(684 246)" fill="#ba4331"><rect x="-53" y="-15" width="10" rx="5" height="30"/><rect x="-37" y="-30" width="10" rx="5" height="60"/><rect x="-21" y="-45" width="10" rx="5" height="90"/><rect x="-5" y="-62" width="10" rx="5" height="124"/><rect x="11" y="-44" width="10" rx="5" height="88"/><rect x="27" y="-31" width="10" rx="5" height="62"/><rect x="43" y="-16" width="10" rx="5" height="32"/></g>
+    <g transform="translate(844 424)" fill="#326965"><rect x="-53" y="-15" width="10" rx="5" height="30"/><rect x="-37" y="-30" width="10" rx="5" height="60"/><rect x="-21" y="-45" width="10" rx="5" height="90"/><rect x="-5" y="-62" width="10" rx="5" height="124"/><rect x="11" y="-44" width="10" rx="5" height="88"/><rect x="27" y="-31" width="10" rx="5" height="62"/><rect x="43" y="-16" width="10" rx="5" height="32"/></g>
+    <text x="919" y="622" text-anchor="end" font-size="24">由左向右读　→</text>
+  </g>
+  <g font-family="SimSun,serif" font-size="22" fill="#665138" transform="translate(46 626)">
+    <rect x="0" y="-17" width="7" height="22" fill="#a32833"/>
+    <text x="18" y="2">江苏文创　·　示意图解</text>
+  </g>
+</svg>

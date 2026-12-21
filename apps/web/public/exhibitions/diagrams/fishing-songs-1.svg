@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 675" role="img">
+  <title>弶港渔民号子 · 船上协作情境示意</title>
+  <defs>
+    <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h8M0 4h4" stroke="#8d6a42" opacity=".075"/></pattern>
+    <path id="wave" d="M0 0q30-19 60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0t60 0" stroke="#cdd6bc" stroke-width="3" fill="none"/>
+  <g id="worker">
+    <path d="M-26-30L-41 0H-24L0-25L21 0H39L10-52Z"/>
+    <path d="M-31-27Q-34-79 4-96L23-82L14-33Z" fill="#42695e"/>
+    <circle cx="13" cy="-98" r="15"/>
+    <path d="M-18-112L3-133L53-109L-15-104Z" fill="#c19451"/>
+    <path d="M6-76L23-52L65-60" stroke="#213b3b" stroke-width="14" fill="none" stroke-linecap="round"/>
+  </g>
+  <g id="boat">
+    <path d="M0 0Q222 71 488-3L423 58H77Z"/>
+    <path d="M22 16Q241 77 456 14" fill="none" stroke="#b48b53" stroke-width="5"/>
+    <path d="M122 23V-201M107-173L274-141M110-7L257-32" fill="none" stroke="#263e3a" stroke-width="7"/>
+    <path d="M130-164L270-137Q250-95 261-40L132-11Z" fill="#aa4f33"/>
+    <path d="M132-132L260-115M132-98L256-91M132-60L257-65" stroke="#e6b272" stroke-width="3"/>
+  </g>
+  </defs>
+  <path fill="#f6edda" d="M0 0h1000v675H0z"/>
+  <path fill="url(#grain)" d="M0 0h1000v675H0z"/>
+  <g fill="#263e3a" font-family="SimSun,serif">
+    <circle cx="744" cy="169" r="85" fill="#cf6944"/>
+    <path d="M0 325Q196 309 350 325T711 325T1000 329V675H0Z" fill="#709489"/>
+    <use xlink:href="#boat" transform="translate(685 305) scale(.44)" opacity=".84"/>
+    <use xlink:href="#boat" transform="translate(456 307) scale(.29)" opacity=".65"/>
+    <use xlink:href="#wave" y="365"/><use xlink:href="#wave" y="394"/>
+    <g transform="translate(0 454)">
+      <use xlink:href="#worker" transform="translate(98 -2) scale(.94)"/>
+      <use xlink:href="#worker" transform="translate(206 8)"/>
+      <use xlink:href="#worker" transform="translate(314 15)"/>
+      <use xlink:href="#worker" transform="translate(422 19)"/>
+      <path d="M76-65Q258-47 467-41C630-35 734-224 882 51" stroke="#88512d" stroke-width="7" fill="none"/>
+      <path d="M-8-16Q336 51 712-37L579 60H0Z"/>
+      <path d="M-8 7Q336 82 698-21" stroke="#bd784e" stroke-width="10" fill="none"/>
+    </g>
+    <path d="M0 517Q213 473 493 510T1000 490V675H0Z" fill="#2c5559"/>
+    <use xlink:href="#wave" y="530"/><use xlink:href="#wave" y="560" opacity=".55"/>
+    <text x="77" y="109" font-size="44" letter-spacing="9">同声起网</text>
+    <path d="M75 144h215" stroke="#ad4237" stroke-width="4"/>
+    <rect x="0" y="586" width="318" height="89" fill="#f6edda"/>
+  </g>
+  <g font-family="SimSun,serif" font-size="22" fill="#665138" transform="translate(46 626)">
+    <rect x="0" y="-17" width="7" height="22" fill="#a32833"/>
+    <text x="18" y="2">江苏文创　·　示意图解</text>
+  </g>
+</svg>

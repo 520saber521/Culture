@@ -1,15 +1,15 @@
 {
   "nanjing-gold-leaf": {
     "title": "南京金箔",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AYIng_Yuan_Gold_at_Nanjing_Museum.jpg",
-    "search_query": "nanjing gold leaf Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/nanjing-gold-leaf-overview.webp",
+    "landing_page_url": "https://www.news.cn/photo/20260211/54bd1336c49d4c849be3d8559c6544b3/c.html",
+    "search_query": "Nanjing gold leaf craftsmanship 南京金箔 锻制 打箔 组图 site:news.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "nanjing gold leaf Jiangsu China",
+      "gsrsearch": "Nanjing gold leaf craftsmanship 南京金箔 锻制 打箔 组图",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -19,20 +19,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "nanjing-city-memory": {
     "title": "六朝建康",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3A1980s_photographs_of_Nanjing",
-    "search_query": "nanjing city memory Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/nanjing-city-memory-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:20240604_Site_of_Jiankang_in_the_Oriental_Metropolitan_Museum.jpg",
+    "search_query": "Nanjing Six Dynasties Museum Jiankang city wall site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "nanjing city memory Jiangsu China",
+      "gsrsearch": "Nanjing Six Dynasties Museum Jiankang city wall",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -42,8 +46,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "nanjing-qinhuai": {
     "title": "秦淮文脉",
@@ -177,7 +185,7 @@
   },
   "nanjing-salt-duck": {
     "title": "南京盐水鸭",
-    "status": "overview_integrated_detail_pending",
+    "status": "integrated",
     "src": "/images/atlas/entries/nanjing-salt-duck-overview.webp",
     "landing_page_url": "https://commons.wikimedia.org/wiki/File:Nanjing_Salted_Duck.jpg",
     "search_query": "Nanjing salted duck photograph site:commons.wikimedia.org",
@@ -195,13 +203,15 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
+    "checked_at": "2026-12-20",
     "api_endpoint": "https://commons.wikimedia.org/w/api.php",
     "config_keys": [
-      "nanjing-salt-duck:overview"
+      "nanjing-salt-duck:overview",
+      "nanjing-salt-duck:detail"
     ],
     "integrated_slots": [
-      "overview"
+      "overview",
+      "detail"
     ]
   },
   "suzhou-embroidery": {
@@ -291,7 +301,7 @@
   },
   "suzhou-water-lanes": {
     "title": "平江水巷",
-    "status": "overview_integrated_detail_pending",
+    "status": "integrated",
     "src": "/images/culture/pingjiang-riverfront.webp",
     "landing_page_url": "https://commons.wikimedia.org/wiki/File:Riverside_of_Pingjiang_Road,_Gusu,_Suzhou,_Jiangsu,_China,_215000.jpg",
     "search_query": "Suzhou Pingjiang Road photograph site:commons.wikimedia.org",
@@ -309,13 +319,15 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
+    "checked_at": "2026-12-20",
     "api_endpoint": "https://commons.wikimedia.org/w/api.php",
     "config_keys": [
-      "suzhou-water-lanes:overview"
+      "suzhou-water-lanes:overview",
+      "suzhou-water-lanes:detail"
     ],
     "integrated_slots": [
-      "overview"
+      "overview",
+      "detail"
     ]
   },
   "suzhou-lingering-garden": {
@@ -378,15 +390,15 @@
   },
   "suzhou-pastry": {
     "title": "苏式糕团",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AFood_in_Suzhou",
-    "search_query": "suzhou pastry Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/suzhou-pastry-overview.webp",
+    "landing_page_url": "https://jp.news.cn/20250226/707e3907941146f0990020d2076912ea/c.html",
+    "search_query": "Suzhou traditional Qingtuan 青团 苏州 糕团 制作 苏式 组图 site:news.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "suzhou pastry Jiangsu China",
+      "gsrsearch": "Suzhou traditional Qingtuan 青团 苏州 糕团 制作 苏式 组图",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -396,8 +408,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "wuxi-clay-figures": {
     "title": "惠山泥人",
@@ -428,15 +444,15 @@
   },
   "wuxi-canal-life": {
     "title": "清名桥运河生活",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AGrand_Canal_of_China_in_Liangxi_District%2C_Wuxi%2C_Jiangsu_20250810.jpg",
-    "search_query": "wuxi canal life Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/wuxi-canal-life-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Wuxi_Qingming_Qiao_2015.04.24_17-39-40.jpg",
+    "search_query": "Wuxi Qingming Bridge Grand Canal 清名桥 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "wuxi canal life Jiangsu China",
+      "gsrsearch": "Wuxi Qingming Bridge Grand Canal 清名桥",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -446,8 +462,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "wuxi-academy": {
     "title": "东林书院文脉",
@@ -536,7 +556,7 @@
   },
   "wuxi-spare-ribs": {
     "title": "无锡酱排骨",
-    "status": "overview_integrated_detail_pending",
+    "status": "integrated",
     "src": "/images/atlas/entries/wuxi-spare-ribs-overview.webp",
     "landing_page_url": "https://commons.wikimedia.org/wiki/File:Spareribs_of_Wuxi_Lugaojian.jpg",
     "search_query": "Wuxi spare ribs site:commons.wikimedia.org",
@@ -554,26 +574,28 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-08",
+    "checked_at": "2026-12-20",
     "api_endpoint": "https://commons.wikimedia.org/w/api.php",
     "integrated_slots": [
-      "overview"
+      "overview",
+      "detail"
     ],
     "config_keys": [
-      "wuxi-spare-ribs:overview"
+      "wuxi-spare-ribs:overview",
+      "wuxi-spare-ribs:detail"
     ]
   },
   "wuxi-tea-huishan": {
     "title": "惠山茶事",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AViews_of_Wuxi",
-    "search_query": "wuxi tea huishan Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/wuxi-tea-huishan-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:%E6%97%A0%E9%94%A1%E6%83%A0%E5%B1%B1%E5%A4%A9%E4%B8%8B%E7%AC%AC%E4%BA%8C%E6%B3%89.jpg",
+    "search_query": "Wuxi second spring Huishan tea 惠山 天下第二泉 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "wuxi tea huishan Jiangsu China",
+      "gsrsearch": "Wuxi second spring Huishan tea 惠山 天下第二泉",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -583,20 +605,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "xuzhou-sachet": {
     "title": "徐州香包",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AXuzhou_in_China.png",
-    "search_query": "xuzhou sachet Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/xuzhou-sachet-overview.webp",
+    "landing_page_url": "https://www.news.cn/gongyi/20240611/63b65ecb13c249aa9246cbd7afce23fa/c.html",
+    "search_query": "Xuzhou sachet 徐州香包 制作 马庄 香包 图片 site:news.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "xuzhou sachet Jiangsu China",
+      "gsrsearch": "Xuzhou sachet 徐州香包 制作 马庄 香包 图片",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -606,20 +632,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "xuzhou-liuqin": {
     "title": "柳琴戏",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AXuzhou_City.jpg",
-    "search_query": "xuzhou liuqin Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/xuzhou-liuqin-overview.webp",
+    "landing_page_url": "https://jsnews.jschina.com.cn/xz/a/202303/t20230310_3178688.shtml",
+    "search_query": "Xuzhou Liuqin Opera 徐州 柳琴戏 舞台 演出 图片 site:jschina.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "xuzhou liuqin Jiangsu China",
+      "gsrsearch": "Xuzhou Liuqin Opera 徐州 柳琴戏 舞台 演出 图片",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -629,20 +659,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "xuzhou-pengcheng": {
     "title": "彭城与苏轼",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AXuzhou",
-    "search_query": "xuzhou pengcheng Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/xuzhou-pengcheng-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Su_Shi.jpg",
+    "search_query": "Su Shi portrait site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "xuzhou pengcheng Jiangsu China",
+      "gsrsearch": "Su Shi portrait",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -652,8 +686,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "xuzhou-guishan": {
     "title": "龟山汉墓",
@@ -719,15 +757,15 @@
   },
   "xuzhou-ground-pot": {
     "title": "徐州地锅",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AEastern_Han_Pottery_Watchtower_%2810092669466%29.jpg",
-    "search_query": "xuzhou ground pot Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/xuzhou-ground-pot-overview.webp",
+    "landing_page_url": "https://js.news.cn/20261212/9cea047488d4477c946e2bb194ffaad3/c.html",
+    "search_query": "Xuzhou Digou chicken 地锅鸡 徐州美食 地锅 传统 风味 site:news.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "xuzhou ground pot Jiangsu China",
+      "gsrsearch": "Xuzhou Digou chicken 地锅鸡 徐州美食 地锅 传统 风味",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -737,20 +775,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "xuzhou-sha-soup": {
     "title": "徐州饣它汤",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AChinaJiangsuXuzhou.png",
-    "search_query": "xuzhou sha soup Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/xuzhou-sha-soup-overview.webp",
+    "landing_page_url": "https://www.yangtse.com/news/jiangsu/202506/t20250611_219980.html",
+    "search_query": "\"徐州\" \"饣它汤\" 徐州美食 鸡蛋 紫牛 美食 site:yangtse.com",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "xuzhou sha soup Jiangsu China",
+      "gsrsearch": "\"徐州\" \"饣它汤\" 徐州美食 鸡蛋 紫牛 美食",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -760,8 +802,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "changzhou-combs": {
     "title": "常州梳篦",
@@ -792,15 +838,15 @@
   },
   "changzhou-embroidery": {
     "title": "乱针绣",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AGu_embroidery.jpg",
-    "search_query": "changzhou embroidery Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/changzhou-embroidery-overview.webp",
+    "landing_page_url": "https://jsnews.jschina.com.cn/cz/a/202208/t20220822_3060599.shtml",
+    "search_query": "Changzhou random stitch embroidery 常州乱针绣 杨守玉 作品 图片 site:jschina.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "changzhou embroidery Jiangsu China",
+      "gsrsearch": "Changzhou random stitch embroidery 常州乱针绣 杨守玉 作品 图片",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -810,20 +856,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "changzhou-canal": {
     "title": "常州运河记忆",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3A%E5%A4%A7%E8%BF%90%E6%B2%B3_-_panoramio.jpg",
-    "search_query": "changzhou canal Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/changzhou-canal-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:%E5%A4%A7%E8%BF%90%E6%B2%B3_-_panoramio.jpg",
+    "search_query": "Changzhou Grand Canal ancient canal 篦箕巷 大运河 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "changzhou canal Jiangsu China",
+      "gsrsearch": "Changzhou Grand Canal ancient canal 篦箕巷 大运河",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -833,8 +883,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "changzhou-tianning": {
     "title": "天宁寺",
@@ -892,15 +946,15 @@
   },
   "changzhou-sesame-cake": {
     "title": "常州大麻糕",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AChangzhou_sesame_cakes",
-    "search_query": "changzhou sesame cake Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/changzhou-sesame-cake-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Sesame_pancake.jpg",
+    "search_query": "Changzhou baked sesame pancake 常州大麻糕 麻糕 制作 常州 手工 出炉 师傅 大麻糕 图片",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "changzhou sesame cake Jiangsu China",
+      "gsrsearch": "Changzhou baked sesame pancake 常州大麻糕 麻糕 制作 常州 手工 出炉 师傅 大麻糕 图片",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -910,20 +964,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "changzhou-rice-wine": {
     "title": "常州甜白酒",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3ARice_Wine.jpg",
-    "search_query": "changzhou rice wine Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/changzhou-rice-wine-overview.webp",
+    "landing_page_url": "https://jsnews.jschina.com.cn/jsyw/202602/t20260221_s69997a37e4b0263ab066b77c.shtml",
+    "search_query": "Changzhou sweet rice wine 常州 甜白酒 制作 酒酿 图片 常州",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "changzhou rice wine Jiangsu China",
+      "gsrsearch": "Changzhou sweet rice wine 常州 甜白酒 制作 酒酿 图片 常州",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -933,20 +991,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "nantong-kite": {
     "title": "南通板鹞",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3ANantong_Museum_-_kite_1.jpg",
-    "search_query": "nantong kite Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/nantong-kite-overview.webp",
+    "landing_page_url": "https://www.yangtse.com/news/jiangsu/202611/t20261110_411153.html",
+    "search_query": "Nantong whistle kite artisan banyao 南通 板鹞风筝 制作 site:yangtse.com",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "nantong kite Jiangsu China",
+      "gsrsearch": "Nantong whistle kite artisan banyao 南通 板鹞风筝 制作",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -956,8 +1018,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "nantong-zhangjian": {
     "title": "张謇与近代南通",
@@ -992,15 +1058,15 @@
   },
   "nantong-textile-history": {
     "title": "江海纺织记忆",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3ADasheng_Cotton_Mill",
-    "search_query": "nantong textile history Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/nantong-textile-history-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Dasheng_Cotton_Mill_in_Nantong,_Jiangsu,_China_20260220-2.jpg",
+    "search_query": "Nantong Dasheng cotton mill 大生纱厂 纺织博物馆 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "nantong textile history Jiangsu China",
+      "gsrsearch": "Nantong Dasheng cotton mill 大生纱厂 纺织博物馆",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1010,8 +1076,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "nantong-museum": {
     "title": "南通博物苑",
@@ -1042,7 +1112,7 @@
   },
   "nantong-water-garden": {
     "title": "水绘园",
-    "status": "overview_integrated_detail_pending",
+    "status": "integrated",
     "src": "/images/atlas/entries/nantong-water-garden-overview.webp",
     "landing_page_url": "https://commons.wikimedia.org/wiki/File:Big_door.jpg",
     "search_query": "Rugao Shuihui Garden photograph site:commons.wikimedia.org",
@@ -1060,24 +1130,25 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-06",
+    "checked_at": "2026-12-20",
     "api_endpoint": "https://commons.wikimedia.org/w/api.php",
     "integrated_slots": [
-      "overview"
+      "overview",
+      "detail"
     ],
     "note": "入口实拍已集成；水景原图下载返回 429，未作为可用图片接入。"
   },
   "nantong-seafood": {
     "title": "江海饮食",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3ANantong.png",
-    "search_query": "nantong seafood Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/nantong-seafood-overview.webp",
+    "landing_page_url": "https://www.yangtse.com/news/jiangsu/202508/t20250816_250948.html",
+    "search_query": "Nantong food seafood 南通 文蛤 海鲜 吕四 site:yangtse.com",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "nantong seafood Jiangsu China",
+      "gsrsearch": "Nantong food seafood 南通 文蛤 海鲜 吕四",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1087,20 +1158,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "nantong-festival-kites": {
     "title": "春日放鹞",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3ANantong_Museum_-_kite_1.jpg",
-    "search_query": "nantong festival kites Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/nantong-festival-kites-overview.webp",
+    "landing_page_url": "https://js.news.cn/20250511/46bf0749606f4fb39749431da6cdda30/c.html",
+    "search_query": "\"南通\" \"板鹞\" 放飞 4月 春天 放飞 南通 水绘园 现场 摄 site:news.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "nantong festival kites Jiangsu China",
+      "gsrsearch": "\"南通\" \"板鹞\" 放飞 4月 春天 放飞 南通 水绘园 现场 摄",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1110,8 +1185,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "lianyungang-gongdiao": {
     "title": "海州五大宫调",
@@ -1184,15 +1263,15 @@
   },
   "lianyungang-kongwang": {
     "title": "孔望山石刻",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3ALianyungang_in_China.png",
-    "search_query": "lianyungang kongwang Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/lianyungang-kongwang-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:%E9%80%A3%E9%9B%B2%E6%B8%AF%E6%B5%B7%E5%B7%9E%E5%8D%80%E5%AD%94%E6%9C%9B%E5%B1%B1%E9%BE%8D%E6%B4%9E.jpg",
+    "search_query": "Kongwangshan Lianyungang cliff Buddhist stone carvings 孔望山 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "lianyungang kongwang Jiangsu China",
+      "gsrsearch": "Kongwangshan Lianyungang cliff Buddhist stone carvings 孔望山",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1202,8 +1281,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "lianyungang-haizhou": {
     "title": "海州古城",
@@ -1230,15 +1313,15 @@
   },
   "lianyungang-sea-table": {
     "title": "港城海味",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3A%E8%BF%9E%E5%B2%9B%E7%9A%84%E6%B5%B7%E5%A4%A9%E4%B8%80%E8%89%B2.JPG",
-    "search_query": "lianyungang sea table Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/lianyungang-sea-table-overview.webp",
+    "landing_page_url": "https://www.yangtse.com/news/jiangsu/202508/t20250816_250948.html",
+    "search_query": "Nantong food seafood 南通 文蛤 海鲜 吕四 site:yangtse.com",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "lianyungang sea table Jiangsu China",
+      "gsrsearch": "Nantong food seafood 南通 文蛤 海鲜 吕四",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1248,8 +1331,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "lianyungang-crystal": {
     "title": "东海水晶工艺",
@@ -1438,15 +1525,15 @@
   },
   "huaian-tea-pastry": {
     "title": "淮安茶馓",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3A%E7%81%AF%E7%9B%8F%E7%B3%95_%283211849178%29.jpg",
-    "search_query": "huaian tea pastry Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/huaian-tea-pastry-overview.webp",
+    "landing_page_url": "https://www.huaian.gov.cn/col/18095_827724/art/17749728/1777270985580RD6WiHQM.html",
+    "search_query": "Huaian Chasan fried dough 淮安茶馓 site:huaian.gov.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "huaian tea pastry Jiangsu China",
+      "gsrsearch": "Huaian Chasan fried dough 淮安茶馓",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1456,20 +1543,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "yancheng-huaiju": {
     "title": "淮剧",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AYancheng",
-    "search_query": "yancheng huaiju Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/yancheng-huaiju-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:%E7%8E%8B%E7%8E%89%E8%8E%B2%C2%B7%E5%87%BA%E9%80%8305740.jpg",
+    "search_query": "Huaiju Opera 淮剧 Jiangsu stage site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "yancheng huaiju Jiangsu China",
+      "gsrsearch": "Huaiju Opera 淮剧 Jiangsu stage",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1479,8 +1570,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "yancheng-hair-embroidery": {
     "title": "东台发绣",
@@ -1507,15 +1602,15 @@
   },
   "yancheng-fan-dike": {
     "title": "范公堤记忆",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AYancheng",
-    "search_query": "yancheng fan dike Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/yancheng-fan-dike-overview.webp",
+    "landing_page_url": "https://jsnews.jschina.com.cn/jsyw/202507/t20250716_s68778901e4b0baa54d4cb29a.shtml",
+    "search_query": "Yancheng Dongtai Fan Zhongyan 范公堤 遗址 实景 图 范公堤 遗址 照片 site:jschina.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "yancheng fan dike Jiangsu China",
+      "gsrsearch": "Fan Gong Dike Yancheng 范公堤",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1525,8 +1620,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "yancheng-xixi": {
     "title": "东台西溪",
@@ -1576,15 +1675,15 @@
   },
   "yancheng-fish-noodles": {
     "title": "东台鱼汤面",
-    "status": "rejected_mismatched_subject",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3A%E8%8B%8F%E5%B7%9E%E8%9F%B9%E7%B2%89%E9%9D%A2.jpg",
-    "search_query": "yancheng fish noodles Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/yancheng-fish-noodles-overview.webp",
+    "landing_page_url": "https://www.yangtse.com/news/jiangsu/202506/t20250625_226864.html",
+    "search_query": "Dongtai fish noodle soup 东台鱼汤面 制作 东台 盐城 图片 site:jschina.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "yancheng fish noodles Jiangsu China",
+      "gsrsearch": "Dongtai fish noodle soup 东台鱼汤面 制作 东台 盐城 图片",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1594,9 +1693,13 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
+    "checked_at": "2026-12-20",
     "api_endpoint": "https://commons.wikimedia.org/w/api.php",
-    "rejection_reason": "检索结果为苏州蟹粉面，条目要求东台鱼汤面"
+    "rejection_reason": "检索结果为苏州蟹粉面，条目要求东台鱼汤面",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "yancheng-fishing-songs": {
     "title": "弶港渔民号子",
@@ -1623,15 +1726,15 @@
   },
   "yangzhou-paper-cut": {
     "title": "扬州剪纸",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AYuhuan_Paper-cutting.jpg",
-    "search_query": "yangzhou paper cut Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/yangzhou-paper-cut-overview.webp",
+    "landing_page_url": "https://www.chinanews.com.cn/cul/2024/01-20/10149745.shtml",
+    "search_query": "Yangzhou paper cutting 扬州剪纸 非遗 扬州 剪纸 艺人 展示 图片 site:chinanews.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "yangzhou paper cut Jiangsu China",
+      "gsrsearch": "Yangzhou paper cutting 扬州剪纸 非遗 扬州 剪纸 艺人 展示 图片",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1641,12 +1744,16 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "yangzhou-lacquer": {
     "title": "扬州漆器",
-    "status": "overview_integrated_detail_pending",
+    "status": "integrated",
     "src": "/images/atlas/entries/yangzhou-lacquer-overview.webp",
     "landing_page_url": "https://commons.wikimedia.org/wiki/File:Yangzhou_lacquer.JPG",
     "search_query": "Yangzhou lacquerware museum site:commons.wikimedia.org",
@@ -1664,10 +1771,11 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-08",
+    "checked_at": "2026-12-20",
     "api_endpoint": "https://commons.wikimedia.org/w/api.php",
     "integrated_slots": [
-      "overview"
+      "overview",
+      "detail"
     ],
     "config_keys": [
       "yangzhou-lacquer:overview"
@@ -1706,15 +1814,15 @@
   },
   "yangzhou-poetry": {
     "title": "扬州诗词记忆",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AYangzhou_High_School_of_Jiangsu_Province",
-    "search_query": "yangzhou poetry Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/yangzhou-poetry-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Twenty_four_bridge.JPG",
+    "search_query": "Yangzhou poetry Twenty Four Bridges Slender West Lake moon 二十四桥 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "yangzhou poetry Jiangsu China",
+      "gsrsearch": "Yangzhou poetry Twenty Four Bridges Slender West Lake moon 二十四桥",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1724,8 +1832,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "yangzhou-he-garden": {
     "title": "何园",
@@ -1756,15 +1868,15 @@
   },
   "yangzhou-morning-tea": {
     "title": "扬州早茶",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AYangzhou",
-    "search_query": "yangzhou morning tea Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/yangzhou-morning-tea-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Fu_chun_Tea_House.JPG",
+    "search_query": "Yangzhou dim sum Fuchun teahouse 扬州早茶 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "yangzhou morning tea Jiangsu China",
+      "gsrsearch": "Yangzhou dim sum Fuchun teahouse 扬州早茶",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1774,20 +1886,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "yangzhou-fried-rice": {
     "title": "扬州炒饭",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3A%E6%8F%9A%E5%B7%9E%E7%82%92%E9%A3%AF_-_%E8%86%B3%E5%BF%83%E5%B0%8F%E9%A4%A8.jpg",
-    "search_query": "yangzhou fried rice Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/yangzhou-fried-rice-overview.webp",
+    "landing_page_url": "https://jsnews.jschina.com.cn/yz/a/202304/t20230420_3201445.shtml",
+    "search_query": "Yangzhou fried rice 扬州炒饭 制作 图片 摄 site:jschina.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "yangzhou fried rice Jiangsu China",
+      "gsrsearch": "Yangzhou fried rice 扬州炒饭 制作 图片 摄",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1797,20 +1913,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "zhenjiang-vinegar-craft": {
     "title": "镇江香醋酿造",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AZhenjiang_vinegar",
-    "search_query": "zhenjiang vinegar craft Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/zhenjiang-vinegar-craft-overview.webp",
+    "landing_page_url": "https://tour.jschina.com.cn/lyzx/202410/t20241024_s671f7ffee4b09de456b6b68d.shtml",
+    "search_query": "Zhenjiang Chinkiang vinegar 镇江香醋 翻醅 晒醋 醋坛 图片 site:jschina.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "zhenjiang vinegar craft Jiangsu China",
+      "gsrsearch": "Zhenjiang Chinkiang vinegar 镇江香醋 翻醅 晒醋 醋坛 图片",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1820,20 +1940,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "zhenjiang-clay-whistle": {
     "title": "太平泥叫叫",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AZhenjiang_Museum",
-    "search_query": "zhenjiang clay whistle Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/zhenjiang-clay-whistle-overview.webp",
+    "landing_page_url": "https://tour.jschina.com.cn/lyzx/202402/t20240215_3362401.shtml",
+    "search_query": "Zhenjiang Taiping clay whistle 太平泥叫叫 镇江 图片 制作 site:jschina.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "zhenjiang clay whistle Jiangsu China",
+      "gsrsearch": "Zhenjiang Taiping clay whistle 太平泥叫叫 镇江 图片 制作",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1843,20 +1967,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "zhenjiang-ferry": {
     "title": "西津渡渡口记忆",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3ATransport_in_Zhenjiang",
-    "search_query": "zhenjiang ferry Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/zhenjiang-ferry-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Xijin_Ferry_Ancient_Street_(152713255).jpeg",
+    "search_query": "Zhenjiang Xijin ferry ancient wharf 西津渡 码头 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "zhenjiang ferry Jiangsu China",
+      "gsrsearch": "Zhenjiang Xijin ferry ancient wharf 西津渡 码头",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1866,8 +1994,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "zhenjiang-poetry": {
     "title": "北固山诗词",
@@ -1956,15 +2088,15 @@
   },
   "zhenjiang-yao-meat": {
     "title": "镇江肴肉",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3ACuisine_of_Jiangsu",
-    "search_query": "zhenjiang yao meat Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/zhenjiang-yao-meat-overview.webp",
+    "landing_page_url": "https://www.yangtse.com/news/jiangsu/202506/t20250625_226864.html",
+    "search_query": "\"肴肉\" 镇江 肴肉 舌尖上的美食 水晶肴肉 图片 镇江 菜 site:yangtse.com",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "zhenjiang yao meat Jiangsu China",
+      "gsrsearch": "\"肴肉\" 镇江 肴肉 舌尖上的美食 水晶肴肉 图片 镇江 菜",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -1974,8 +2106,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "taizhou-storytelling": {
     "title": "泰州评话",
@@ -2002,15 +2138,15 @@
   },
   "taizhou-banqiao": {
     "title": "郑板桥与兴化",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AJiangyan.jpg",
-    "search_query": "taizhou banqiao Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/taizhou-banqiao-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Zheng_Xie.png",
+    "search_query": "Zheng Xie portrait site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "taizhou banqiao Jiangsu China",
+      "gsrsearch": "Zheng Xie portrait",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -2020,20 +2156,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "taizhou-water-town": {
     "title": "里下河水乡",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3ATaizhou%2C_Jiangsu",
-    "search_query": "taizhou water town Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/taizhou-water-town-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Xinghua_Qianduo_rapeflower_fields.jpg",
+    "search_query": "Lixiahe Jiangsu Xinghua Qianduo water fields 泰州 兴化 千垛 油菜花 site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "taizhou water town Jiangsu China",
+      "gsrsearch": "Lixiahe Jiangsu Xinghua Qianduo water fields 泰州 兴化 千垛 油菜花",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -2043,8 +2183,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "taizhou-qiao-garden": {
     "title": "乔园",
@@ -2144,15 +2288,15 @@
   },
   "suqian-liuqin": {
     "title": "宿迁柳琴戏",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3ALi%C7%94q%C3%ADn.jpg",
-    "search_query": "suqian liuqin Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/suqian-liuqin-overview.webp",
+    "landing_page_url": "https://kyy.squ.edu.cn/info/1072/1710.htm",
+    "search_query": "Suqian Liuqin opera 宿迁 柳琴戏 演出 《运河烽火》 图 泗洪",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "suqian liuqin Jiangsu China",
+      "gsrsearch": "Suqian Liuqin opera 宿迁 柳琴戏 演出 《运河烽火》 图 泗洪",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -2162,8 +2306,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "suqian-peach-carving": {
     "title": "云渡桃雕",
@@ -2190,15 +2338,15 @@
   },
   "suqian-xiangyu": {
     "title": "项羽与宿迁记忆",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3ASuqian",
-    "search_query": "suqian xiangyu Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/suqian-xiangyu-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Xiang_Yu.png",
+    "search_query": "Xiang Yu portrait Qing site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "suqian xiangyu Jiangsu China",
+      "gsrsearch": "Xiang Yu portrait Qing",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -2208,8 +2356,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "suqian-palace": {
     "title": "龙王庙行宫",
@@ -2236,15 +2388,15 @@
   },
   "suqian-zaohe": {
     "title": "皂河古镇",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3ASuqian",
-    "search_query": "suqian zaohe Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/suqian-zaohe-overview.webp",
+    "landing_page_url": "https://jsnews.jschina.com.cn/sq/a/201811/t20181116_2047169.shtml",
+    "search_query": "Suqian Zaohe ancient town 皂河古镇 运河 皂河 船闸 街巷 site:jschina.com.cn",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "suqian zaohe Jiangsu China",
+      "gsrsearch": "Suqian Zaohe ancient town 皂河古镇 运河 皂河 船闸 街巷",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -2254,20 +2406,24 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "suqian-temple-fair": {
     "title": "皂河庙会",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/Category%3AStone_Hall_of_Jijian_Temple",
-    "search_query": "suqian temple fair Jiangsu China photograph site:commons.wikimedia.org",
+    "status": "integrated",
+    "src": "/images/atlas/entries/suqian-temple-fair-overview.webp",
+    "landing_page_url": "https://kyy.squ.edu.cn/info/1072/1710.htm",
+    "search_query": "Suqian Liuqin opera 宿迁 柳琴戏 演出 《运河烽火》 图 泗洪",
     "api_query": {
       "action": "query",
       "generator": "search",
       "gsrnamespace": 6,
-      "gsrsearch": "suqian temple fair Jiangsu China",
+      "gsrsearch": "Suqian Liuqin opera 宿迁 柳琴戏 演出 《运河烽火》 图 泗洪",
       "gsrlimit": 10,
       "prop": "imageinfo",
       "iiprop": "url|size|extmetadata",
@@ -2277,8 +2433,12 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-21",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
   },
   "suqian-pastry": {
     "title": "乾隆贡酥",
@@ -2305,7 +2465,7 @@
   },
   "suzhou-noodles": {
     "title": "苏式汤面",
-    "status": "overview_integrated_detail_pending",
+    "status": "integrated",
     "src": "/images/atlas/entries/suzhou-noodles-overview.webp",
     "landing_page_url": "https://commons.wikimedia.org/wiki/File:%E8%8B%8F%E5%BC%8F%E6%B1%A4%E9%9D%A2.JPG",
     "search_query": "Suzhou noodles soup site:commons.wikimedia.org",
@@ -2323,20 +2483,22 @@
       "overview",
       "detail"
     ],
-    "checked_at": "2026-12-08",
+    "checked_at": "2026-12-20",
     "api_endpoint": "https://commons.wikimedia.org/w/api.php",
     "integrated_slots": [
-      "overview"
+      "overview",
+      "detail"
     ],
     "config_keys": [
-      "suzhou-noodles:overview"
+      "suzhou-noodles:overview",
+      "suzhou-noodles:detail"
     ]
   },
   "suzhou-water-lanes-detail": {
     "title": "平江水巷细节",
-    "status": "pending_verification",
-    "src": null,
-    "landing_page_url": "https://commons.wikimedia.org/wiki/File%3AA_stone_arch_bridge_in_Pingjiang_Road%2C_Suzhou.jpg",
+    "status": "integrated",
+    "src": "/images/atlas/entries/suzhou-water-lanes-detail.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:A_stone_arch_bridge_in_Pingjiang_Road,_Suzhou.jpg",
     "search_query": "Suzhou Pingjiang Road stone bridge detail photograph site:commons.wikimedia.org",
     "api_query": {
       "action": "query",
@@ -2351,8 +2513,14 @@
     "requested_slots": [
       "detail"
     ],
-    "checked_at": "2026-12-04",
-    "api_endpoint": "https://commons.wikimedia.org/w/api.php"
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "detail"
+    ],
+    "config_keys": [
+      "suzhou-water-lanes:detail"
+    ]
   },
   "yangzhou-printing": {
     "title": "扬州雕版印刷",
@@ -2371,6 +2539,283 @@
     "landing_page_url": "https://commons.wikimedia.org/wiki/File:Yangzhou_Museum_-_woodblock_for_printing_-_CIMG2878.JPG",
     "search_query": "Yangzhou Museum woodblock printing",
     "checked_at": "2026-12-08",
+    "integrated_slots": [
+      "overview",
+      "detail"
+    ]
+  },
+  "changzhou-ji-zha": {
+    "title": "季札",
+    "status": "integrated",
+    "src": "/images/atlas/entries/changzhou-ji-zha-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Ji_zha.png",
+    "search_query": "Ji Zha portrait site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Ji Zha portrait",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "huaian-han-xin": {
+    "title": "韩信",
+    "status": "integrated",
+    "src": "/images/atlas/entries/huaian-han-xin-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:%E6%B1%89%E6%B7%AE%E9%98%B4%E4%BE%AF%E9%9F%A9%E4%BF%A1.jpg",
+    "search_query": "Han Xin portrait 淮阴侯 site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Han Xin portrait 淮阴侯",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "wuxi-gu-kaizhi": {
+    "title": "顾恺之",
+    "status": "integrated",
+    "src": "/images/atlas/entries/wuxi-gu-kaizhi-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Gu_Kaizhi.jpg",
+    "search_query": "Gu Kaizhi portrait site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Gu Kaizhi portrait",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "nanjing-zu-chongzhi": {
+    "title": "祖冲之",
+    "status": "integrated",
+    "src": "/images/atlas/entries/nanjing-zu-chongzhi-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:%E7%A5%96%E5%86%B2%E4%B9%8B%E9%93%9C%E5%83%8F.jpg",
+    "search_query": "Zu Chongzhi statue site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Zu Chongzhi statue",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "yangzhou-jianzhen": {
+    "title": "鉴真",
+    "status": "integrated",
+    "src": "/images/atlas/entries/yangzhou-jianzhen-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Ganjin_Toshodai-ji.jpg",
+    "search_query": "Ganjin Toshodai-ji statue site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Ganjin Toshodai-ji statue",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "suzhou-zhang-xu": {
+    "title": "张旭",
+    "status": "integrated",
+    "src": "/images/atlas/entries/suzhou-zhang-xu-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Zhang_Xu_Gu_Shi_Si_Tie.jpg",
+    "search_query": "Zhang Xu calligraphy Gu Shi Si Tie site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Zhang Xu calligraphy Gu Shi Si Tie",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "suzhou-fan-zhongyan": {
+    "title": "范仲淹",
+    "status": "integrated",
+    "src": "/images/atlas/entries/suzhou-fan-zhongyan-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Fan_Zhongyan_scth.jpg",
+    "search_query": "Fan Zhongyan portrait Sancai Tuhui site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Fan Zhongyan portrait Sancai Tuhui",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "zhenjiang-xin-qiji": {
+    "title": "辛弃疾",
+    "status": "integrated",
+    "src": "/images/atlas/entries/zhenjiang-xin-qiji-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Xin_Qiji_calligraphy_of_Qu_Guo_Tie,_Song_dynasty.jpg",
+    "search_query": "Xin Qiji calligraphy Qu Guo Tie site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Xin Qiji calligraphy Qu Guo Tie",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "huaian-wu-author": {
+    "title": "吴承恩",
+    "status": "integrated",
+    "src": "/images/atlas/entries/huaian-wu-author-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:The_Journey_to_the_West,_Shidetang_Hall_of_Jinling_in_1592.jpg",
+    "search_query": "Wu Chengen Journey to the West 1592 Shidetang site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Wu Chengen Journey to the West 1592 Shidetang",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "nantong-zhang-jian": {
+    "title": "张謇",
+    "status": "integrated",
+    "src": "/images/atlas/entries/nantong-zhang-jian-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Zhang_Jian2_cropped.jpg",
+    "search_query": "Zhang Jian portrait businessman site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Zhang Jian portrait businessman",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
+    "integrated_slots": [
+      "overview"
+    ]
+  },
+  "taizhou-mei-lanfang": {
+    "title": "梅兰芳",
+    "status": "integrated",
+    "src": "/images/atlas/entries/taizhou-mei-lanfang-overview.webp",
+    "landing_page_url": "https://commons.wikimedia.org/wiki/File:Mei_Lanfang,_Liangyou_1928-12-30.jpg",
+    "search_query": "Mei Lanfang portrait Liangyou 1928 site:commons.wikimedia.org",
+    "api_query": {
+      "action": "query",
+      "generator": "search",
+      "gsrnamespace": 6,
+      "gsrsearch": "Mei Lanfang portrait Liangyou 1928",
+      "gsrlimit": 10,
+      "prop": "imageinfo",
+      "iiprop": "url|size|extmetadata",
+      "format": "json"
+    },
+    "requested_slots": [
+      "overview",
+      "detail"
+    ],
+    "checked_at": "2026-12-20",
+    "api_endpoint": "https://commons.wikimedia.org/w/api.php",
     "integrated_slots": [
       "overview",
       "detail"

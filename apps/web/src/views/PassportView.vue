@@ -111,8 +111,8 @@ async function save(card) {
           <div class="actions">
             <RouterLink class="ui-btn-text" :to="{ path: '/design', query: { city: city.cityId, prompt: '以' + city.name + '为主题，将' + city.city.keywords.join('、') + '融入一张江苏旅行纪念明信片。' } }">以{{ city.name }}为灵感创作 ↗</RouterLink>
             <button v-if="city.stamped" class="ui-btn-text" :disabled="printing" @click="save(city)">保存城市纪念卡 ↓</button>
-            <RouterLink v-if="!city.stamped || city.cityId === 'xuzhou'" class="ui-btn-text" :to="city.pavilionPath">
-              {{ city.cityId === 'xuzhou' ? '徐州数字展馆' : '看风物志' }} ↗
+            <RouterLink class="ui-btn-text" :to="city.pavilionPath">
+              {{ city.name }}数字展馆 ↗
             </RouterLink>
           </div>
           <a class="back" href="#album-title">返回印章册 ↑</a>

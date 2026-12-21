@@ -1,21 +1,22 @@
 // Jiangsu 13-City Digital Cultural Passport persistence and stamp definitions.
+import { pavilions } from '../data/atlas/pavilions.js'
 import { cities } from '../data/atlas/content.js'
 
 export const cityStamps = [
-  { cityId: 'nanjing', name: '南京', seal: '金陵\n锦绣', motto: '山水城林，经纬云锦', color: '#9E313C', pavilionPath: '/culture?city=南京' },
-  { cityId: 'suzhou', name: '苏州', seal: '姑苏\n园影', motto: '一园一曲，一针一线', color: '#3E6B5C', pavilionPath: '/culture?city=苏州' },
-  { cityId: 'wuxi', name: '无锡', seal: '太湖\n陶韵', motto: '太湖清气，泥火匠心', color: '#8A523B', pavilionPath: '/culture?city=无锡' },
-  { cityId: 'xuzhou', name: '徐州', seal: '彭城\n汉风', motto: '汉风入石，乡音入心', color: '#7A4632', pavilionPath: '/pavilion/xuzhou' },
-  { cityId: 'changzhou', name: '常州', seal: '龙城\n留青', motto: '竹上留青，运河留声', color: '#586A42', pavilionPath: '/culture?city=常州' },
-  { cityId: 'nantong', name: '南通', seal: '江海\n蓝印', motto: '江海有声，蓝白有纹', color: '#385778', pavilionPath: '/culture?city=南通' },
-  { cityId: 'lianyungang', name: '连云港', seal: '海州\n山海', motto: '山海之间，古调悠长', color: '#456D7D', pavilionPath: '/culture?city=连云港' },
-  { cityId: 'huaian', name: '淮安', seal: '运河\n漕韵', motto: '因运河而盛，以滋味相知', color: '#7B5E3B', pavilionPath: '/culture?city=淮安' },
-  { cityId: 'yancheng', name: '盐城', seal: '黄海\n盐风', motto: '海盐成城，湿地生息', color: '#567058', pavilionPath: '/culture?city=盐城' },
-  { cityId: 'yangzhou', name: '扬州', seal: '广陵\n烟水', motto: '烟花三月，慢工广陵', color: '#8E5A40', pavilionPath: '/culture?city=扬州' },
-  { cityId: 'zhenjiang', name: '镇江', seal: '京口\n古渡', motto: '江山胜迹，千年古渡', color: '#4E655B', pavilionPath: '/culture?city=镇江' },
-  { cityId: 'taizhou', name: '泰州', seal: '凤城\n梅韵', motto: '水城慢生活，一城梨园韵', color: '#8B4A53', pavilionPath: '/culture?city=泰州' },
-  { cityId: 'suqian', name: '宿迁', seal: '项王\n楚风', motto: '运河流转，楚风悠然', color: '#647048', pavilionPath: '/culture?city=宿迁' },
-]
+  { cityId: 'nanjing', name: '南京', seal: '金陵\n锦绣', motto: '山水城林，经纬云锦', color: '#9E313C' },
+  { cityId: 'suzhou', name: '苏州', seal: '姑苏\n园影', motto: '一园一曲，一针一线', color: '#3E6B5C' },
+  { cityId: 'wuxi', name: '无锡', seal: '太湖\n陶韵', motto: '太湖清气，泥火匠心', color: '#8A523B' },
+  { cityId: 'xuzhou', name: '徐州', seal: '彭城\n汉风', motto: '汉风入石，乡音入心', color: '#7A4632' },
+  { cityId: 'changzhou', name: '常州', seal: '龙城\n留青', motto: '竹上留青，运河留声', color: '#586A42' },
+  { cityId: 'nantong', name: '南通', seal: '江海\n蓝印', motto: '江海有声，蓝白有纹', color: '#385778' },
+  { cityId: 'lianyungang', name: '连云港', seal: '海州\n山海', motto: '山海之间，古调悠长', color: '#456D7D' },
+  { cityId: 'huaian', name: '淮安', seal: '运河\n漕韵', motto: '因运河而盛，以滋味相知', color: '#7B5E3B' },
+  { cityId: 'yancheng', name: '盐城', seal: '黄海\n盐风', motto: '海盐成城，湿地生息', color: '#567058' },
+  { cityId: 'yangzhou', name: '扬州', seal: '广陵\n烟水', motto: '烟花三月，慢工广陵', color: '#8E5A40' },
+  { cityId: 'zhenjiang', name: '镇江', seal: '京口\n古渡', motto: '江山胜迹，千年古渡', color: '#4E655B' },
+  { cityId: 'taizhou', name: '泰州', seal: '凤城\n梅韵', motto: '水城慢生活，一城梨园韵', color: '#8B4A53' },
+  { cityId: 'suqian', name: '宿迁', seal: '项王\n楚风', motto: '运河流转，楚风悠然', color: '#647048' },
+].map(stamp => ({ ...stamp, pavilionPath: pavilions[stamp.cityId].path }))
 
 const known = new Set(cities.flatMap(city => [
   'visit:' + city.id, 'create:' + city.id, ...city.items.map(item => 'read:' + item.id),

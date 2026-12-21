@@ -2,13 +2,19 @@
 import { createRouter, createWebHistory } from 'vue-router';
 
 // 1. 导入页面组件
+import { pavilions } from '../data/atlas/pavilions.js'
 import HomeView from '../views/HomeView.vue';
 
 // 2. 定义路由规则
 const routes = [
     { path: '/', component: HomeView }, // 访问根路径时，显示 HomeView
     { path: '/feiyi', component: () => import('../views/FeiyiView.vue') },
-    { path: '/pavilion/xuzhou', component: () => import('../views/XuzhouPavilion.vue') },
+    ...Object.values(pavilions).map(pavilion => ({
+        path: pavilion.path, meta: { pavilion }, props: { pavilion },
+        component: () => import('../views/CityPavilion.vue'),
+    })),
+    { path: '/pavilion', name: 'pavilion-index', component: () => import('../views/PavilionIndex.vue') },
+    { path: '/pavilion/:city', redirect: '/pavilion' },
     { path: '/passport', component: () => import('../views/PassportView.vue') },
     { path: '/culture', component: () => import('../views/CultureLibraryView.vue') },
     { path: '/design', component: () => import('../views/AiDesignView.vue') },
@@ -37,6 +43,8 @@ const router = createRouter({
     routes,
     scrollBehavior(to, from, savedPosition) {
         if (savedPosition) return savedPosition;
+        // The pavilion focuses and scrolls to the requested exhibit on mount.
+        if (to.meta.pavilion && to.query.exhibit) return;
         if (to.path !== from.path) return { top: 0 };
     }
 });
@@ -62,5 +70,18 @@ router.beforeEach((to, from, next) => {
         next();
     }
 });
+
+const siteTitle = document.title
+router.afterEach((to, from, failure) => {
+    if (failure) return
+    if (to.name === 'pavilion-index') {
+        document.title = '十三城数字展馆 · 江苏文创'
+        return
+    }
+    const hall = to.meta.pavilion
+    const city = to.path === '/' && to.query.atlas === '1' && pavilions[to.query.city]
+    document.title = hall ? hall.title + ' · ' + hall.name + '数字展馆 · 江苏文创'
+        : city?.name ? city.name + '城市展场 · 江苏文创' : siteTitle
+})
 
 export default router;

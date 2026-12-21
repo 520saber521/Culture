@@ -44,7 +44,7 @@
             @click="showDetail(art)"
           >
             <div v-if="art.imageUrl" class="card-image">
-              <img v-media-guard :src="art.imageUrl" :alt="art.name" loading="lazy" @error="art.imageUrl = ''">
+              <img v-media-guard :src="art.imageUrl" :alt="art.media?.alt || art.name" loading="lazy" @error="art.imageUrl = ''">
             </div>
             <div class="card-content">
               <div class="art-title-block">
@@ -88,8 +88,8 @@
             <a v-if="selectedArt.media.licenseUrl" :href="selectedArt.media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ selectedArt.media.license }}</a>
           </p>
           <div class="detail-content">
-            <div v-if="selectedArt.images.length" class="art-details-gallery">
-              <figure v-for="src in selectedArt.images" :key="src"><img v-media-guard :src="src" :alt="selectedArt.name + '的补充图像'" loading="lazy"></figure>
+            <div v-if="selectedArt.figures.length" class="art-details-gallery">
+              <CatalogFigure v-for="media in selectedArt.figures" :key="media.src" :media="media" />
             </div>
             <h4>艺术简介</h4>
             <p>{{ selectedArt.description }}</p>
@@ -118,7 +118,8 @@
 <script setup>
 import CatalogInspiration from '@/components/CatalogInspiration.vue'
 import { useDetailRoute } from '@/utils/useDetailRoute'
-import { catalogueMedia } from "@/data/assets.config.js"
+import { catalogueMedia, catalogueFigures } from "@/data/assets.config.js"
+import CatalogFigure from "@/components/CatalogFigure.vue"
 import { artsCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
@@ -147,7 +148,6 @@ const pageLoading = ref(false)
 function mapArtItem(item) {
   const slotKey = item.atlasId || item.name
   const overview = item.coverImage ? null : catalogueMedia(slotKey, 'overview')
-  const detail = catalogueMedia(slotKey, 'detail')
   return {
     ...item,
     type: item.type || item.artForm || item.category || '',
@@ -160,9 +160,7 @@ function mapArtItem(item) {
     representatives: Array.isArray(item.representatives) ? item.representatives : [],
     media: overview,
     imageUrl: item.coverImage || overview?.src || '',
-    images: detail ? [detail.src] : Array.isArray(item.images)
-      ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
-      : [],
+    figures: catalogueFigures(item),
   }
 }
 

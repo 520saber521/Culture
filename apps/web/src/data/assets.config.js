@@ -86,23 +86,32 @@ const catalogueSlots = {
   '梅派京剧艺术在泰州': 'taizhou-mei-opera',
   '徐州汉画像石雕刻': 'xuzhou-han-stone',
   '焦山碑林与传拓技艺': 'zhenjiang-jiaoshan',
-  '吴承恩': 'huaian-wu-chengen',
-  '张謇': 'nantong-zhangjian',
-  '梅兰芳': 'taizhou-mei-opera',
-  '辛弃疾': 'zhenjiang-poetry',
-  '苏轼': 'xuzhou-han-stone',
-  '郑板桥': 'taizhou-qiao-garden',
-  '范仲淹': 'yancheng-sea-salt',
-  '鉴真': 'yangzhou-canal-city',
-  '张旭': 'suzhou-water-lanes',
-  '顾恺之': 'wuxi-jichang',
-  '祖冲之': 'nanjing-city-wall',
-  '季札': 'changzhou-qingguo',
-  '项羽': 'suqian-canal',
-  '韩信': 'huaian-hexia',
+  '季札': 'changzhou-ji-zha',
+  '项羽': 'suqian-xiangyu',
+  '韩信': 'huaian-han-xin',
+  '顾恺之': 'wuxi-gu-kaizhi',
+  '祖冲之': 'nanjing-zu-chongzhi',
+  '鉴真': 'yangzhou-jianzhen',
+  '张旭': 'suzhou-zhang-xu',
+  '范仲淹': 'suzhou-fan-zhongyan',
+  '苏轼': 'xuzhou-pengcheng',
+  '辛弃疾': 'zhenjiang-xin-qiji',
+  '吴承恩': 'huaian-wu-author',
+  '郑板桥': 'taizhou-banqiao',
+  '张謇': 'nantong-zhang-jian',
+  '梅兰芳': 'taizhou-mei-lanfang',
 }
 export function catalogueMedia(nameOrSlot, variant = 'overview') {
   if (!nameOrSlot) return null
   const slot = catalogueSlots[nameOrSlot] || nameOrSlot
   return atlas[`${slot}:${variant}`] || null
+}
+
+export function catalogueFigures(item) {
+  const slot = item.atlasId || item.name
+  const figures = ['detail', 'supplement'].map(kind => catalogueMedia(slot, kind)).filter(Boolean)
+  if (figures.length || !Array.isArray(item.images)) return figures
+  return [...new Set(item.images)]
+    .filter(src => typeof src === 'string' && src && src !== item.coverImage)
+    .map(src => ({ src, alt: item.name + '的补充图像' }))
 }

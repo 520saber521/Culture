@@ -205,6 +205,10 @@
 .spotlight-action { min-height: 44px; }
 .spotlight-action :deep(.brand-button__label) { font-family: "Jiangnan Chapters", var(--brand-display); }
 .craft-images, .art-details-gallery { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--sp-3); }
+.craft-images > :only-child, .art-details-gallery > :only-child { grid-column: 1 / -1; }
+@media (max-width: 600px) {
+  .craft-images, .art-details-gallery { grid-template-columns: 1fr; }
+}
 .craft-images img, .art-details-gallery img { width: 100%; max-height: 300px; object-fit: contain; }
 .art-details-gallery figure { margin: 0; background: var(--surface-inset); }
 

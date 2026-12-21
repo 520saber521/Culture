@@ -1,0 +1,36 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 675" role="img">
+  <title>皂河古镇 · 临街店面的空间图解</title>
+  <defs>
+    <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h8M0 4h4" stroke="#8d6a42" opacity=".075"/></pattern>
+    <g id="shop">
+    <path d="M0 0h222v150H0Z" fill="#e8d7b4" stroke="#775d46" stroke-width="3"/>
+    <path d="M25 39h172v107H25Z" fill="#683d2d"/>
+    <g transform="translate(33 49)" stroke="#e3be83" fill="none" stroke-width="2"><path d="M0 0h22v83H0zM11 0v48M0 23h22M0 48h22M0 57h22"/></g>
+    <g transform="translate(61 49)" stroke="#e3be83" fill="none" stroke-width="2"><path d="M0 0h22v83H0zM11 0v48M0 23h22M0 48h22M0 57h22"/></g>
+    <g transform="translate(133 49)" stroke="#e3be83" fill="none" stroke-width="2"><path d="M0 0h22v83H0zM11 0v48M0 23h22M0 48h22M0 57h22"/></g>
+    <g transform="translate(161 49)" stroke="#e3be83" fill="none" stroke-width="2"><path d="M0 0h22v83H0zM11 0v48M0 23h22M0 48h22M0 57h22"/></g>
+    <path d="M93 45h34v101H93Z" fill="#263333"/>
+    <path d="M-17 9Q25-5 42-69H180Q193-9 239 9L225 22H-3Z" fill="#365154"/>
+    <path d="M-16 9Q116 25 239 9M24-68H199" fill="none" stroke="#1f383d" stroke-width="6"/>
+    <path d="M47-62L16 9" stroke="#73847a" stroke-width="3"/><path d="M58.6-62L33 9" stroke="#73847a" stroke-width="3"/><path d="M70.2-62L50 9" stroke="#73847a" stroke-width="3"/><path d="M81.8-62L67 9" stroke="#73847a" stroke-width="3"/><path d="M93.4-62L84 9" stroke="#73847a" stroke-width="3"/><path d="M105-62L101 9" stroke="#73847a" stroke-width="3"/><path d="M116.6-62L118 9" stroke="#73847a" stroke-width="3"/><path d="M128.2-62L135 9" stroke="#73847a" stroke-width="3"/><path d="M139.8-62L152 9" stroke="#73847a" stroke-width="3"/><path d="M151.39999999999998-62L169 9" stroke="#73847a" stroke-width="3"/><path d="M163-62L186 9" stroke="#73847a" stroke-width="3"/><path d="M174.6-62L203 9" stroke="#73847a" stroke-width="3"/>
+    <path d="M0 144h222v9H0z" fill="#968d76"/>
+    <g id="lantern" fill="#b53727"><path d="M0 14V78" stroke="#b1733e" stroke-width="3"/><ellipse cy="47" rx="13" ry="19"/></g>
+    <use xlink:href="#lantern" x="222"/>
+  </g>
+  <g id="tree"><path d="M0 0v-127M-6-71l40-25M0-45l-31-38" fill="none" stroke="#675744" stroke-width="8"/><g fill="#57725a"><circle cy="-136" r="35"/><circle cx="-23" cy="-105" r="33"/><circle cx="34" cy="-105" r="31"/></g><circle cx="23" cy="-148" r="24" fill="#7e8f64"/></g>
+  </defs>
+  <path fill="#f6edda" d="M0 0h1000v675H0z"/>
+  <path fill="url(#grain)" d="M0 0h1000v675H0z"/>
+  <g fill="#263e3a" font-family="SimSun,serif">
+    <use xlink:href="#shop" transform="translate(217 224) scale(2.05)"/>
+    <path d="M111 539H902" stroke="#7a6d53" stroke-width="4"/>
+    <g fill="none" stroke="#a63227" stroke-width="3"><path d="M445 138H764M547 390H764M475 519H764"/></g>
+    <g fill="#ad3226"><circle cx="445" cy="138" r="7"/><circle cx="547" cy="390" r="7"/><circle cx="475" cy="519" r="7"/></g>
+    <g font-size="34"><text x="789" y="150">瓦檐</text><text x="789" y="400">木格</text><text x="789" y="521">门槛</text></g>
+    <text x="93" y="92" font-size="36" writing-mode="tb" letter-spacing="8">沿街店面</text>
+  </g>
+  <g font-family="SimSun,serif" font-size="22" fill="#665138" transform="translate(46 626)">
+    <rect x="0" y="-17" width="7" height="22" fill="#a32833"/>
+    <text x="18" y="2">江苏文创　·　示意图解</text>
+  </g>
+</svg>

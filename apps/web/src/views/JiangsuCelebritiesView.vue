@@ -62,7 +62,7 @@
             <li v-for="person in period.people" :key="person.id">
               <button type="button" class="person-entry" @click="showDetail(person)">
                 <div v-if="person.imageUrl" class="person-portrait">
-                  <img v-media-guard :src="person.imageUrl" :alt="person.media?.alt || person.name" loading="lazy" @error="person.imageUrl = ''">
+                  <img v-media-guard :key="person.imageUrl" :src="person.imageUrl" :alt="person.media?.alt || person.name" loading="lazy" @error="useLocalPortrait(person)">
                 </div>
                 <div class="person-copy">
                   <span class="person-meta">{{ [person.years, person.city, person.field].filter(Boolean).join(' · ') }}</span>
@@ -85,7 +85,7 @@
         <div v-if="selectedCelebrity" class="celebrity-detail">
           <div class="detail-header">
             <div v-if="selectedCelebrity.imageUrl" class="detail-image" :class="{ 'place-image': selectedCelebrity.media }">
-              <img v-media-guard loading="lazy" :src="selectedCelebrity.imageUrl" :alt="selectedCelebrity.media?.alt || selectedCelebrity.name">
+              <img v-media-guard :key="selectedCelebrity.imageUrl" loading="lazy" :src="selectedCelebrity.imageUrl" :alt="selectedCelebrity.media?.alt || selectedCelebrity.name" @error="useLocalPortrait(selectedCelebrity)">
             </div>
             <div class="detail-info">
               <h3>{{ selectedCelebrity.name }}</h3>
@@ -107,6 +107,7 @@
             </ol>
             <h4>人物简介</h4>
             <p>{{ selectedCelebrity.description }}</p>
+            <CatalogFigure v-if="selectedCelebrity.detailMedia" :media="selectedCelebrity.detailMedia" />
             <h4 v-if="selectedCelebrity.achievements.length > 0">主要成就</h4>
             <ul v-if="selectedCelebrity.achievements.length > 0">
               <li v-for="(achievement, index) in selectedCelebrity.achievements" :key="index">
@@ -131,6 +132,7 @@
 import CatalogInspiration from '@/components/CatalogInspiration.vue'
 import { useDetailRoute } from '@/utils/useDetailRoute'
 import { catalogueMedia } from "@/data/assets.config.js"
+import CatalogFigure from "@/components/CatalogFigure.vue"
 import { celebritiesCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
@@ -176,10 +178,18 @@ function normalizePeriod(raw) {
   return value || '朝代待考'
 }
 
+function useLocalPortrait(person) {
+  if (person.media) return
+  const media = catalogueMedia(person.name)
+  if (!media || media.src === person.imageUrl) return
+  person.media = media
+  person.imageUrl = media.src
+}
+
 function mapCelebrity(item) {
   const period = normalizePeriod(item.dynasty)
-  const slotKey = item.atlasId || item.name
-  const media = item.avatar ? null : catalogueMedia(slotKey, 'overview')
+  // atlasId links to a related place. The figure's own image is keyed by name.
+  const media = item.avatar ? null : catalogueMedia(item.name) || catalogueMedia(item.atlasId)
   return {
     ...item,
     dynasty: period,
@@ -191,6 +201,7 @@ function mapCelebrity(item) {
     achievements: Array.isArray(item.achievements) ? item.achievements : [],
     works: Array.isArray(item.works) ? item.works : [],
     media,
+    detailMedia: catalogueMedia(item.name, 'detail'),
     imageUrl: item.avatar || media?.src || '',
   }
 }

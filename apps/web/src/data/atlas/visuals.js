@@ -1,3 +1,4 @@
+import { pavilionDiagrams } from './pavilionDiagrams.js'
 import { entryMediaSlots } from './mediaSlots.js'
 // Original decorative interpretations, not reproductions of artifacts.
 export const cityVisuals = Object.fromEntries([
@@ -24,26 +25,27 @@ export const atlasMedia = Object.fromEntries(Object.keys(cityVisuals).map(id => 
 // City mapping confirmed by the user in attachment order on 2026-11-16.
 // These assets are city covers, not illustrations of individual heritage entries.
 const cityCovers = [
-  ['nanjing','南京','50% 50%','82% 50%'],
+  ['nanjing','南京','50% 17%','82% 50%'],
   ['wuxi','无锡','50% 55%','76% 55%'],
   ['xuzhou','徐州','50% 45%','80% 45%'],
-  ['yangzhou','扬州','50% 55%','78% 55%'],
+  ['yangzhou','扬州','50% 42%','78% 55%'],
   ['changzhou','常州','50% 0%','76% 0%'],
   ['yancheng','盐城','50% 65%','0% 65%'],
-  ['suqian','宿迁','50% 55%','76% 55%'],
+  ['suqian','宿迁','50% 36%','76% 55%'],
   ['lianyungang','连云港','50% 75%','68% 75%'],
   ['nantong','南通','50% 50%','83% 50%'],
   ['huaian','淮安','50% 0%','77% 0%'],
-  ['taizhou','泰州','50% 30%','75% 30%'],
+  ['taizhou','泰州','50% 6%','75% 30%'],
   ['suzhou','苏州','50% 55%','72% 55%'],
-  ['zhenjiang','镇江','50% 20%','73% 20%'],
+  ['zhenjiang','镇江','50% 0%','73% 20%'],
 ]
 for (const [id,name,position,mobilePosition] of cityCovers) {
   atlasMedia[id] = { ...atlasMedia[id], src:`/images/atlas/${id}-hero.webp`, position, mobilePosition,
     alt:`${name}城市封面`, provenance:'用户提供，城市对应关系已确认', license:'' }
 }
 export function getMedia(id, variant = 'overview') {
-  return entryMediaSlots[`${id}:${variant}`] || atlasMedia[id] || { src:null, position:'50% 50%', alt:'', credit:'', sourceUrl:'', license:'' }
+  const slot = id + ':' + variant
+  return entryMediaSlots[slot] || pavilionDiagrams[slot] || atlasMedia[id] || { src:null, position:'50% 50%', alt:'', credit:'', sourceUrl:'', license:'' }
 }
 export function exhibitionItems(city, theme='all') {
   if (!city) return []

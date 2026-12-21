@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 675" role="img">
+  <title>海州剪纸 · 双鸟花窗的对称示意</title>
+  <defs>
+    <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h8M0 4h4" stroke="#8d6a42" opacity=".075"/></pattern>
+    <g id="floret">
+    <path id="petal" d="M-5-4Q-36-50 0-45Q36-50 5-4" fill="#ad2634"/>
+    <use xlink:href="#petal" transform="rotate(60)"/>
+    <use xlink:href="#petal" transform="rotate(120)"/>
+    <use xlink:href="#petal" transform="rotate(180)"/>
+    <use xlink:href="#petal" transform="rotate(240)"/>
+    <use xlink:href="#petal" transform="rotate(300)"/>
+    <circle r="13" fill="#f6edda"/><circle r="6" fill="#ad2634"/>
+  </g>
+  <g id="bird" fill="#ad2634">
+    <path d="M-33-58L-74-89C-110-176-187-109-179-48Q-187 1-237-38C-222 62-146 84-82 51Q-39 26-76-46L-75-60Z"/>
+    <path d="M-141 51Q-177 211-38 176Q-99 150-90 104Q-38 175 1 93Q-53 127-68 63L-74 42Z"/>
+    <path fill="#f6edda" d="M-94-84a18 18 0 1 0-36 0a18 18 0 1 0 36 0M-198-1Q-94-100-95-1Q-134 84-198-1M-144 73Q-148 152-83 156Q-125 124-125 70"/>
+    <circle cx="-112" cy="-84" r="9"/>
+    <path d="M-179 1Q-113-63-109-7Q-135 44-179 1"/>
+    <path d="M-166 0Q-118-35-123-4Q-142 14-166 0" fill="#f6edda"/>
+    <path d="M-137-110Q-143-167-223-151Q-191-135-158-102Q-189-133-226-117Q-196-90-159-90Z"/>
+    <path d="M-83 34L-41 77H0M-105 39L-56 81M-252 40Q-167 88 0 70M-255-42Q-217-40-194-18" fill="none" stroke="#ad2634" stroke-width="12"/>
+    <path d="M-203 61Q-244 108-179 123L-194 71Q-172 121-170 148Q-127 116-178 64Z"/>
+  </g>
+  </defs>
+  <path fill="#f6edda" d="M0 0h1000v675H0z"/>
+  <path fill="url(#grain)" d="M0 0h1000v675H0z"/>
+  <g fill="#263e3a" font-family="SimSun,serif">
+    <g transform="translate(500 328)" fill="#ad2634">
+    <circle r="281" fill="none" stroke="#ad2634" stroke-width="12"/>
+    <circle r="264" fill="none" stroke="#ad2634" stroke-width="6"/>
+    <use xlink:href="#floret" transform="rotate(0) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(18) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(36) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(54) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(72) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(90) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(108) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(126) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(144) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(162) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(180) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(198) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(216) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(234) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(252) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(270) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(288) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(306) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(324) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#floret" transform="rotate(342) translate(0 -269) scale(.79)"/>
+    <use xlink:href="#bird"/><use xlink:href="#bird" transform="scale(-1 1)"/>
+    <path d="M0-233V234" stroke="#ad2634" stroke-width="12"/>
+    <path id="vine" d="M-8-94Q-32-133-67-136Q-88-157-95-189Q-22-184-8-108M-19-174Q-43-270-133-205Q-66-222-19-174M-6-100Q-40-105-55-141Q-19-136-6-100"/>
+    <use xlink:href="#vine" transform="scale(-1 1)"/>
+    <g fill="none" stroke="#ad2634" stroke-width="10"><path d="M-111-226Q-202-166 0-204Q202-166 111-226M-178 178Q-102 241 0 197Q102 241 178 178"/></g>
+    <use xlink:href="#floret" transform="translate(0 -186) scale(1.5)"/>
+    <use xlink:href="#floret" transform="translate(0 196) scale(1.18)"/>
+    <use xlink:href="#floret" transform="translate(0 6) scale(1.06)"/>
+  </g>
+  <text x="897" y="68" font-size="32" writing-mode="tb" letter-spacing="9">双鸟迎春</text>
+  </g>
+  <g font-family="SimSun,serif" font-size="22" fill="#665138" transform="translate(46 626)">
+    <rect x="0" y="-17" width="7" height="22" fill="#a32833"/>
+    <text x="18" y="2">江苏文创　·　示意图解</text>
+  </g>
+</svg>

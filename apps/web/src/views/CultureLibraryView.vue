@@ -8,8 +8,8 @@
           <p class="cover-lead">从一城的山水、手艺与日常，读懂江苏。</p>
           <div class="cover-links">
             <BrandButton class="cover-action" @click="openCities">选择城市</BrandButton>
+            <RouterLink class="ui-btn-text" to="/pavilion">十三馆总览 ↗</RouterLink>
             <RouterLink class="ui-btn-text" to="/passport">文化护照 ↗</RouterLink>
-            <RouterLink class="ui-btn-text" to="/pavilion/xuzhou">徐州数字展馆 ↗</RouterLink>
           </div>
         </div>
         <div class="cover-art">
@@ -47,11 +47,11 @@
               </li>
             </ul>
             <div class="rail-actions">
-              <RouterLink v-if="selectedCity.id === 'xuzhou'" class="rail-link" to="/pavilion/xuzhou">徐州数字展馆 ↗</RouterLink>
               <RouterLink
                 class="rail-link rail-link--primary"
                 :to="{ path: '/', query: { atlas: '1', city: selectedCity.id } }"
               >展开沉浸城市展 ↗</RouterLink>
+              <RouterLink class="rail-link" :to="pavilions[selectedCity.id].path">数字展馆 · {{ pavilions[selectedCity.id].title }} ↗</RouterLink>
               <RouterLink
                 class="rail-link"
                 :to="{ path: '/design', query: { prompt: cityDesignPrompt, city: selectedCity.id } }"
@@ -184,6 +184,7 @@ import 'element-plus/es/components/dialog/style/css'
 import CultureChapterNav from '@/components/CultureChapterNav.vue'
 import CultureMedia from '@/components/CultureMedia.vue'
 import CityMuseumLinks from '@/components/CityMuseumLinks.vue'
+import { pavilions } from '@/data/atlas/pavilions'
 import { cities } from '@/data/atlas/content'
 import { atlasMedia, cityVisuals, exhibitionItems, getMedia } from '@/data/atlas/visuals'
 import { cultureMedia } from '@/data/cultureMedia'

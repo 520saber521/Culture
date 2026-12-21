@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1000 675" role="img">
+  <title>海州剪纸 · 中轴、镂空与连接图解</title>
+  <defs>
+    <pattern id="grain" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M0 0h8M0 4h4" stroke="#8d6a42" opacity=".075"/></pattern>
+    <g id="floret">
+    <path id="petal" d="M-5-4Q-36-50 0-45Q36-50 5-4" fill="#ad2634"/>
+    <use xlink:href="#petal" transform="rotate(60)"/>
+    <use xlink:href="#petal" transform="rotate(120)"/>
+    <use xlink:href="#petal" transform="rotate(180)"/>
+    <use xlink:href="#petal" transform="rotate(240)"/>
+    <use xlink:href="#petal" transform="rotate(300)"/>
+    <circle r="13" fill="#f6edda"/><circle r="6" fill="#ad2634"/>
+  </g>
+  <g id="bird" fill="#ad2634">
+    <path d="M-33-58L-74-89C-110-176-187-109-179-48Q-187 1-237-38C-222 62-146 84-82 51Q-39 26-76-46L-75-60Z"/>
+    <path d="M-141 51Q-177 211-38 176Q-99 150-90 104Q-38 175 1 93Q-53 127-68 63L-74 42Z"/>
+    <path fill="#f6edda" d="M-94-84a18 18 0 1 0-36 0a18 18 0 1 0 36 0M-198-1Q-94-100-95-1Q-134 84-198-1M-144 73Q-148 152-83 156Q-125 124-125 70"/>
+    <circle cx="-112" cy="-84" r="9"/>
+    <path d="M-179 1Q-113-63-109-7Q-135 44-179 1"/>
+    <path d="M-166 0Q-118-35-123-4Q-142 14-166 0" fill="#f6edda"/>
+    <path d="M-137-110Q-143-167-223-151Q-191-135-158-102Q-189-133-226-117Q-196-90-159-90Z"/>
+    <path d="M-83 34L-41 77H0M-105 39L-56 81M-252 40Q-167 88 0 70M-255-42Q-217-40-194-18" fill="none" stroke="#ad2634" stroke-width="12"/>
+    <path d="M-203 61Q-244 108-179 123L-194 71Q-172 121-170 148Q-127 116-178 64Z"/>
+  </g>
+  </defs>
+  <path fill="#f6edda" d="M0 0h1000v675H0z"/>
+  <path fill="url(#grain)" d="M0 0h1000v675H0z"/>
+  <g fill="#263e3a" font-family="SimSun,serif">
+    <g transform="translate(562 313) scale(1.76)" fill="#ad2634">
+    <use xlink:href="#bird"/><use xlink:href="#bird" transform="scale(-1 1)" opacity=".24"/>
+    <path d="M0-130V80" stroke="#ad2634" stroke-width="11"/>
+    <use xlink:href="#floret"/>
+  </g>
+  <path d="M562 46V605" stroke="#374e49" stroke-width="3" stroke-dasharray="9 9"/>
+  <g fill="none" stroke="#374e49" stroke-width="2.5"><path d="M561 61h116M292 320L145 202H61M548 445l124 119h86"/></g>
+  <circle cx="292" cy="320" r="7"/><circle cx="548" cy="445" r="7"/>
+  <g font-size="32"><text x="697" y="69">对折中轴</text><text x="61" y="182">镂空</text><text x="782" y="574">纸桥相连</text></g>
+  </g>
+  <g font-family="SimSun,serif" font-size="22" fill="#665138" transform="translate(46 626)">
+    <rect x="0" y="-17" width="7" height="22" fill="#a32833"/>
+    <text x="18" y="2">江苏文创　·　示意图解</text>
+  </g>
+</svg>

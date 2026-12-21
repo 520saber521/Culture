@@ -15,6 +15,7 @@
       <path v-for="region in regions" :key="`hit-${region.id}`" :d="region.path" class="flat-hit" @pointerenter="emit('hover',region.id)" @pointerleave="emit('hover',null)" @click="choose(region.id,$event)" />
       <path v-for="body in waterBodies.filter(b=>waterStories[b.id])" :key="`water-hit-${body.id}`" :d="waterPath(body.polygons)" class="flat-water-hit" fill-rule="evenodd" @pointermove="showWaterTip(body.id,$event)" @pointerleave="clearHover" @click.stop="emit('water-select',body.id)" />
     </svg>
+    <slot name="clouds" />
     <div v-show="labelsVisible" class="city-labels" role="group" aria-label="江苏十三市">
       <svg class="city-label-leaders" aria-hidden="true">
         <g v-for="label in cityLabels.filter(item => item.leader)" :key="label.id">

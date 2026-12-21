@@ -441,7 +441,8 @@
           <div v-if="selectedWork.isAsset" class="asset-provenance">
             <p>{{ selectedWork.author }}</p>
             <p v-if="selectedWork.license">
-              <a :href="selectedWork.licenseUrl" target="_blank" rel="noopener noreferrer">{{ selectedWork.license }}</a>
+              <a v-if="selectedWork.licenseUrl" :href="selectedWork.licenseUrl" target="_blank" rel="noopener noreferrer">{{ selectedWork.license }}</a>
+              <span v-else>{{ selectedWork.license }}</span>
             </p>
             <a v-if="selectedWork.sourceUrl" :href="selectedWork.sourceUrl" target="_blank" rel="noopener noreferrer">查看图片来源 ↗</a>
           </div>

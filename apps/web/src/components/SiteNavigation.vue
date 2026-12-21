@@ -21,13 +21,13 @@ onMounted(() => { handleScroll(); window.addEventListener('scroll', handleScroll
 onUnmounted(() => { window.removeEventListener('scroll', handleScroll); window.removeEventListener('home-section-change', handleHomeSection) })
 const menu = [
   { title: '首页', to: '/', paths: ['/'] },
-  { title: '走进江苏', to: '/culture', paths: ['/pavilion/xuzhou', '/passport', '/culture', '/feiyi', '/intangible-heritage', '/celebrities', '/traditional-arts', '/gallery'] },
+  { title: '走进江苏', to: '/culture', paths: ['/pavilion', '/passport', '/culture', '/feiyi', '/intangible-heritage', '/celebrities', '/traditional-arts', '/gallery'] },
   { title: '文化动态', to: '/news', paths: ['/news'] },
   { title: '参与创作', to: '/design', paths: ['/design'] }
 ]
 
 function isMenuActive(item) {
-  return item.paths.includes(route.path)
+  return item.paths.includes(route.meta.pavilion ? '/culture' : route.path)
 }
 
 const isLogin = ref(false)

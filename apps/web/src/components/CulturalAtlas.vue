@@ -1,8 +1,11 @@
 <template>
   <div ref="root" class="cultural-atlas" :class="{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus }" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]" @pointermove.passive="clouds?.scatter($event)" @pointerleave="clouds?.settle()">
     <AtlasLandscape />
-    <AtlasClouds ref="clouds" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
-    <component v-if="mapView" :is="mapView" :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event" />
+    <component v-if="mapView" :is="mapView" :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event">
+      <template #clouds>
+        <AtlasClouds ref="clouds" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
+      </template>
+    </component>
     <div v-else-if="phase === 'overview'" class="map-pending" role="status">
       <button v-if="mapFailed" type="button" class="ui-btn-secondary" @click="loadMap">地图加载失败，点击重试</button>
       <span v-else>正在展开江苏地图…</span>
@@ -66,10 +69,16 @@
       </header>
 
       <div class="city-editorial atlas-sheet-width">
-        <p class="city-intro">
-          {{ city.intro }}
-          <router-link v-if="city.id === 'xuzhou'" class="ui-btn-text" to="/pavilion/xuzhou">徐州数字展馆 ↗</router-link>
-        </p>
+        <section class="pavilion-preview" aria-labelledby="preview-title">
+          <PavilionFilm :key="city.id" ref="cityFilm" :pavilion="pavilion" :active="active && phase === 'city'" />
+          <div class="preview-copy">
+            <span>{{ city.name }}数字展馆</span>
+            <h3 id="preview-title">{{ pavilion.title }}</h3>
+            <p>{{ pavilion.preview }}</p>
+            <BrandButton @click="enterPavilion">进入特展</BrandButton>
+          </div>
+        </section>
+        <p class="city-intro">{{ city.intro }}</p>
 
         <div class="collection-heading">
           <div>
@@ -183,7 +192,8 @@
               <small v-for="media in itemPhotoCredits" :key="media.kind" class="item-photo-credit">
                 <a :href="media.sourceUrl" target="_blank" rel="noopener noreferrer">{{ media.kind === 'detail' ? '细节图' : '配图' }} · {{ media.credit }}</a>
                 <span aria-hidden="true"> · </span>
-                <a :href="media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ media.license }}</a>
+                <a v-if="media.licenseUrl" :href="media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ media.license }}</a>
+                <span v-else>{{ media.license }}</span>
               </small>
               <small>文字为文化导读；地域纹样为原创示意图，不作为文物或实景照片。</small>
             </div>
@@ -202,6 +212,8 @@ import { recordCityVisit, recordEntryRead } from '@/utils/usePassport'
 import AtlasLandscape from './AtlasLandscape.vue'
 import AtlasClouds from './AtlasClouds.vue'
 import BrandButton from './BrandButton.vue'
+import PavilionFilm from './PavilionFilm.vue'
+import { pavilions } from '@/data/atlas/pavilions'
 import { waterStories } from '@/data/atlas/water-stories'
 import CityMuseumLinks from './CityMuseumLinks.vue'
 import { computed, ref, onMounted, onBeforeUnmount, nextTick, watch } from 'vue'
@@ -232,12 +244,17 @@ async function loadMap() {
   } finally { mapLoading = false }
 }
 const heroPhotoReady=ref(false)
+const cityFilm = ref(null)
+function enterPavilion() {
+  router.push({ path: pavilion.value.path, state: { filmTime: cityFilm.value.currentTime() } })
+}
 const mapRef=ref(null),root=ref(null),cityPanel=ref(null),detailPanel=ref(null),cityBack=ref(null),detailBack=ref(null)
 const clouds = ref(null)
 const waterFocus=ref(null),waterButtons={}
 function openWater(id){if(phase.value!=='overview'||!props.active||!waterStories[id])return;waterFocus.value=id;hover.value=null;indexOpen.value=false}
 function closeWater(){const id=waterFocus.value;waterFocus.value=null;nextTick(()=>waterButtons[id]?.focus({preventScroll:true}))}
 const theme=ref('all'),hover=ref(null),city=ref(null),item=ref(null),phase=ref('overview'),revealCity=ref(false),indexOpen=ref(false),reduced=ref(false)
+const pavilion = computed(() => pavilions[city.value?.id])
 const counts=computed(()=>themeCounts(theme.value)),themeName=computed(()=>themes.find(t=>t.id===theme.value).name)
 const matchedCities=computed(()=>Object.values(counts.value).filter(n=>n>0).length)
 const totalItems=computed(()=>Object.values(counts.value).reduce((a,b)=>a+b,0))
@@ -260,7 +277,7 @@ const discoveries=cities.map(c=>exhibitionItems(c)[0])
 const discoveryEntry=computed(()=>discoveries[discoveryIndex.value])
 const discoveryCity=computed(()=>cities.find(c=>c.id===discoveryEntry.value.cityId))
 const itemPhotoCredits = computed(() => item.value
-  ? ['overview', 'detail'].map(kind => getMedia(item.value.id, kind)).filter(media => media.src && media.sourceUrl && media.licenseUrl)
+  ? ['overview', 'detail'].map(kind => getMedia(item.value.id, kind)).filter(media => media.src && media.sourceUrl)
   : [])
 const discoveryVisible = computed(() => props.active && phase.value === 'overview' && theme.value === 'all' && !waterFocus.value)
 watch(discoveryVisible, visible => { if (!visible) clearDiscoveryHighlight() })
@@ -423,7 +440,7 @@ watch(()=>props.active,active=>{
   animation?.cancel();portalAnimation?.cancel();item.value=null;city.value=null;phase.value='overview';revealCity.value=false;restoring=false
 })
 function trapFocus(event){const nodes=[...detailPanel.value.querySelectorAll('button,a[href]')];const first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}
-function keydown(event){if(props.active&&event.key==='Escape'){event.preventDefault();if(waterFocus.value)closeWater();else back()}}
+function keydown(event){if(props.active&&!document.fullscreenElement&&event.key==='Escape'){event.preventDefault();if(waterFocus.value)closeWater();else back()}}
 function motionChange(){reduced.value=mq.matches}
 onMounted(()=>{mq=matchMedia('(prefers-reduced-motion: reduce)');motionChange();mq.addEventListener('change',motionChange);window.addEventListener('keydown',keydown);applyRoute()})
 onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.value);clearTimeout(readingTimer);clearTimeout(noticeTimer);clearDiscoveryHighlight();disposed=true;timers.forEach(clearTimeout);animation?.cancel();portalAnimation?.cancel();mq?.removeEventListener('change',motionChange);window.removeEventListener('keydown',keydown);emit('navigation-lock',false)})
@@ -726,10 +743,49 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 }
 .city-hero {
   position: relative;
-  height: clamp(360px, 44vw, 560px);
+  height: clamp(300px, 38vh, 400px);
   min-height: 300px;
   border-bottom: 1px solid var(--border-subtle);
   overflow: hidden;
+}
+.pavilion-preview {
+  display: grid;
+  grid-template-columns: 55% 1fr;
+  gap: 6%;
+  align-items: center;
+  padding-bottom: var(--sp-8);
+  margin-bottom: var(--sp-8);
+  border-bottom: 1px solid var(--border-subtle);
+}
+.preview-copy > span {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--brand-red);
+  font: 15px/1.5 var(--brand-serif);
+  letter-spacing: .14em;
+}
+.preview-copy > span::before { content: ''; width: 32px; height: 1px; background: currentColor; }
+.preview-copy h3 {
+  font: 500 clamp(34px, 3.5vw, 48px)/1.25 var(--brand-serif);
+  letter-spacing: .1em;
+  margin: 12px 0;
+}
+.preview-copy p {
+  font: 400 clamp(16px, 1.32vw, 18px)/1.85 var(--brand-serif);
+  max-width: 24em;
+  color: var(--ink-secondary);
+  margin-bottom: 24px;
+}
+.preview-copy :deep(.brand-button__label) { font-family: "Jiangnan Chapters", var(--brand-serif); }
+@media (min-width: 768px) and (max-height: 760px) {
+  .city-hero { height: 260px; min-height: 0; }
+  .city-hero + .city-editorial { padding-top: var(--sp-8); }
+}
+@media (max-width: 767px) {
+  .pavilion-preview { grid-template-columns: 100%; gap: 22px; margin-bottom: 28px; padding-bottom: 28px; }
+  .preview-copy h3 { margin: 6px 0 8px; font-size: 32px; }
+  .preview-copy p { max-width: none; margin-bottom: 16px; line-height: 1.7; }
 }
 .city-hero::after {
   content: '';
@@ -1222,7 +1278,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   .related { grid-template-columns: 1fr; }
 }
 @media (max-width: 767px) {
-  .city-hero { height: 320px; }
+  .city-hero { height: 232px; min-height: 0; }
   .city-hero-copy h2 { font-size: 46px; }
   .city-editorial { padding-top: var(--sp-8); padding-bottom: var(--sp-12); }
   .city-intro { font-size: 16px; padding-left: var(--sp-4); margin-bottom: var(--sp-8); }

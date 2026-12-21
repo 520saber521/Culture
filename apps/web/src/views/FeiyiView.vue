@@ -191,10 +191,10 @@
             </h4>
             <p>{{ selectedItem.description }}</p>
           </div>
-          <div v-if="selectedItem.images.some(src => !unavailable.has(src))" class="detail-section">
+          <div v-if="selectedItem.figures.length" class="detail-section">
             <h4>项目图录</h4>
             <div class="craft-images">
-              <img v-media-guard v-for="src in selectedItem.images.filter(src => !unavailable.has(src))" @error="markUnavailable($event)" :key="src" :src="src" :alt="selectedItem.name + '项目图像'" loading="lazy">
+              <CatalogFigure v-for="media in selectedItem.figures" :key="media.src" :media="media" />
             </div>
           </div>
           <div v-if="selectedItem.content && selectedItem.content !== selectedItem.description" class="detail-section">
@@ -269,7 +269,8 @@
 <script setup>
 import CatalogInspiration from '@/components/CatalogInspiration.vue'
 import { useDetailRoute } from '@/utils/useDetailRoute'
-import { catalogueMedia } from "@/data/assets.config.js"
+import { catalogueMedia, catalogueFigures } from "@/data/assets.config.js"
+import CatalogFigure from "@/components/CatalogFigure.vue"
 import { heritageCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
@@ -410,11 +411,10 @@ function handleScroll() {
 }
 
 function mapGuideItem(item) {
-  const detail = catalogueMedia(item.atlasId || item.name, 'detail')
   return {
     ...item,
     imageUrl: '',
-    images: detail ? [detail.src] : [],
+    figures: catalogueFigures(item),
     isFavorite: false,
   }
 }
@@ -430,9 +430,7 @@ function mapLiveItem(item) {
     features: Array.isArray(item.features) ? item.features : [],
     tags: Array.isArray(item.tags) ? item.tags : [],
     imageUrl: item.coverImage || '',
-    images: catalogueMedia(item.name, 'detail') ? [catalogueMedia(item.name, 'detail').src] : Array.isArray(item.images)
-      ? [...new Set(item.images.filter(src => typeof src === 'string' && src && src !== item.coverImage))]
-      : [],
+    figures: catalogueFigures(item),
     isFavorite: false,
   }
 }
