@@ -27,12 +27,13 @@ defineProps({ current: { type: String, required: true } })
   position: relative;
   flex: 1 1 20%;
   box-sizing: border-box;
-  padding: 15px 4px;
+  padding: 12px 4px;
   color: inherit;
-  font: 24px/1.2 "Jiangnan Chapters", var(--brand-display);
+  font: 22px/1.2 "Jiangnan Chapters", var(--brand-display);
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
+  transition: color var(--duration-fast) var(--ease-ui);
 }
 
 .chapter-directory a:hover,

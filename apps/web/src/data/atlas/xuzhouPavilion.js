@@ -53,15 +53,34 @@ export const exhibits = [
     ],
     prompt: '把甬道的纵深与石壁凿痕提炼成一组向心的线，设计一张岩灰色与赭色的展览海报',
   },
-].map(exhibit => ({
-  ...exhibit,
-  atlasTitle: items.find(item => item.id === exhibit.item).title,
-  atlas: { path: '/', query: { atlas: '1', city: 'xuzhou', item: exhibit.item } },
-  design: { path: '/design', query: {
-    city: 'xuzhou', item: exhibit.item,
-    prompt: `以徐州「${exhibit.title}」为灵感，${exhibit.prompt}。画面不加文字，保留材质细节。`,
-  } },
-}))
+].map(exhibit => {
+  const entry = items.find(item => item.id === exhibit.item)
+  const paragraphs = (entry?.body || []).filter(p => !p.startsWith('细读这项文化，可以从三个角度开始'))
+  const seen = new Set(exhibit.views.map(v => v.media?.src).filter(Boolean))
+  const extraGallery = []
+  const push = (media, label) => {
+    if (!media?.src || seen.has(media.src)) return
+    seen.add(media.src)
+    extraGallery.push({ media, label })
+  }
+  push(entryMediaSlots[exhibit.item + ':supplement'], '延伸细部')
+  for (const peer of items.filter(e => e.cityId === 'xuzhou' && e.id !== exhibit.item)) {
+    if (extraGallery.length >= 3) break
+    push(entryMediaSlots[peer.id + ':overview'], peer.title)
+  }
+  return {
+    ...exhibit,
+    paragraphs,
+    observations: entry?.observations || [],
+    extraGallery: extraGallery.slice(0, 3),
+    atlasTitle: entry.title,
+    atlas: { path: '/', query: { atlas: '1', city: 'xuzhou', item: exhibit.item } },
+    design: { path: '/design', query: {
+      city: 'xuzhou', item: exhibit.item,
+      prompt: `以徐州「${exhibit.title}」为灵感，${exhibit.prompt}。画面不加文字，保留材质细节。`,
+    } },
+  }
+})
 
 export function selectExhibit(id) {
   return exhibits.find(exhibit => exhibit.id === id) || exhibits[0]

@@ -7,25 +7,19 @@
     <!-- 主要内容区域 -->
     <div class="main-content">
       <!-- 筛选区域 -->
-      <section class="filter-section">
-        <div class="filter-container">
-          <h3 class="section-title">艺术分类</h3>
-          <el-form :inline="true" class="filter-form">
-            <el-form-item label="艺术类型">
-              <el-select v-model="filter.type" placeholder="选择艺术类型">
-                <el-option label="全部" value="" />
-                <el-option label="传统工艺" value="传统工艺" />
-                <el-option label="传统戏剧" value="传统戏剧" />
-                <el-option label="传统音乐" value="传统音乐" />
-                <el-option label="传统美术" value="传统美术" />
-                <el-option label="传统曲艺" value="传统曲艺" />
-              </el-select>
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="handleFilter">筛选</el-button>
-              <el-button @click="resetFilter">重置</el-button>
-            </el-form-item>
-          </el-form>
+      <section class="filter-section editorial-filters" aria-label="艺术分类筛选">
+        <div class="editorial-filter-row">
+          <span class="editorial-filter-label">艺术门类</span>
+          <div class="editorial-filter-tabs" role="group" aria-label="按艺术类型筛选">
+            <button
+              v-for="item in artTypeOptions"
+              :key="item.value"
+              type="button"
+              class="editorial-tab"
+              :aria-pressed="filter.type === item.value"
+              @click="filter.type = item.value"
+            >{{ item.label }}</button>
+          </div>
         </div>
       </section>
 
@@ -91,8 +85,8 @@
             <div v-if="selectedArt.figures.length" class="art-details-gallery">
               <CatalogFigure v-for="media in selectedArt.figures" :key="media.src" :media="media" />
             </div>
-            <h4>艺术简介</h4>
-            <p>{{ selectedArt.description }}</p>
+            <h4>艺术赏析</h4>
+            <p v-for="para in artParagraphs(selectedArt)" :key="para" class="art-detail-para">{{ para }}</p>
             <h4 v-if="selectedArt.history.length > 0">历史沿革</h4>
             <p v-if="selectedArt.history.length > 0">{{ selectedArt.history }}</p>
             <h4 v-if="selectedArt.features.length > 0">艺术特色</h4>
@@ -124,17 +118,23 @@ import { artsCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted } from 'vue'
-import { ElButton, ElDialog, ElForm, ElFormItem, ElOption, ElSelect } from 'element-plus'
-import 'element-plus/es/components/button/style/css'
+import { ElDialog } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
-import 'element-plus/es/components/form/style/css'
-import 'element-plus/es/components/select/style/css'
 import { get } from '@/utils/api/request'
 
 // 筛选条件
 const filter = ref({ 
   type: '' 
 })
+
+const artTypeOptions = [
+  { label: '全部', value: '' },
+  { label: '传统工艺', value: '传统工艺' },
+  { label: '传统戏剧', value: '传统戏剧' },
+  { label: '传统音乐', value: '传统音乐' },
+  { label: '传统美术', value: '传统美术' },
+  { label: '传统曲艺', value: '传统曲艺' },
+]
 
 // 弹窗控制
 const showDetailDialog = ref(false)
@@ -182,6 +182,13 @@ async function loadPage() {
   arts.value = [...liveRecords, ...guideExtras]
 }
 onMounted(loadPage)
+
+function artParagraphs(art) {
+  if (!art) return []
+  if (Array.isArray(art.paragraphs) && art.paragraphs.length) return art.paragraphs
+  const raw = art.description || art.content || art.brief || ''
+  return String(raw).replace(/<\/?p>/gi, '\n\n').replace(/<[^>]+>/g, '').split(/\n\n+/).map(s => s.trim()).filter(Boolean)
+}
 
 // 筛选后的艺术列表
 const filteredArts = computed(() => {
@@ -232,7 +239,7 @@ const showDetail = useDetailRoute({
 .traditional-arts-container {
   min-height: 100vh;
   background-color: var(--background-color);
-  font-family: '思源宋体', '微软雅黑', Arial, sans-serif;
+  font-family: var(--brand-sans);
   color: var(--text-color);
 }
 
@@ -306,16 +313,15 @@ const showDetail = useDetailRoute({
 
 .art-card {
   background-color: white;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
+  box-shadow: none;
+  transition: border-color var(--duration-fast) var(--ease-ui);
   cursor: pointer;
 }
 
 .art-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  border-color: var(--brand-gold);
 }
 
 .card-image {
@@ -328,11 +334,11 @@ const showDetail = useDetailRoute({
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  transition: opacity var(--duration-fast) var(--ease-ui);
 }
 
 .art-card:hover .card-image img {
-  transform: scale(1.05);
+  opacity: 0.92;
 }
 
 .card-content {
@@ -356,8 +362,8 @@ const showDetail = useDetailRoute({
 
 .info-item {
   padding: 2px 8px;
-  background-color: #E0E0E0;
-  border-radius: 10px;
+  background-color: var(--surface-inset);
+  border-radius: var(--radius-sm);
 }
 
 .art-brief {
@@ -388,7 +394,7 @@ const showDetail = useDetailRoute({
   width: 200px;
   height: 250px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .detail-image img {
@@ -508,6 +514,18 @@ const showDetail = useDetailRoute({
     width: 150px;
     height: 200px;
   }
+}
+
+.art-details-gallery {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 16px;
+  margin: 14px 0 22px;
+}
+
+.art-detail-para {
+  margin: 0 0 12px;
+  line-height: 1.9;
 }
 </style>
 

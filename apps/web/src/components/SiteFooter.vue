@@ -56,21 +56,9 @@ function returnToTop() {
       <div class="footer-main">
         <div class="footer-brand">
           <RouterLink to="/" class="footer-identity" aria-label="江苏文创 · 首页">
-            <span class="footer-seal" aria-hidden="true">江<br>苏</span>
             <span class="footer-wordmark">江苏文创</span>
           </RouterLink>
-          <p v-if="!compact" class="footer-tagline">AI 文化设计平台</p>
-          <img v-media-guard
-            v-if="compact"
-            class="footer-vignette"
-            src="/images/culture/water-town-cover.webp"
-            alt=""
-            width="180"
-            height="120"
-            loading="lazy"
-            decoding="async"
-          >
-          <RouterLink v-else :to="exploreLink.to" class="footer-explore">
+          <RouterLink v-if="!compact" :to="exploreLink.to" class="footer-explore">
             <img v-media-guard
               class="footer-explore-art"
               src="/images/culture/water-town-cover.webp"

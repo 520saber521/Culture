@@ -7,37 +7,33 @@
     <!-- 主要内容区域 -->
     <div class="main-content">
       <!-- 筛选区域 -->
-      <section class="filter-section">
-        <div class="filter-container">
-          <h3 class="section-title">人物分类</h3>
-          <el-form :inline="true" class="filter-form">
-            <el-form-item label="朝代">
-              <el-select v-model="filter.dynasty" placeholder="选择朝代">
-                <el-option label="全部" value="" />
-                <el-option label="先秦" value="先秦" />
-                <el-option label="秦汉" value="秦汉" />
-                <el-option label="魏晋南北朝" value="魏晋南北朝" />
-                <el-option label="隋唐" value="隋唐" />
-                <el-option label="宋元" value="宋元" />
-                <el-option label="明清" value="明清" />
-                <el-option label="近现代" value="近现代" />
-              </el-select>
-            </el-form-item>
-            <el-form-item label="领域">
-              <el-select v-model="filter.field" placeholder="选择领域">
-                <el-option label="全部" value="" />
-                <el-option label="政治军事" value="政治军事" />
-                <el-option label="文学艺术" value="文学艺术" />
-                <el-option label="科学技术" value="科学技术" />
-                <el-option label="思想学术" value="思想学术" />
-                <el-option label="商业经济" value="商业经济" />
-              </el-select>
-            </el-form-item>
-            <el-form-item>
-              <el-button type="primary" @click="handleFilter">筛选</el-button>
-              <el-button @click="resetFilter">重置</el-button>
-            </el-form-item>
-          </el-form>
+      <section class="filter-section editorial-filters" aria-label="人物筛选">
+        <div class="editorial-filter-row">
+          <span class="editorial-filter-label">朝代</span>
+          <div class="editorial-filter-tabs" role="group" aria-label="按朝代筛选">
+            <button
+              v-for="item in dynastyOptions"
+              :key="item.value"
+              type="button"
+              class="editorial-tab"
+              :aria-pressed="filter.dynasty === item.value"
+              @click="filter.dynasty = item.value"
+            >{{ item.label }}</button>
+          </div>
+        </div>
+        <div class="editorial-filter-row">
+          <span class="editorial-filter-label">领域</span>
+          <div class="editorial-filter-tabs" role="group" aria-label="按领域筛选">
+            <button
+              v-for="item in fieldOptions"
+              :key="item.value"
+              type="button"
+              class="editorial-tab"
+              :aria-pressed="filter.field === item.value"
+              @click="filter.field = item.value"
+            >{{ item.label }}</button>
+            <button v-if="filter.dynasty || filter.field" type="button" class="editorial-reset" @click="resetFilter">清除筛选</button>
+          </div>
         </div>
       </section>
 
@@ -105,9 +101,11 @@
               <li v-if="selectedCelebrity.birthYear"><b>{{ formatYear(selectedCelebrity.birthYear) }}</b> 出生</li>
               <li v-if="selectedCelebrity.deathYear"><b>{{ formatYear(selectedCelebrity.deathYear) }}</b> 逝世</li>
             </ol>
-            <h4>人物简介</h4>
-            <p>{{ selectedCelebrity.description }}</p>
-            <CatalogFigure v-if="selectedCelebrity.detailMedia" :media="selectedCelebrity.detailMedia" />
+            <h4>人物传略</h4>
+            <p v-for="para in celebrityParagraphs(selectedCelebrity)" :key="para" class="celebrity-bio-para">{{ para }}</p>
+            <div v-if="selectedCelebrity.gallery?.length" class="celebrity-figures-grid">
+              <CatalogFigure v-for="media in selectedCelebrity.gallery" :key="media.src" :media="media" />
+            </div>
             <h4 v-if="selectedCelebrity.achievements.length > 0">主要成就</h4>
             <ul v-if="selectedCelebrity.achievements.length > 0">
               <li v-for="(achievement, index) in selectedCelebrity.achievements" :key="index">
@@ -131,24 +129,41 @@
 <script setup>
 import CatalogInspiration from '@/components/CatalogInspiration.vue'
 import { useDetailRoute } from '@/utils/useDetailRoute'
-import { catalogueMedia } from "@/data/assets.config.js"
+import { catalogueMedia, celebrityGallery } from "@/data/assets.config.js"
 import CatalogFigure from "@/components/CatalogFigure.vue"
 import { celebritiesCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted } from 'vue'
-import { ElButton, ElDialog, ElForm, ElFormItem, ElOption, ElSelect } from 'element-plus'
-import 'element-plus/es/components/button/style/css'
+import { ElDialog } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
-import 'element-plus/es/components/form/style/css'
-import 'element-plus/es/components/select/style/css'
 import { get } from '@/utils/api/request'
 
 // 筛选条件
-const filter = ref({ 
-  dynasty: '', 
-  field: '' 
+const filter = ref({
+  dynasty: '',
+  field: ''
 })
+
+const dynastyOptions = [
+  { label: '全部', value: '' },
+  { label: '先秦', value: '先秦' },
+  { label: '秦汉', value: '秦汉' },
+  { label: '魏晋南北朝', value: '魏晋南北朝' },
+  { label: '隋唐', value: '隋唐' },
+  { label: '宋元', value: '宋元' },
+  { label: '明清', value: '明清' },
+  { label: '近现代', value: '近现代' },
+]
+
+const fieldOptions = [
+  { label: '全部', value: '' },
+  { label: '政治军事', value: '政治军事' },
+  { label: '文学艺术', value: '文学艺术' },
+  { label: '科学技术', value: '科学技术' },
+  { label: '思想学术', value: '思想学术' },
+  { label: '商业经济', value: '商业经济' },
+]
 
 // 弹窗控制
 const showDetailDialog = ref(false)
@@ -202,8 +217,15 @@ function mapCelebrity(item) {
     works: Array.isArray(item.works) ? item.works : [],
     media,
     detailMedia: catalogueMedia(item.name, 'detail'),
+    gallery: celebrityGallery(item),
     imageUrl: item.avatar || media?.src || '',
   }
+}
+
+function celebrityParagraphs(person) {
+  if (!person) return []
+  const raw = person.description || person.content || person.brief || ''
+  return String(raw).replace(/<\/?p>/gi, '\n\n').replace(/<[^>]+>/g, '').split(/\n\n+/).map(s => s.trim()).filter(Boolean)
 }
 
 celebrities.value = celebritiesCatalogGuide.map(mapCelebrity)
@@ -293,6 +315,8 @@ const showDetail = useDetailRoute({
 .detail-image.place-image img { width: 100%; height: auto; object-fit: contain; }
 .media-credit { font-size: 12px; line-height: 1.8; color: #6d6556; overflow-wrap: anywhere; }
 .media-credit a { margin-inline-start: 8px; color: #9b263c; }
+.celebrity-bio-para { margin: 0 0 12px; line-height: 1.9; }
+.celebrity-figures-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin: 18px 0 22px; }
 
 /* 全局样式 */
 :root {
@@ -309,7 +333,7 @@ const showDetail = useDetailRoute({
 .celebrities-container {
   min-height: 100vh;
   background-color: var(--background-color);
-  font-family: '思源宋体', '微软雅黑', Arial, sans-serif;
+  font-family: var(--brand-sans);
   color: var(--text-color);
 }
 
@@ -383,16 +407,15 @@ const showDetail = useDetailRoute({
 
 .celebrity-card {
   background-color: white;
-  border-radius: 8px;
+  border-radius: var(--radius-md);
   overflow: hidden;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
-  transition: all 0.3s ease;
+  box-shadow: none;
+  transition: border-color var(--duration-fast) var(--ease-ui);
   cursor: pointer;
 }
 
 .celebrity-card:hover {
-  transform: translateY(-5px);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.15);
+  border-color: var(--brand-gold);
 }
 
 .card-image {
@@ -405,11 +428,11 @@ const showDetail = useDetailRoute({
   width: 100%;
   height: 100%;
   object-fit: cover;
-  transition: transform 0.3s ease;
+  transition: opacity var(--duration-fast) var(--ease-ui);
 }
 
 .celebrity-card:hover .card-image img {
-  transform: scale(1.05);
+  opacity: 0.92;
 }
 
 .card-content {
@@ -433,8 +456,8 @@ const showDetail = useDetailRoute({
 
 .info-item {
   padding: 2px 8px;
-  background-color: #E0E0E0;
-  border-radius: 10px;
+  background-color: var(--surface-inset);
+  border-radius: var(--radius-sm);
 }
 
 .celebrity-brief {
@@ -465,7 +488,7 @@ const showDetail = useDetailRoute({
   width: 200px;
   height: 250px;
   overflow: hidden;
-  border-radius: 8px;
+  border-radius: var(--radius-sm);
 }
 
 .detail-image img {

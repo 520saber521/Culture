@@ -3,12 +3,10 @@
     <div class="login-container">
       <div class="brand-section">
         <div class="brand-content">
-          <p class="brand-eyebrow"><span>江苏文化 · 创意新生</span><span>JIANGSU STUDIO</span></p>
-          <div class="brand-heading"><h1 class="brand-title">把江苏，<br><em>写进新意。</em></h1><span class="vertical-note">一方水土<br>万般灵感</span></div>
+          <div class="brand-heading"><h1 class="brand-title">把江苏，<br><em>写进新意。</em></h1></div>
           <p class="brand-subtitle">拾起千年的文化灵感，写下属于你的新篇。</p>
           <figure class="garden-art">
-            <img v-media-guard loading="lazy" :src="baseUrl + 'jiangsu-login-tea-watercolor.png'" alt="水彩茶点雅集：折扇、茶饮、糕点与园林窗景相映" />
-            <figcaption><span>以文化为底色 · 以创意续新章</span><span class="art-seal">江苏<br>新作</span></figcaption>
+            <img v-media-guard loading="lazy" :src="baseUrl + 'jiangsu-login-tea-watercolor.webp'" alt="水彩茶点雅集：折扇、茶饮、糕点与园林窗景相映" />
           </figure>
           <div class="brand-features">
             <div class="feature-item">
@@ -59,7 +57,6 @@
       <section class="form-section" aria-label="账号登录与注册">
         <div class="form-card">
           <div class="form-header">
-            <p class="form-eyebrow"><span>灵感在此相逢</span><span class="form-number">江苏 · 雅集</span></p>
             <h2 class="form-title">{{ activeTab === 'login' ? '欢迎归来' : '开启新篇' }}</h2>
             <p class="form-subtitle">{{ activeTab === 'login' ? '登录您的账号继续探索' : '注册新账号开启创意之旅' }}</p>
           </div>
@@ -210,28 +207,6 @@
             </el-form>
           </transition>
 
-          <div class="form-footer">
-            <div class="divider">
-              <span>其他登录方式</span>
-            </div>
-            <div class="social-login">
-              <button class="social-btn wechat" @click="thirdPartyLogin('微信')" title="微信登录">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M8.691 2.188C3.891 2.188 0 5.476 0 9.53c0 2.212 1.17 4.203 3.002 5.55a.59.59 0 0 1 .213.665l-.39 1.48c-.019.07-.048.141-.048.213 0 .163.13.295.29.295a.326.326 0 0 0 .167-.054l1.903-1.114a.864.864 0 0 1 .717-.098 10.16 10.16 0 0 0 2.837.403c.276 0 .543-.027.811-.05-.857-2.578.157-4.972 1.932-6.446 1.703-1.415 3.882-1.98 5.853-1.838-.576-3.583-4.196-6.348-8.596-6.348zM5.785 5.991c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178A1.17 1.17 0 0 1 4.623 7.17c0-.651.52-1.18 1.162-1.18zm5.813 0c.642 0 1.162.529 1.162 1.18a1.17 1.17 0 0 1-1.162 1.178 1.17 1.17 0 0 1-1.162-1.178c0-.651.52-1.18 1.162-1.18zm5.34 2.867c-1.797-.052-3.746.512-5.28 1.786-1.72 1.428-2.687 3.72-1.78 6.22.942 2.453 3.666 4.229 6.884 4.229.826 0 1.622-.12 2.361-.336a.722.722 0 0 1 .598.082l1.584.926a.272.272 0 0 0 .14.047c.134 0 .24-.111.24-.247 0-.06-.023-.12-.038-.177l-.327-1.233a.582.582 0 0 1-.023-.156.49.49 0 0 1 .201-.398C23.024 18.48 24 16.82 24 14.98c0-3.21-2.931-5.837-6.656-6.088V8.89c-.135-.01-.269-.03-.406-.03zm-2.53 3.274c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.97-.982zm4.844 0c.535 0 .969.44.969.982a.976.976 0 0 1-.969.983.976.976 0 0 1-.969-.983c0-.542.434-.982.969-.982z"/>
-                </svg><span>微信</span>
-              </button>
-              <button class="social-btn qq" @click="thirdPartyLogin('QQ')" title="QQ登录">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M12.003 2c-2.265 0-6.29 1.364-6.29 7.325v1.195S3.55 14.96 3.55 17.474c0 .665.17 1.025.281 1.025.114 0 .902-.484 1.748-2.072 0 0-.18 2.197 1.904 3.967 0 0-1.77.495-1.77 1.182 0 .686 4.078.43 6.29.43 2.212 0 6.29.256 6.29-.43 0-.687-1.77-1.182-1.77-1.182 2.085-1.77 1.905-3.967 1.905-3.967.845 1.588 1.634 2.072 1.746 2.072.111 0 .283-.36.283-1.025 0-2.514-2.166-6.954-2.166-6.954V9.325C18.29 3.364 14.268 2 12.003 2z"/>
-                </svg><span>QQ</span>
-              </button>
-              <button class="social-btn weibo" @click="thirdPartyLogin('微博')" title="微博登录">
-                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M10.098 20.323c-3.977.391-7.414-1.406-7.672-4.02-.259-2.609 2.759-5.047 6.74-5.441 3.979-.394 7.413 1.404 7.671 4.018.259 2.6-2.759 5.049-6.739 5.443zM9.05 17.219c-.384.616-1.208.884-1.829.602-.612-.279-.793-.991-.406-1.593.379-.595 1.176-.861 1.793-.601.622.263.82.972.442 1.592zm1.27-1.627c-.141.237-.449.353-.689.253-.236-.09-.313-.361-.177-.586.138-.227.436-.346.672-.24.239.09.315.36.194.573zm.176-2.719c-1.893-.493-4.033.45-4.857 2.118-.836 1.704-.026 3.591 1.886 4.21 1.983.64 4.318-.341 5.132-2.179.8-1.793-.201-3.642-2.161-4.149zm7.563-1.224c-.346-.105-.579-.18-.405-.649.388-1.032.428-1.922.006-2.556-.786-1.18-2.936-1.115-5.381-.032 0 0-.77.337-.573-.274.377-1.217.32-2.237-.267-2.826-1.333-1.337-4.869.045-7.894 3.088C1.098 10.931 0 13.287 0 15.312c0 3.878 4.973 6.236 9.839 6.236 6.376 0 10.617-3.705 10.617-6.646 0-1.777-1.497-2.785-2.397-3.253zm1.937-5.722c-.849-.97-2.1-1.384-3.328-1.205l.003-.001c-.34.05-.568.36-.518.694.05.335.354.566.69.516.772-.113 1.55.143 2.082.754.531.61.714 1.418.498 2.17-.087.324.1.66.42.75.322.09.658-.098.748-.42.322-1.128.05-2.336-.595-3.058zm2.247-2.57c-1.416-1.614-3.498-2.303-5.545-1.995-.35.052-.59.376-.538.723.052.348.378.59.727.538 1.616-.243 3.259.299 4.377 1.576 1.118 1.278 1.503 2.98 1.062 4.554-.092.328.1.669.427.762.328.092.668-.1.76-.428.55-1.96.07-4.077-1.27-5.53z"/>
-                </svg><span>微博</span>
-              </button>
-            </div>
-          </div>
         </div>
 
         <div class="form-footer-links">
@@ -422,27 +397,27 @@ function showLegalNotice() {
 <style scoped>
 .login-page {
   box-sizing: border-box; min-height: 100svh;
-  padding: calc(var(--brand-nav-height) + var(--sp-8)) var(--brand-gutter) var(--sp-12);
-  background: var(--surface-paper-cool); color: var(--ink-primary); font-family: var(--brand-sans);
+  padding: calc(var(--brand-nav-height) + var(--sp-6)) var(--brand-gutter) var(--sp-8);
+  background: var(--surface-paper-warm); color: var(--ink-primary); font-family: var(--brand-sans);
   --el-color-primary: var(--brand-red); --el-color-danger: var(--state-danger);
   --el-text-color-regular: var(--ink-primary);
 }
 .login-container { max-width: var(--container-std); margin: auto; display: grid; grid-template-columns: 1.15fr 1fr; background: var(--surface-card); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); overflow: hidden; }
-.brand-section { padding: var(--sp-8); background: var(--brand-jade); border-right: 1px solid #bbc9b7; position: relative; }
+.brand-section { padding: var(--sp-6) var(--sp-8); background: var(--brand-jade); border-right: 1px solid #bbc9b7; position: relative; }
 .brand-section::before { content: ''; position: absolute; inset: 0; background: url('/paper-grain.svg'); opacity: .23; pointer-events: none; }
 .brand-content { position: relative; }
-.brand-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-bottom: var(--sp-3); border-bottom: 1px solid #9cac98; font-size: 12px; letter-spacing: 1px; color: var(--brand-deep-green); margin: 0 0 var(--sp-6); }
+.brand-eyebrow { display: flex; align-items: center; justify-content: space-between; gap: var(--sp-3); padding-bottom: var(--sp-2); border-bottom: 1px solid #9cac98; font-size: 12px; letter-spacing: 1px; color: var(--brand-deep-green); margin: 0 0 var(--sp-4); }
 .brand-eyebrow span:last-child { font: 400 12px Georgia, serif; letter-spacing: 1px; }
 .brand-heading { display: flex; align-items: center; justify-content: space-between; }
-.brand-title { font: 400 clamp(44px, 4.7vw, 64px)/1.08 var(--brand-display); letter-spacing: 1px; margin: 0 0 var(--sp-4); }
+.brand-title { font: 400 clamp(40px, 4.2vw, 56px)/1.08 var(--brand-display); letter-spacing: 1px; margin: 0 0 var(--sp-3); }
 .brand-title em { font-style: normal; color: var(--brand-red); }
-.vertical-note { writing-mode: vertical-rl; font: 15px/1.8 var(--brand-serif); letter-spacing: 3px; border: 3px double #81917b; padding: var(--sp-3) var(--sp-2); color: var(--brand-deep-green); margin-right: var(--sp-2); }
+.vertical-note { writing-mode: vertical-rl; font: 14px/1.8 var(--brand-serif); letter-spacing: 3px; border: 3px double #81917b; padding: var(--sp-2) var(--sp-2); color: var(--brand-deep-green); margin-right: var(--sp-2); }
 .brand-subtitle { font-size: 13px; color: var(--ink-secondary); margin: 0; letter-spacing: 1px; }
-.garden-art { margin: var(--sp-6) 0; position: relative; }
-.garden-art img { display: block; width: 100%; height: auto; aspect-ratio: 1672 / 941; object-fit: contain; border: 1px solid #9b9f88; }
-.garden-art figcaption { display: flex; justify-content: space-between; align-items: center; background: #f2e6bb; padding: var(--sp-2) var(--sp-3); border: 1px solid #b9ad85; border-top: 0; font: 12px var(--brand-serif); color: #4e4530; letter-spacing: 1px; }
+.garden-art { margin: var(--sp-4) 0; position: relative; }
+.garden-art img { display: block; width: 100%; max-height: 290px; object-fit: cover; border: 1px solid #a8b29e; }
+.garden-art figcaption { display: flex; justify-content: space-between; align-items: center; background: var(--surface-overlay); padding: var(--sp-2) var(--sp-3); border: 1px solid #c3c7b8; border-top: 0; font: 12px var(--brand-serif); color: var(--ink-secondary); letter-spacing: 1px; }
 .art-seal { font: 12px/1.2 var(--brand-serif); border: 1px solid var(--brand-red); padding: 2px 4px; color: var(--brand-red); transform: rotate(-5deg); }
-.brand-features { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #9cac98; border-bottom: 1px solid #9cac98; padding: var(--sp-4) 0; }
+.brand-features { display: grid; grid-template-columns: repeat(3, 1fr); border-top: 1px solid #9cac98; border-bottom: 1px solid #9cac98; padding: var(--sp-3) 0; }
 .feature-item { padding: 0 var(--sp-3); border-right: 1px solid #a9b6a2; }
 .feature-item:first-child { padding-left: 0; }.feature-item:last-child { border: 0; padding-right: 0; }
 .feature-icon { display: none; }.feature-text h4 { font: 600 15px var(--brand-serif); margin: 0 0 var(--sp-2); color: var(--ink-primary); }.feature-text p { font-size: 12px; line-height: 1.65; color: var(--ink-secondary); margin: 0; }

@@ -116,9 +116,9 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .film-stage { position: relative; height: 100%; overflow: hidden; background: #292d29; }
-.film-frame { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--focus) center; }
+.film-frame { display: block; width: 100%; height: 100%; object-fit: cover; object-position: var(--focus) center; transform: scale(1.14); transform-origin: 24% 70%; }
 .film-stage::before, .film-stage::after { content: ''; position: absolute; z-index: 1; inset-inline: 0; pointer-events: none; }
-.film-stage::before { top: 0; height: calc(var(--brand-nav-height) + 42px); background: linear-gradient(to bottom, #181915bd, #18191580 55%, transparent); }
+.film-stage::before { top: 0; height: calc(var(--brand-nav-height) + 56px); background: linear-gradient(to bottom, #141612d6, #14161280 58%, transparent); }
 .film-stage::after { bottom: 0; height: 130px; background: linear-gradient(to top, #181915a6, transparent); }
 .film-tools { position: absolute; z-index: 2; inset-inline: var(--brand-gutter); bottom: max(24px, env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .film-controls { display: flex; align-items: center; }

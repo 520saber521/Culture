@@ -113,18 +113,21 @@
             </div>
           </TransitionGroup>
 
-          <div class="pagination-section" v-if="filteredItems.length > pageSize">
-            <el-pagination
-              v-model:current-page="currentPage"
-              v-model:page-size="pageSize"
-              :page-sizes="[9, 18, 27]"
-              layout="total, sizes, prev, pager, next, jumper"
-              :total="filteredItems.length"
-              @size-change="handleSizeChange"
-              @current-change="handleCurrentChange"
-              background
-            />
-          </div>
+          <nav v-if="totalPages > 1" class="ui-pager heritage-pager" aria-label="非遗图录分页">
+            <button type="button" class="ui-btn-secondary" :disabled="currentPage <= 1" @click="handleCurrentChange(currentPage - 1)">上一页</button>
+            <div class="pager-pages" role="group" aria-label="页码">
+              <button
+                v-for="page in totalPages"
+                :key="page"
+                type="button"
+                class="pager-num"
+                :aria-current="currentPage === page ? 'page' : undefined"
+                @click="handleCurrentChange(page)"
+              >{{ page }}</button>
+            </div>
+            <button type="button" class="ui-btn-secondary" :disabled="currentPage >= totalPages" @click="handleCurrentChange(currentPage + 1)">下一页</button>
+            <span class="ui-pager__info">第 {{ currentPage }} / {{ totalPages }} 页 · 共 {{ filteredItems.length }} 项</span>
+          </nav>
 
           <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredItems.length" :filtered="filtersActive" unpublished="非遗项目尚未发布" @retry="loadPage" @reset="resetFilter" />
         </section>
@@ -187,19 +190,15 @@
                 <path d="M14 2H6C5.46957 2 4.96086 2.21071 4.58579 2.58579C4.21071 2.96086 4 3.46957 4 4V20C4 20.5304 4.21071 21.0391 4.58579 21.4142C4.96086 21.7893 5.46957 22 6 22H18C18.5304 22 19.0391 21.7893 19.4142 21.4142C19.7893 21.0391 20 20.5304 20 20V8L14 2Z" stroke="currentColor" stroke-width="2"/>
                 <path d="M14 2V8H20" stroke="currentColor" stroke-width="2"/>
               </svg>
-              项目简介
+              项目深度解读
             </h4>
-            <p>{{ selectedItem.description }}</p>
+            <p v-for="para in detailParagraphs(selectedItem)" :key="para" class="detail-para">{{ para }}</p>
           </div>
           <div v-if="selectedItem.figures.length" class="detail-section">
-            <h4>项目图录</h4>
+            <h4>项目图录（{{ selectedItem.figures.length }} 张细部与延伸影像）</h4>
             <div class="craft-images">
               <CatalogFigure v-for="media in selectedItem.figures" :key="media.src" :media="media" />
             </div>
-          </div>
-          <div v-if="selectedItem.content && selectedItem.content !== selectedItem.description" class="detail-section">
-            <h4>项目资料</h4>
-            <p>{{ selectedItem.content }}</p>
           </div>
           <div class="detail-section" v-if="selectedItem.history">
             <h4>
@@ -210,6 +209,10 @@
               历史渊源
             </h4>
             <p>{{ selectedItem.history }}</p>
+          </div>
+          <div class="detail-section" v-if="selectedItem.protection">
+            <h4>保护与当代传承</h4>
+            <p>{{ selectedItem.protection }}</p>
           </div>
           <div class="detail-section" v-if="selectedItem.features && selectedItem.features.length">
             <h4>
@@ -275,13 +278,9 @@ import { heritageCatalogGuide } from "@/data/cultureCatalogGuides.js"
 import CultureChapterHeader from "@/components/CultureChapterHeader.vue"
 import CulturePageState from "@/components/CulturePageState.vue"
 import { ref, computed, onMounted, onUnmounted, watch } from 'vue'
-import { ElDialog, ElMessage, ElPagination } from 'element-plus'
-import 'element-plus/es/components/button/style/css'
+import { ElDialog, ElMessage } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
-import 'element-plus/es/components/form/style/css'
 import 'element-plus/es/components/message/style/css'
-import 'element-plus/es/components/pagination/style/css'
-import 'element-plus/es/components/select/style/css'
 import { get, post, getToken } from '@/utils/api/request'
 
 const filter = ref({
@@ -337,6 +336,8 @@ const filteredItems = computed(() => {
   }
   return result
 })
+
+const totalPages = computed(() => Math.max(1, Math.ceil(filteredItems.value.length / pageSize.value)))
 
 const paginatedItems = computed(() => {
   const start = (currentPage.value - 1) * pageSize.value
@@ -410,6 +411,13 @@ function handleScroll() {
   showBackTop.value = window.scrollY > 300
 }
 
+function detailParagraphs(item) {
+  if (!item) return []
+  if (Array.isArray(item.paragraphs) && item.paragraphs.length) return item.paragraphs
+  const raw = item.content || item.description || ''
+  return String(raw).replace(/<\/?p>/gi, '\n\n').replace(/<[^>]+>/g, '').split(/\n\n+/).map(s => s.trim()).filter(Boolean)
+}
+
 function mapGuideItem(item) {
   return {
     ...item,
@@ -421,16 +429,20 @@ function mapGuideItem(item) {
 
 function mapLiveItem(item) {
   const levelNames = { 1: '国家级', 2: '省级', 3: '市级' }
+  const guideMatch = heritageCatalogGuide.find(g => g.name === item.name || (item.atlasId && g.atlasId === item.atlasId))
   return {
+    ...guideMatch,
     ...item,
     curated: false,
-    level: levelNames[item.level] || '',
-    region: item.city || '',
-    history: item.history || '',
-    features: Array.isArray(item.features) ? item.features : [],
-    tags: Array.isArray(item.tags) ? item.tags : [],
+    level: levelNames[item.level] || guideMatch?.level || '',
+    region: item.city || item.region || guideMatch?.region || '',
+    inheritor: item.inheritor || guideMatch?.inheritor || '',
+    description: item.description && item.description.length >= 28 ? item.description : (guideMatch?.description || item.description || ''),
+    history: item.history || guideMatch?.history || '',
+    features: Array.isArray(item.features) && item.features.length ? item.features : (guideMatch?.features || []),
+    tags: Array.isArray(item.tags) && item.tags.length ? item.tags : (guideMatch?.tags || []),
     imageUrl: item.coverImage || '',
-    figures: catalogueFigures(item),
+    figures: catalogueFigures({ ...guideMatch, ...item }),
     isFavorite: false,
   }
 }
@@ -486,7 +498,7 @@ onUnmounted(() => {
   --radius-lg: 16px;
   min-height: 100vh;
   background-color: var(--background-color);
-  font-family: 'Noto Serif SC', 'Source Han Serif SC', '微软雅黑', Arial, sans-serif;
+  font-family: var(--brand-sans);
   color: var(--text-color);
   padding-top: 70px;
   position: relative;
@@ -673,9 +685,9 @@ onUnmounted(() => {
 .search-wrapper {
   display: flex;
   background: white;
-  border-radius: 50px;
+  border-radius: var(--radius-md);
   padding: 6px;
-  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.15);
+  box-shadow: none;
 }
 
 .search-icon {
@@ -697,24 +709,23 @@ onUnmounted(() => {
 }
 
 .search-input::placeholder {
-  color: #aaa;
+  color: var(--ink-muted);
 }
 
 .search-btn {
   background: var(--accent-gradient);
   color: white;
   border: none;
-  border-radius: 50px;
+  border-radius: var(--radius-sm);
   padding: 12px 28px;
   font-size: 15px;
   font-weight: 500;
   cursor: pointer;
-  transition: all 0.3s ease;
+  transition: background-color var(--duration-fast) var(--ease-ui);
 }
 
 .search-btn:hover {
-  transform: scale(1.05);
-  box-shadow: 0 4px 16px rgba(192, 12, 0, 0.4);
+  background: var(--brand-red-dark);
 }
 
 .hot-tags {
@@ -736,7 +747,7 @@ onUnmounted(() => {
   border: 1px solid rgba(255, 255, 255, 0.3);
   color: white;
   padding: 6px 16px;
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -982,7 +993,7 @@ onUnmounted(() => {
   justify-content: center;
   background: transparent;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-md);
   color: var(--light-text);
   cursor: pointer;
   transition: all 0.3s ease;
@@ -1140,7 +1151,7 @@ onUnmounted(() => {
   padding: 2px 8px;
   background: var(--sidebar-bg);
   border-radius: 4px;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--light-text);
 }
 
@@ -1336,7 +1347,7 @@ onUnmounted(() => {
 .featured-image {
   width: 60px;
   height: 45px;
-  border-radius: 6px;
+  border-radius: var(--radius-sm);
   overflow: hidden;
   flex-shrink: 0;
 }
@@ -1365,9 +1376,9 @@ onUnmounted(() => {
 }
 
 .featured-level {
-  font-size: 11px;
+  font-size: 12px;
   padding: 3px 10px;
-  border-radius: 12px;
+  border-radius: var(--radius-sm);
   color: white;
   letter-spacing: 0.3px;
 }
@@ -1441,7 +1452,7 @@ onUnmounted(() => {
 .cloud-tag {
   background: var(--sidebar-bg);
   border: 1px solid var(--border-color);
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   padding: 8px 16px;
   font-size: 13px;
   color: var(--text-color);
@@ -1642,7 +1653,7 @@ onUnmounted(() => {
   top: 8px;
   right: 8px;
   padding: 4px 12px;
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   font-weight: 600;
   color: white;
@@ -1672,7 +1683,7 @@ onUnmounted(() => {
   gap: 6px;
   padding: 6px 12px;
   background: var(--sidebar-bg);
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--text-color);
 }
@@ -1691,7 +1702,7 @@ onUnmounted(() => {
   padding: 4px 12px;
   background: linear-gradient(135deg, #fff5f5 0%, #ffe8e8 100%);
   border: 1px solid rgba(192, 12, 0, 0.2);
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   color: var(--accent-color);
 }
@@ -1985,14 +1996,44 @@ onUnmounted(() => {
 <style scoped src="@/styles/culture-chapters.css"></style>
 
 <style scoped>
-.feiyi-container .project-card { background: var(--brand-overlay); }
-@media (min-width: 900px) {
-  .feiyi-container .projects-grid:has(> .project-card:last-child:nth-child(-n+2)) {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
+.feiyi-container .project-card {
+  background: var(--brand-overlay);
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  border: 1px solid color-mix(in srgb, var(--border-subtle) 65%, transparent);
 }
-.feiyi-container .project-card:hover img { transform: none; }
-.feiyi-container .card-content { padding: 18px 20px; }
+.feiyi-container .projects-grid { align-items: stretch; }
+.feiyi-container .card-content {
+  padding: 18px 20px;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+}
+.feiyi-container .project-description {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  margin-bottom: 14px;
+}
+.feiyi-container .card-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid color-mix(in srgb, var(--border-subtle) 55%, transparent); }
+.heritage-pager { justify-content: center; padding-top: var(--sp-4); }
+.pager-pages { display: inline-flex; gap: 6px; }
+.pager-num {
+  min-width: 40px;
+  min-height: 40px;
+  padding: 0 10px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-overlay);
+  color: var(--ink-primary);
+  font: 500 14px/1 Georgia, serif;
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-ui), border-color var(--duration-fast) var(--ease-ui), background-color var(--duration-fast) var(--ease-ui);
+}
+.pager-num:hover { border-color: var(--brand-red); color: var(--brand-red); }
+.pager-num[aria-current="page"] { background: var(--brand-red); border-color: var(--brand-red); color: #fff8e9; }
 .print-meta, .print-credit { margin: 0 0 9px; font: 13px/1.6 var(--brand-sans); color: var(--brand-deep-green); }
 .project-open, .print-actions button { font: inherit; color: inherit; border: 0; padding: 0; background: none; cursor: pointer; }
 .project-open { text-align: left; }
@@ -2002,6 +2043,8 @@ onUnmounted(() => {
 .print-actions button:focus-visible, .project-open:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 3px; }
 .print-credit a { color: inherit; text-underline-offset: 3px; }
 .feiyi-container .featured-level { color: var(--brand-deep-green); background: none; padding: 0; }
+.detail-para { margin: 0 0 12px; line-height: 1.9; color: var(--ink-secondary); }
+.craft-images { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 16px; margin-top: 10px; }
 </style>
 
 <style scoped>
@@ -2017,4 +2060,11 @@ onUnmounted(() => {
 .catalogue-categories [aria-pressed=true] { border-color:var(--brand-red); color:var(--brand-red); }
 .catalogue-reset { text-decoration:underline; text-underline-offset:3px; }
 .catalogue-tools :focus-visible { outline:2px solid var(--brand-red); outline-offset:2px; }
+@media (prefers-reduced-motion: reduce) {
+  .culture-chapter *, .culture-chapter *::before, .culture-chapter *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
 </style>

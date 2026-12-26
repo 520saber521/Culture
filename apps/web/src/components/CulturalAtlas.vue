@@ -19,11 +19,16 @@
         <span class="eyebrow">水岸手记 / {{ waterFocus==='taihu' ? 'TAIHU' : 'YANGTZE' }}</span>
         <h2 id="water-story-title">{{ waterStories[waterFocus].title }}</h2>
         <h3>{{ waterStories[waterFocus].subtitle }}</h3>
-        <p>{{ waterStories[waterFocus].geography }}</p><p>{{ waterStories[waterFocus].culture }}</p>
+        <figure v-if="waterStories[waterFocus].image" class="water-story-media">
+          <img v-media-guard :src="waterStories[waterFocus].image" :alt="waterStories[waterFocus].imageAlt || waterStories[waterFocus].title" loading="lazy" />
+        </figure>
+        <p>{{ waterStories[waterFocus].geography }}</p>
+        <p>{{ waterStories[waterFocus].culture }}</p>
+        <p v-if="waterStories[waterFocus].readingTip" class="water-story-tip">{{ waterStories[waterFocus].readingTip }}</p>
         <a :href="waterStories[waterFocus].source" target="_blank" rel="noopener noreferrer">资料与延伸阅读 ↗</a>
         <a class="water-story-credit" href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener noreferrer">水系 © OpenStreetMap</a>
       </section>
-      <header class="atlas-heading"><span class="eyebrow">JIANGSU / CULTURAL ATLAS</span><h2>江苏<br><em>文化地图</em><span class="title-seal">文脉</span></h2><p>循山水脉络，读十三城风雅。</p><div class="heading-rule"></div><span class="map-instruction">轻点城市区域，走进一座城</span></header>
+      <header class="atlas-heading"><h2>江苏<br><em>文化地图</em></h2><p>循山水脉络，读十三城风雅。</p><div class="heading-rule"></div><span class="map-instruction">轻点城市区域，走进一座城</span></header>
       <div class="atlas-compass" aria-hidden="true"><span>北</span><i></i><small>N</small></div>
       <span v-if="!waterFocus" class="atlas-sea-label">黄海</span>
       <aside v-if="theme === 'all' && !waterFocus" class="discovery-card" aria-label="文化发现">
@@ -60,7 +65,6 @@
         <AtlasArtwork :city-id="city.id" :title="city.name" :src="city.image" priority @photo-state="heroPhotoReady = $event" />
         <div class="city-hero-inner atlas-sheet-width">
           <div class="city-hero-copy">
-            <span class="eyebrow">{{ city.id.toUpperCase() }} · CULTURAL PORTRAIT</span>
             <h2>{{ city.name }}</h2>
             <p>{{ city.tagline }}</p>
             <div>{{ city.keywords.join(' · ') }}</div>
@@ -82,7 +86,6 @@
 
         <div class="collection-heading">
           <div>
-            <span class="eyebrow">01—08 · 城市文化切片</span>
             <h3>在细节里，遇见{{ city.name }}</h3>
           </div>
           <router-link class="ui-btn-text" :to="{ path: '/passport', query: { city: city.id } }">查看{{ city.name }}印章 ↗</router-link>
@@ -96,10 +99,8 @@
         <button v-if="featured" type="button" class="culture-entry featured-entry" :data-item-id="featured.id" @click="openItem(featured,$event)">
           <div class="featured-art"><AtlasArtwork :city-id="city.id" :title="featured.title" :src="featured.image" :media-id="featured.id" /></div>
           <div class="featured-copy">
-            <span class="eyebrow">01 · 从这里读懂{{ city.name }}</span>
             <h3>{{ featured.title }}</h3>
             <p>{{ featured.summary }}</p>
-            <ul><li v-for="point in featured.observations" :key="point">{{ point }}</li></ul>
             <span class="featured-link">走近这项文化 <b aria-hidden="true">↗</b></span>
           </div>
         </button>
@@ -174,14 +175,43 @@
           <button type="button" class="ui-btn-text" @click="share">分享条目 ↗</button>
         </div>
         <div class="detail-layout">
-          <div class="detail-art"><AtlasArtwork :city-id="item.cityId" :title="item.title" :src="item.image" :media-id="item.id" variant="detail" /></div>
+          <div class="detail-media-col">
+            <div class="detail-art"><AtlasArtwork :city-id="item.cityId" :title="item.title" :src="item.image" :media-id="item.id" :variant="activeDetailVariant" /></div>
+            <div v-if="itemGallery.length > 1" class="detail-gallery" role="group" aria-label="切换条目多图视角">
+              <button
+                v-for="shot in itemGallery"
+                :key="shot.kind"
+                type="button"
+                class="detail-thumb"
+                :class="{ active: activeDetailVariant === shot.kind }"
+                :aria-pressed="activeDetailVariant === shot.kind"
+                @click="activeDetailVariant = shot.kind"
+              >
+                <img v-media-guard :src="shot.src" :alt="shot.alt || item.title" loading="lazy" />
+                <span>{{ shot.label }}</span>
+              </button>
+            </div>
+          </div>
           <article>
             <span class="eyebrow">{{ cities.find(c=>c.id===item.cityId)?.name }} · {{ item.category }}</span>
             <h2>{{ item.title }}</h2>
-            <p class="detail-lead">{{ item.summary }}</p>
-            <p v-for="paragraph in item.body" :key="paragraph">{{ paragraph }}</p>
-            <h3>值得细看的三个地方</h3>
-            <ol><li v-for="point in item.observations" :key="point">{{ point }}</li></ol>
+            <p
+              v-for="(paragraph, idx) in itemEssayParagraphs"
+              :key="paragraph"
+              :class="idx === 0 ? 'detail-lead' : 'detail-paragraph'"
+            >{{ paragraph }}</p>
+            <div v-if="item.observations?.length" class="detail-observations">
+              <h3>细读线索</h3>
+              <ul>
+                <li v-for="cue in item.observations" :key="cue">{{ cue }}</li>
+              </ul>
+            </div>
+            <div v-if="itemExtraFigures.length" class="detail-inline-figures" aria-label="延伸图录">
+              <figure v-for="fig in itemExtraFigures" :key="fig.src" class="detail-inline-figure">
+                <img v-media-guard :src="fig.src" :alt="fig.alt || item.title" loading="lazy" />
+                <figcaption v-if="fig.caption || fig.alt">{{ formatFigureCaption(fig) }}</figcaption>
+              </figure>
+            </div>
             <div class="detail-create-bar">
               <router-link class="ui-btn-text" :to="{ path: '/passport', query: { city: item.cityId } }">文化护照 ↗</router-link>
               <router-link class="ui-btn-secondary" :to="{ path: '/design', query: { prompt: itemDesignPrompt, item: item.id } }">以此文化为灵感去 AI 创作 ↗</router-link>
@@ -195,7 +225,6 @@
                 <a v-if="media.licenseUrl" :href="media.licenseUrl" target="_blank" rel="noopener noreferrer">{{ media.license }}</a>
                 <span v-else>{{ media.license }}</span>
               </small>
-              <small>文字为文化导读；地域纹样为原创示意图，不作为文物或实景照片。</small>
             </div>
             <h3>沿着文脉继续看</h3>
             <div class="related"><button v-for="related in relatedItems(item)" :key="related.id" type="button" @click="showRelated(related)">{{ related.title }} <span aria-hidden="true">↗</span></button></div>
@@ -276,9 +305,42 @@ let discoveryTimer
 const discoveries=cities.map(c=>exhibitionItems(c)[0])
 const discoveryEntry=computed(()=>discoveries[discoveryIndex.value])
 const discoveryCity=computed(()=>cities.find(c=>c.id===discoveryEntry.value.cityId))
-const itemPhotoCredits = computed(() => item.value
-  ? ['overview', 'detail'].map(kind => getMedia(item.value.id, kind)).filter(media => media.src && media.sourceUrl)
+const activeDetailVariant = ref('detail')
+const itemEssayParagraphs = computed(() => item.value
+  ? item.value.body.filter(p => !p.startsWith('细读这项文化，可以从三个角度开始'))
   : [])
+const itemGallery = computed(() => {
+  if (!item.value) return []
+  const labels = { detail: '细部图', overview: '全貌图', supplement: '延伸图' }
+  const seen = new Set()
+  const list = []
+  for (const kind of ['detail', 'overview', 'supplement']) {
+    const media = getMedia(item.value.id, kind)
+    if (media?.src && !seen.has(media.src)) {
+      seen.add(media.src)
+      list.push({ ...media, kind, label: media.caption || labels[kind] })
+    }
+  }
+  return list
+})
+const itemExtraFigures = computed(() => itemGallery.value.filter(s => s.kind !== activeDetailVariant.value))
+function formatFigureCaption(fig) {
+  const cap = (fig?.caption || '').trim()
+  const alt = (fig?.alt || '').trim()
+  if (!cap) return alt
+  if (!alt) return cap
+  const cleanCap = cap.replace(/[《》·\s]/g, '')
+  const cleanAlt = alt.replace(/[《》·\s]/g, '')
+  if (cleanAlt.includes(cleanCap)) return alt
+  return `${cap} · ${alt}`
+}
+const itemPhotoCredits = computed(() => item.value
+  ? ['overview', 'detail', 'supplement'].map(kind => getMedia(item.value.id, kind)).filter(media => media.src && media.sourceUrl)
+  : [])
+watch(item, () => {
+  const first = itemGallery.value[0]
+  activeDetailVariant.value = first ? first.kind : 'detail'
+})
 const discoveryVisible = computed(() => props.active && phase.value === 'overview' && theme.value === 'all' && !waterFocus.value)
 watch(discoveryVisible, visible => { if (!visible) clearDiscoveryHighlight() })
 let pendingDiscovery=null
@@ -453,29 +515,29 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .cultural-atlas button:focus-visible,.cultural-atlas a:focus-visible{outline:2px solid var(--gold);outline-offset:5px}
 .overview-ui{transition:opacity .3s}
 .in-city .overview-ui{opacity:0;pointer-events:none}
-.eyebrow{font-family:Georgia,serif;letter-spacing:.2em;font-size:10px;color:var(--gold)}
+.eyebrow{font-family:Georgia,serif;letter-spacing:.2em;font-size:12px;color:var(--gold)}
 .atlas-heading{position:absolute;top:17%;left:6%;pointer-events:none}
 .atlas-heading h2{font:400 clamp(36px,4.3vw,70px)/1.2 var(--brand-display);letter-spacing:.12em;margin:25px 0 20px;position:relative}
 .title-seal{display:inline-block;font:12px/1.4 var(--serif);writing-mode:vertical-rl;border:1px solid var(--brand-red);color:var(--brand-red);padding:5px 3px;letter-spacing:.2em;vertical-align:middle;margin-left:14px}
 .atlas-heading p{font-size:13px;letter-spacing:.17em;color:#746c60}
 .heading-rule{height:1px;width:48px;background:var(--gold);margin:30px 0 18px}
-.map-instruction{font-size:11px;color:#766f63}
-.atlas-compass{position:absolute;right:9%;top:17%;display:grid;justify-items:center;gap:8px;color:#776e5d;font-size:11px}
+.map-instruction{font-size:12px;color:var(--ink-muted)}
+.atlas-compass{position:absolute;right:9%;top:17%;display:grid;justify-items:center;gap:8px;color:var(--ink-muted);font-size:12px}
 .atlas-compass i{width:1px;height:36px;background:linear-gradient(#dcc58a,transparent)}
 .atlas-compass small{font-family:Georgia,serif}
 .city-preview{position:absolute;left:6%;bottom:19%;max-width:25%}
 .city-preview h3{font:normal 26px var(--serif);letter-spacing:.12em;margin:14px 0}
 .city-preview p,.preview-picks{font-size:12px;color:#6c6d5d;line-height:1.8}
-.preview-picks{font-size:11px;color:#92784b}
+.preview-picks{font-size:12px;color:var(--brand-deep-green)}
 .atlas-bottom{position:absolute;bottom:0;left:6%;right:7%;padding-bottom:22px}
 .theme-row{display:flex;gap:8px;align-items:center;border-bottom:1px solid #92784b2b;padding:0 0 20px}
-.theme-label{font-size:11px;letter-spacing:.1em;color:#756d5f;margin-right:18px}
+.theme-label{font-size:12px;letter-spacing:.1em;color:var(--ink-muted);margin-right:18px}
 .theme-row button{background:none;border:1px solid transparent;color:#635d50;padding:8px 14px;font-size:12px;border-radius:2px}
 .theme-row button.active{background:var(--brand-red);color:#fff9ed}
 .theme-row button:hover{border-color:#92784b50}
-.atlas-footer{display:flex;align-items:center;gap:28px;padding-top:17px;font-size:10px;color:#776f60;letter-spacing:.1em}
-.atlas-footer .water-credit{color:var(--brand-muted);font-size:10px;text-underline-offset:3px}
-.atlas-footer button{border:0;background:none;color:var(--brand-red);font-size:11px}
+.atlas-footer{display:flex;align-items:center;gap:28px;padding-top:17px;font-size:12px;color:var(--ink-muted);letter-spacing:.08em}
+.atlas-footer .water-credit{color:var(--brand-muted);font-size:12px;text-underline-offset:3px}
+.atlas-footer button{border:0;background:none;color:var(--brand-red);font-size:12px}
 .atlas-note{margin-left:auto}
 .city-index-panel{position:absolute;right:7%;bottom:130px;background:var(--brand-surface);border:1px solid #92784b50;padding:20px;display:grid;grid-template-columns:repeat(4,1fr);gap:8px;z-index:5}
 .city-index-panel button{border:0;background:#ffffff08;color:#3e4539;padding:10px 18px;font-size:13px}
@@ -483,43 +545,42 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .city-exhibition,.item-detail{position:absolute;inset:var(--brand-nav-height) 0 0;z-index:10;background:var(--brand-paper);color:#283e32;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#9dad98 transparent}
 .city-exhibition{clip-path:circle(0% at var(--anchor-x) var(--anchor-y));opacity:0;transition:clip-path .7s cubic-bezier(.22,1,.36,1),opacity .5s}
 .city-exhibition.revealed{clip-path:circle(150% at var(--anchor-x) var(--anchor-y));opacity:1}
-.exhibition-top{height:58px;position:sticky;top:0;z-index:3;background:var(--brand-surface);border-bottom:1px solid #2d4e3020;display:flex;align-items:center;justify-content:space-between;padding:0 6%;font-size:11px;letter-spacing:.08em}
+.exhibition-top{height:58px;position:sticky;top:0;z-index:3;background:var(--brand-surface);border-bottom:1px solid #2d4e3020;display:flex;align-items:center;justify-content:space-between;padding:0 6%;font-size:12px;letter-spacing:.08em}
 .exhibition-top button{color:#284b3b;border:0;background:none;padding:10px 0;font-size:12px}
 .city-hero{position:relative;height:clamp(360px,42.9vw,640px);min-height:280px}
 .city-hero:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#f4eee7ed,transparent 85%)}
 .city-hero-copy{position:absolute;z-index:1;left:8%;top:20%;color:#35342c}
 .city-hero-copy h2{font:normal clamp(54px,7vw,100px) var(--serif);letter-spacing:.16em;margin:15px 0}
 .city-hero-copy p{font:20px var(--serif);letter-spacing:.12em}
-.city-hero-copy>div{font-size:11px;color:#736857;margin-top:24px;letter-spacing:.12em}
+.city-hero-copy>div{font-size:12px;color:var(--ink-muted);margin-top:24px;letter-spacing:.12em}
 .city-editorial{padding:45px 8% 100px}
 .city-intro{font:20px/2 var(--serif);max-width:820px;margin:0 0 55px}
 .collection-title{display:flex;justify-content:space-between;align-items:end;border-bottom:1px solid #21483130;padding-bottom:24px;margin-bottom:30px}
-.collection-title .eyebrow,.item-detail .eyebrow{color:#8c7850}
+.collection-title .eyebrow,.item-detail .eyebrow{color:var(--brand-deep-green)}
 .collection-title h3{font:normal 30px var(--serif);margin:12px 0 0}
-.collection-title>span{font-size:11px;color:#6d7d70}
+.collection-title>span{font-size:12px;color:var(--brand-deep-green)}
 .theme-notice{font-size:12px;color:#6b7c70;margin-bottom:25px}
 .theme-notice button{margin-left:12px;background:none;border:0;border-bottom:1px solid;color:#375b47;font-size:12px}
 .collection-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:36px 22px}
 .culture-entry{background:none;border:0;text-align:left;padding:0;color:inherit}
 .entry-art{height:190px;position:relative;overflow:hidden}
-.entry-art>div{transition:transform .6s}
-.culture-entry:hover .entry-art>div{transform:scale(1.05)}
+.entry-art>div{transition:opacity var(--duration-fast) var(--ease-ui)}
+.culture-entry:hover .entry-art>div{opacity:.92}
 .entry-number{position:absolute;left:15px;top:12px;color:#63553e;font:12px Georgia,serif}
 .entry-arrow{position:absolute;right:12px;top:8px;color:#63553e;font-size:22px}
 .entry-text{padding:18px 0}
-.entry-text>span{font-size:10px;letter-spacing:.15em;color:#8c7850}
+.entry-text>span{font-size:12px;letter-spacing:.12em;color:var(--brand-deep-green)}
 .entry-text h4{font:normal 22px var(--serif);margin:12px 0}
 .entry-text p{font-size:12px;line-height:1.9;color:#6b7c70;margin:0}
 .item-detail{z-index:20}
 .detail-layout{display:grid;grid-template-columns:42% 1fr;gap:7%;padding:50px 8% 90px}
-.detail-art{height:65vh;position:sticky;top:100px}
 .detail-layout article h2{font:normal 42px/1.4 var(--serif);margin:20px 0}
 .detail-layout article p{font-size:14px;line-height:2.1;color:#536555}
 .detail-layout article .detail-lead{font:21px/1.8 var(--serif);color:#284633;padding-bottom:22px;border-bottom:1px solid #21483125}
 .detail-layout h3{font:normal 20px var(--serif);margin-top:35px}
 .detail-layout li{font-size:13px;line-height:2.4;color:#536555}
 .sources a{display:block;color:#536555;font-size:12px;margin:13px 0;line-height:1.7}
-.sources small{display:block;font-size:11px;line-height:1.8;color:#7d897a}
+.sources small{display:block;font-size:12px;line-height:1.8;color:var(--ink-muted)}
 .sources .item-photo-credit a{display:inline;margin:0;font-size:inherit;text-decoration:underline}
 .related button{width:100%;padding:15px 0;border:0;border-top:1px solid #21483125;background:none;text-align:left;color:#31513c;font-size:13px}
 .related span{float:right}
@@ -533,18 +594,18 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 @media(max-width:720px){.atlas-heading{top:100px;left:7%}
 .atlas-heading h2{font-size:30px;margin:12px 0}
 .atlas-heading h2 br{display:none}
-.atlas-heading p{font-size:11px;margin:8px 0}
-.atlas-heading .eyebrow{font-size:8px}
+.atlas-heading p{font-size:12px;margin:8px 0}
+.atlas-heading .eyebrow{font-size:12px}
 .heading-rule,.map-instruction,.city-preview,.atlas-compass{display:none}
 .atlas-bottom{left:6%;right:9%;padding-bottom:19px}
 .theme-row{flex-wrap:wrap;gap:3px;padding-bottom:10px}
-.theme-row button{font-size:11px;padding:6px 10px}
-.atlas-footer{font-size:9px;gap:8px 12px;padding-top:12px;flex-wrap:wrap}.water-credit{flex-basis:100%}
+.theme-row button{font-size:12px;padding:6px 10px}
+.atlas-footer{font-size:12px;gap:8px 12px;padding-top:12px;flex-wrap:wrap}.water-credit{flex-basis:100%}
 .atlas-note{display:none}
 .city-index-panel{left:6%;right:9%;bottom:150px;padding:12px;grid-template-columns:repeat(3,1fr)}
 .city-index-panel button{padding:9px 8px}
 .city-exhibition,.item-detail{inset:64px 0 0}
-.exhibition-top{padding:0 7%;font-size:9px}
+.exhibition-top{padding:0 7%;font-size:12px}
 .exhibition-top>span:last-child{display:none}
 .city-hero{height:340px}
 .city-hero-copy{top:22%}
@@ -571,7 +632,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 
 .theme-stories>div{display:grid;gap:1px;margin-top:12px}
 .theme-stories button{display:flex;align-items:center;gap:10px;width:100%;border:0;border-bottom:1px solid #92784b20;background:transparent;padding:10px 0;text-align:left;font-size:12px;color:#554e42}
-.theme-stories button>span{font-size:10px;color:var(--brand-red);min-width:3em}
+.theme-stories button>span{font-size:12px;color:var(--brand-red);min-width:3em}
 .theme-stories i{margin-left:auto;font-style:normal;color:#92784b}
 
 .city-hero{border-bottom:1px solid #92784b25}
@@ -585,8 +646,8 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .featured-entry{display:grid;grid-template-columns:58% 1fr;gap:5%;width:100%;align-items:center;text-align:left;margin:0 0 45px;padding:0 0 40px;border-bottom:1px solid #92784b30}
 
 .featured-art{height:350px;overflow:hidden}
-.featured-art>div{transition:transform .7s}
-.featured-entry:hover .featured-art>div{transform:scale(1.035)}
+.featured-art>div{transition:opacity var(--duration-fast) var(--ease-ui)}
+.featured-entry:hover .featured-art>div{opacity:.92}
 .featured-copy h3{font:normal 38px/1.4 var(--serif);margin:20px 0}
 .featured-copy p{font-size:14px;line-height:2;color:#686b5b}
 .featured-copy ul{list-style:none;padding:0;margin:20px 0;font-size:12px;line-height:2.2;color:#6c705f}
@@ -601,7 +662,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 @media(max-width:720px){.theme-stories{left:6%;right:9%;width:auto;bottom:142px;max-height:65px}
 .theme-stories>.eyebrow{display:none}
 .theme-stories>div{display:flex;overflow-x:auto;gap:14px;margin:0}
-.theme-stories button{width:auto;flex:none;font-size:10px;gap:6px;white-space:nowrap;padding:8px 0}
+.theme-stories button{width:auto;flex:none;font-size:12px;gap:6px;white-space:nowrap;padding:8px 0}
 .theme-stories i{display:none}
 .featured-entry{display:block;margin-bottom:30px;padding-bottom:28px}
 .featured-art{height:240px}
@@ -612,23 +673,28 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 }
 
 
-.exhibition-actions{display:flex;gap:22px;align-items:center}.city-switch{display:flex;align-items:center;gap:8px;font-size:11px;color:#6b6558}.city-switch select{background:var(--brand-surface);border:1px solid #a796743d;border-radius:2px;padding:6px 24px 6px 9px;color:#383c30;font:inherit}.city-switch select:focus-visible{outline:2px solid var(--brand-red);outline-offset:3px}
-.collection-filters{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:26px}.collection-filters>span{font:20px var(--serif);margin-right:auto}.collection-filters button{border:1px solid #8a7d6025;background:transparent;color:#655f50;padding:8px 12px;font-size:11px}.collection-filters button[aria-pressed=true]{background:var(--brand-red);color:#fff5df;border-color:var(--brand-red)}.collection-filters small{margin-left:5px;opacity:.75}.category-empty{font-size:13px;color:#716b5c;padding:20px 0}
+.exhibition-actions{display:flex;gap:22px;align-items:center}.city-switch{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--ink-muted)}.city-switch select{background:var(--brand-surface);border:1px solid #a796743d;border-radius:2px;padding:6px 24px 6px 9px;color:#383c30;font:inherit}.city-switch select:focus-visible{outline:2px solid var(--brand-red);outline-offset:3px}
+.collection-filters{display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin-bottom:26px}.collection-filters>span{font:20px var(--serif);margin-right:auto}.collection-filters button{border:1px solid #8a7d6025;background:transparent;color:#655f50;padding:8px 12px;font-size:12px}.collection-filters button[aria-pressed=true]{background:var(--brand-red);color:#fff5df;border-color:var(--brand-red)}.collection-filters small{margin-left:5px;opacity:.75}.category-empty{font-size:13px;color:var(--ink-muted);padding:20px 0}
 .atlas-notice{position:absolute;z-index:40;bottom:25px;left:50%;transform:translateX(-50%);background:#383b30;color:#fff7e5;padding:12px 22px;font-size:12px;box-shadow:0 4px 20px #302f2920;max-width:85%;text-align:center}.share-fallback{position:absolute;z-index:45;left:10%;right:10%;bottom:25px;padding:20px;background:#fffaf0;box-shadow:0 5px 40px #302f2940;display:flex;gap:15px;align-items:center;font-size:12px}.share-fallback label{flex:1;min-width:0}.share-fallback input{display:block;width:100%;margin-top:8px;padding:8px;box-sizing:border-box}.share-fallback button{background:transparent;border:0;color:var(--brand-red)}
 @media(max-width:720px){.exhibition-actions{gap:12px}.city-switch{font-size:0;gap:0}.city-switch select{font-size:12px;padding:6px 18px 6px 8px}.collection-filters{gap:7px}.collection-filters>span{flex-basis:100%;margin-bottom:5px}.collection-filters button{padding:7px 9px}.exhibition-top>span{display:none}.share-fallback{left:5%;right:5%}}
 
 .discovery-card{
   --discovery-thumb:clamp(64px,7.1vw,96px);
   --discovery-gap:14px;
-  position:absolute;left:6%;bottom:19%;width:26%;max-width:330px;
-  box-sizing:border-box;padding:8px 12px 7px;
-  background:#f3f1e6eb;border-top:1px solid #8a9b83;
+  position:absolute;left:6%;bottom:19%;width:26%;max-width:336px;
+  box-sizing:border-box;padding:12px 14px 10px;
+  background:rgb(250 246 237 / 88%);
+  backdrop-filter:blur(10px);
+  border:1px solid color-mix(in srgb, var(--border-subtle) 85%, transparent);
+  border-top:2px solid var(--brand-deep-green);
+  border-radius:var(--radius-sm);
+  box-shadow:0 10px 28px rgb(40 43 37 / 10%);
 }
 .discovery-heading{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;color:var(--brand-deep-green)}
 .discovery-heading>span{font:13px var(--serif);letter-spacing:.12em}
 .discovery-card button{background:none;border:0;padding:0;color:inherit;cursor:pointer}
 .discovery-card button:focus-visible{outline:1px solid var(--brand-deep-green);outline-offset:3px}
-.discovery-heading button,.discovery-actions button{min-height:26px;color:#586552;font-size:11px;white-space:nowrap}
+.discovery-heading button,.discovery-actions button{min-height:26px;color:var(--brand-deep-green);font-size:12px;white-space:nowrap}
 .discovery-heading button span{margin-inline-start:3px;font-size:13px}
 .discovery-story{
   position:relative;display:grid;grid-template-columns:var(--discovery-thumb) minmax(0,1fr);
@@ -638,19 +704,19 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .discovery-art :deep(.atlas-art){min-height:0}
 .discovery-art :deep(:is(.art-caption,.art-word)){display:none}
 .discovery-art :deep(.art-motif){width:150%;right:-40%}
-.discovery-copy>span{font-size:10px;color:var(--brand-deep-green);letter-spacing:.06em}
+.discovery-copy>span{font-size:12px;color:var(--brand-deep-green);letter-spacing:.06em}
 .discovery-copy h3{margin:4px 0;font:400 clamp(18px,1.7vw,23px)/1.25 var(--serif);color:var(--brand-ink)}
 .discovery-open{text-align:left;font:inherit}
 .discovery-open::after{content:'';position:absolute;inset:0}
 .discovery-open:focus-visible::after{outline:1px solid var(--brand-deep-green);outline-offset:2px}
-.discovery-open span{display:inline-block;margin-left:3px;color:var(--brand-red);font:11px var(--brand-sans);vertical-align:middle}
-.discovery-copy p{margin:0;font-size:11px;line-height:1.65;color:#5a6155;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.discovery-open span{display:inline-block;margin-left:3px;color:var(--brand-red);font:12px var(--brand-sans);vertical-align:middle}
+.discovery-copy p{margin:0;font-size:12px;line-height:1.65;color:#5a6155;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .discovery-actions{margin-inline-start:calc(var(--discovery-thumb) + var(--discovery-gap));margin-top:3px}
 .discovery-actions span{margin-inline-end:3px;color:var(--brand-deep-green)}
 .discovery-card button:hover,.discovery-actions button.discovery-located{color:var(--brand-red)}
 .discovery-actions button.discovery-located span{color:inherit}
 .discovery-status{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-.roam-entry{position:absolute;right:7.5%;top:20%;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-left:16px;border-left:1px solid #a1906d55}.roam-entry>span{font-size:10px;color:#807762}.roam-entry b{font-size:17px;font-weight:normal;margin-left:14px}.roam-entry small{font-size:9px;color:#807762;letter-spacing:.04em}.atlas-compass{top:36%;right:7.5%}
+.roam-entry{position:absolute;right:7.5%;top:20%;display:flex;flex-direction:column;align-items:flex-start;gap:10px;padding-left:16px;border-left:1px solid #a1906d55}.roam-entry>span{font-size:12px;color:var(--ink-muted)}.roam-entry b{font-size:17px;font-weight:normal;margin-left:14px}.roam-entry small{font-size:12px;color:var(--ink-muted);letter-spacing:.04em}.atlas-compass{top:36%;right:7.5%}
 @keyframes discovery-in{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:translateY(0)}}
 @media(max-height:780px) and (min-width:721px){.discovery-card{bottom:18%}.atlas-heading{top:15%}.atlas-heading h2{font-size:44px;margin:15px 0}.heading-rule{margin:20px 0 12px}}
 @media(max-width:1100px) and (min-width:721px){.discovery-card{width:29%;left:5%;--discovery-gap:10px}.roam-entry{right:5%;top:19%}.roam-entry small{display:none}}
@@ -690,7 +756,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .water-story h2{font:36px var(--brand-serif);margin:18px 0 12px;color:var(--brand-deep-green)}
 .water-story h3{font:16px var(--brand-serif);margin:0 0 22px;color:var(--brand-red)}
 .water-story p{font:14px/1.9 var(--brand-sans);color:var(--brand-muted);margin:12px 0}
-.water-story a{display:inline-block;color:var(--brand-red);font-size:11px;text-underline-offset:4px;margin-top:12px}
+.water-story a{display:inline-block;color:var(--brand-red);font-size:12px;text-underline-offset:4px;margin-top:12px}
 .water-story .water-story-credit{display:block;color:var(--brand-muted)}
 .water-closeup .atlas-heading,.water-closeup .discovery-card,.water-closeup .roam-entry,.water-closeup .theme-stories,.water-closeup .atlas-compass,.water-closeup .atlas-bottom{display:none}
 @media(max-width:720px){
@@ -700,7 +766,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
  .water-closeup :deep(.atlas-map){inset:125px 0 310px}
  .water-story{left:6%;right:6%;top:auto;bottom:22px;width:auto;max-width:none;padding:12px 0 0;border:0;border-top:1px solid var(--brand-line);background:var(--brand-paper)}
  .water-story h2{font-size:25px;margin:10px 0 7px}.water-story h3{font-size:14px;margin-bottom:10px}.water-story p{font-size:12px;line-height:1.65;margin:8px 0}
- .water-story .eyebrow{font-size:9px}.water-story a{margin-top:5px}.water-story .water-story-credit{display:inline-block;margin-left:16px;font-size:9px}
+ .water-story .eyebrow{font-size:12px}.water-story a{margin-top:5px}.water-story .water-story-credit{display:inline-block;margin-left:16px;font-size:12px}
 }
 </style>
 <style scoped>
@@ -1174,10 +1240,129 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   gap: var(--sp-12);
   padding: 0;
 }
-.detail-art {
-  height: min(62vh, 520px);
+.detail-media-col {
   position: sticky;
   top: var(--sp-6);
+  align-self: start;
+  display: grid;
+  gap: var(--sp-3);
+}
+.detail-art {
+  position: static;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  max-height: min(56vh, 440px);
+  height: auto;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+.detail-gallery {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-2);
+}
+.detail-thumb {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-overlay);
+  cursor: pointer;
+  overflow: hidden;
+  text-align: left;
+  transition: border-color var(--duration-fast) var(--ease-ui);
+}
+.detail-thumb.active,
+.detail-thumb:hover {
+  border-color: var(--brand-red);
+}
+.detail-thumb img {
+  display: block;
+  width: 100%;
+  height: 76px;
+  object-fit: cover;
+}
+.detail-thumb span {
+  display: block;
+  width: 100%;
+  padding: 5px 8px;
+  font-size: 12px;
+  line-height: 1.4;
+  color: var(--ink-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.detail-thumb.active span {
+  color: var(--brand-red);
+  font-weight: 500;
+}
+.detail-observations {
+  margin: var(--sp-6) 0;
+  padding: var(--sp-4) var(--sp-6);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--brand-deep-green);
+}
+.detail-layout .detail-observations h3 {
+  margin: 0 0 var(--sp-2);
+  font: 600 15px/1.4 var(--brand-serif);
+  color: var(--brand-deep-green);
+}
+.detail-observations ul {
+  margin: 0;
+  padding-inline-start: 1.2em;
+  display: grid;
+  gap: 6px;
+}
+.detail-layout .detail-observations li {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.7;
+  color: var(--ink-primary);
+}
+.detail-inline-figures {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: var(--sp-4);
+  margin: var(--sp-6) 0;
+}
+.detail-inline-figure {
+  margin: 0;
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+.detail-inline-figure img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.detail-inline-figure figcaption {
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.6;
+  color: var(--ink-muted);
+}
+.water-story-media {
+  margin: 10px 0 12px;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 16%);
+}
+.water-story-media img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  object-fit: cover;
+}
+.water-story-tip {
+  padding-top: 8px;
+  border-top: 1px solid rgb(255 255 255 / 14%);
+  font-size: 12.5px;
+  opacity: .92;
 }
 .detail-layout article .eyebrow {
   font-size: 12px;
@@ -1274,6 +1459,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   .city-journey { grid-template-columns: 1fr 1fr; }
   .journey-links { grid-column: 1 / -1; order: -1; }
   .detail-layout { grid-template-columns: 1fr; gap: var(--sp-8); }
+  .detail-media-col { position: static; }
   .detail-art { position: static; height: 320px; }
   .related { grid-template-columns: 1fr; }
 }

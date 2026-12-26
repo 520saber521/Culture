@@ -3,9 +3,16 @@ import assert from 'node:assert/strict'
 import { mkdtempSync, rmSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { readFileSync } from 'node:fs'
 import formalApp from '../src/app.js'
 import { createLocalApp } from '../src/local-app.js'
-import { craftGuides, imageCraftInstructions } from '../src/image-craft-context.js'
+import {
+  culturalKnowledge, knowledgeChecks, knowledgeFor, knowledgeInstructions, selectKnowledge, specifiedPalette, strictPaletteRequirements,
+} from '../src/cultural-knowledge.js'
+import { carrierLayouts } from '../src/carrier-layouts.js'
+import { imageReviewStats } from '../src/image-review-stats.js'
+import { cities } from '../../web/src/data/atlas/content.js'
+import { carrierLabelMap, culturalElementLibrary } from '../../web/src/data/creativeWorkbench.js'
 
 const png = 'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+aXsQAAAAASUVORK5CYII='
 const reference = `data:image/png;base64,${png}`
@@ -160,6 +167,7 @@ test('the image agent carries, updates and clears memory without leaking to a ne
     style: '纸本展览海报',
     preserve: '保留金线纹样',
     title: '锦上金陵',
+    elementIds: ['nanjing-cloud-brocade'],
   })
 
   mock.plan = { prompt: '只将背景调成宣纸白。', composition: 'portrait' }
@@ -169,7 +177,10 @@ test('the image agent carries, updates and clears memory without leaking to a ne
   assert.deepEqual(editPlan.memory, memory)
   const editContext = upstream[2].body.messages.find(({ role }) => role === 'user').content
   const memoryLine = editContext.split('\n').find(line => line.startsWith('画稿记忆：'))
-  assert.deepEqual(JSON.parse(memoryLine.slice('画稿记忆：'.length)), memory)
+  // Remembered element ids drive craft guidance but stay hidden from the planner.
+  const { elementIds: _ids, ...plannerMemory } = memory
+  assert.deepEqual(JSON.parse(memoryLine.slice('画稿记忆：'.length)), plannerMemory)
+  assert.match(JSON.stringify(upstream[2].body.messages), /南京云锦：表现丝线与金线的经纬交织/)
   assert.match(upstream[3].body.prompt, /标题逐字使用「锦上金陵」/)
   assert.match(upstream[3].body.prompt, /保留要求：保留金线纹样/)
 
@@ -197,7 +208,7 @@ test('the image agent carries, updates and clears memory without leaking to a ne
   mock.plan = { prompt: '绘一幅兰花刺绣。', composition: 'square' }
   const fresh = await run('画一张苏绣兰花', { memory: changed })
   assert.equal(fresh.status, 200)
-  assert.deepEqual((await fresh.json()).data.plan.memory, {})
+  assert.deepEqual((await fresh.json()).data.plan.memory, { elementIds: ['suzhou-embroidery'] })
   assert.doesNotMatch(JSON.stringify(upstream[8].body.messages), /锦色金陵|保留金线纹样/)
 
   const invalid = await run('改背景', { image: reference, memory: { title: ['锦上金陵'] } })
@@ -397,13 +408,14 @@ test('cloud generations store the plan for continuation and rate limit per accou
   assert.equal(first.status, 200, JSON.stringify(created))
   const stored = records.get(created.data.id)
   assert.equal(stored.status, 'succeeded')
-  assert.deepEqual(stored.plan.memory, { subject: '南京云锦' })
+  assert.deepEqual(stored.plan.memory, { subject: '南京云锦', elementIds: ['nanjing-cloud-brocade'] })
+  assert.deepEqual(stored.plan.elementIds, ['nanjing-cloud-brocade'])
   assert.equal(stored.plan.size, '1600x2560')
 
   const history = await formalApp.request('/api/ai/design/history', { headers: { authorization: 'Bearer token-0' } }, cloudEnv)
   const [entry] = (await history.json()).data.records
   assert.equal(entry.atlasItemId, 'nanjing-cloud-brocade')
-  assert.deepEqual(entry.plan.memory, { subject: '南京云锦' })
+  assert.deepEqual(entry.plan.memory, { subject: '南京云锦', elementIds: ['nanjing-cloud-brocade'] })
 
   for (let index = 1; index < 5; index++) {
     assert.equal((await generate(`token-${index}`, { prompt: '江南雨巷' })).status, 200)
@@ -450,39 +462,47 @@ test('a canvas selection sends one authoritative bbox to the interactive Seedrea
   assert.equal(upstream.length, 3)
 })
 
-test('the reviewer triggers one corrective render and reports what it checked', async (t) => {
-  const { post, auth, mock, upstream } = await imageFixture(t, { VOLCENGINE_AGENT_REVIEW: 'on' })
+test('the reviewer checks craft cues, revises once, rechecks and keeps both versions', async (t) => {
+  const { post, auth, mock, upstream } = await imageFixture(t, { VOLCENGINE_AGENT_REVIEW: 'on', VOLCENGINE_REVIEW_MODEL: 'test-reviewer' })
   const plan = { toolName: 'generateImage', plan: { prompt: '云锦海报，标题「锦上金陵」', composition: 'portrait' } }
   const issues = '标题缺少「陵」字，需逐字写为「锦上金陵」'
-  mock.queue.push(plan, { toolName: 'reportReview', plan: { passed: false, issues } })
+  mock.queue.push(plan, { toolName: 'reportReview', plan: { passed: false, issues } }, { toolName: 'reportReview', plan: { passed: true } })
   const revised = await post(imagePath, { agent: true, prompt: '画一张云锦海报，标题写「锦上金陵」' }, auth)
   const revisedBody = await revised.json()
   assert.equal(revised.status, 200, JSON.stringify(revisedBody))
-  assert.deepEqual(upstream.map(({ path }) => path.split('/').at(-1)), ['completions', 'generations', 'completions', 'generations'])
+  assert.deepEqual(upstream.map(({ path }) => path.split('/').at(-1)), ['completions', 'generations', 'completions', 'generations', 'completions'])
+  assert.equal(upstream[0].body.model, 'test-planner')
   const reviewer = upstream[2].body
+  assert.equal(reviewer.model, 'test-reviewer')
   assert.deepEqual(reviewer.tools.map(({ function: fn }) => fn.name), ['reportReview'])
   const content = reviewer.messages.find(({ role }) => role === 'user').content
   assert.match(content.find(({ type }) => type === 'image_url').image_url.url, /^data:image\/png;base64,/)
-  assert.match(content.find(({ type }) => type === 'text').text, /标题必须逐字为「锦上金陵」/)
+  const reviewText = content.find(({ type }) => type === 'text').text
+  assert.match(reviewText, /标题必须逐字为「锦上金陵」/)
+  assert.match(reviewText, /工艺可见要点：\n- 织物表面应可见经纬织造肌理/)
   assert.match(upstream[3].body.prompt, new RegExp(`修正上一版的问题：${issues}$`))
   assert.equal(upstream[3].body.size, upstream[1].body.size)
-  assert.deepEqual(revisedBody.data.plan.review, { passed: false, revised: true, issues })
+  assert.equal(upstream[4].body.model, 'test-reviewer')
+  assert.deepEqual(revisedBody.data.plan.review, { passed: false, revised: true, issues, recheck: { passed: true } })
+  assert.match(revisedBody.data.alternateUrl, /^data:image\/png;base64,/)
 
   mock.queue.push(plan, { toolName: 'reportReview', plan: { passed: true } })
   const passed = await post(imagePath, { agent: true, prompt: '画一张云锦海报' }, auth)
-  assert.deepEqual((await passed.json()).data.plan.review, { passed: true, revised: false })
-  assert.equal(upstream.length, 7)
+  const passedBody = await passed.json()
+  assert.deepEqual(passedBody.data.plan.review, { passed: true, revised: false })
+  assert.equal(passedBody.data.alternateUrl, undefined)
+  assert.equal(upstream.length, 8)
 
   // An unusable verdict never blocks delivery or triggers another render.
   mock.queue.push(plan, { toolName: 'reportReview', plan: { passed: false } })
   const unclear = await post(imagePath, { agent: true, prompt: '画一张云锦海报' }, auth)
   assert.equal(unclear.status, 200)
   assert.equal((await unclear.json()).data.plan.review, undefined)
-  assert.equal(upstream.length, 10)
+  assert.equal(upstream.length, 11)
 
   const direct = await post(imagePath, { agent: false, prompt: '画一张云锦海报' }, auth)
   assert.equal(direct.status, 200)
-  assert.equal(upstream.length, 11)
+  assert.equal(upstream.length, 12)
 })
 
 test('NDJSON clients receive generation stages, and errors after acceptance arrive as events', async (t) => {
@@ -513,16 +533,17 @@ test('NDJSON clients receive generation stages, and errors after acceptance arri
 })
 
 test('craft guidance covers all 13 Jiangsu cities and supports atlas item fallback', () => {
-  assert.ok(craftGuides.length >= 20)
-  const citiesCovered = new Set(craftGuides.flatMap(({ atlasIds }) => atlasIds.map((id) => id.split('-')[0])))
+  assert.ok(culturalKnowledge.length >= 20)
+  const citiesCovered = new Set(culturalKnowledge.flatMap(({ atlasIds }) => atlasIds.map((id) => id.split('-')[0])))
   assert.equal(citiesCovered.size, 13)
-  assert.match(imageCraftInstructions('画一把宜兴紫砂壶'), /宜兴紫砂：表现无釉紫泥/)
-  assert.match(imageCraftInstructions('设计南通蓝印花布团扇'), /南通蓝印花布：表现靛蓝/)
-  assert.match(imageCraftInstructions('做一幅扬州漆器螺钿盒'), /扬州漆器：表现深邃温润/)
-  assert.match(imageCraftInstructions('做一个团扇纹样', 'nantong-indigo'), /南通蓝印花布/)
-  assert.equal(imageCraftInstructions('普通风景画'), '')
+  const instructions = (prompt, atlasItemId = '') => knowledgeInstructions(selectKnowledge({ prompt, atlasItemId }))
+  assert.match(instructions('画一把宜兴紫砂壶'), /宜兴紫砂：表现无釉紫泥/)
+  assert.match(instructions('设计南通蓝印花布团扇'), /南通蓝印花布：表现靛蓝/)
+  assert.match(instructions('做一幅扬州漆器螺钿盒'), /扬州漆器：表现深邃温润/)
+  assert.match(instructions('做一个团扇纹样', 'nantong-indigo'), /南通蓝印花布/)
+  assert.equal(instructions('普通风景画'), '')
   // Caps matched craft guides at 3 so multi-topic prompts stay concise.
-  const many = imageCraftInstructions('融合云锦、苏绣、紫砂、蓝印花布和扬州漆器')
+  const many = instructions('融合云锦、苏绣、紫砂、蓝印花布和扬州漆器')
   assert.equal(many.split('\n').length, 4)
 })
 

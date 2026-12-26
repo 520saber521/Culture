@@ -2,7 +2,6 @@
   <div class="atlas-art" :style="{ '--art-ink': visual.ink, '--art-paper': visual.paper }" :class="{ 'has-photo': source && !failed }">
     <img v-media-guard v-if="source && !failed" :src="source" :style="{ '--cover-position': media.position || '50% 50%', '--cover-position-mobile': media.mobilePosition || media.position || '50% 50%', '--photo-fit': media.fit || 'cover' }" :alt="media.alt || title" loading="lazy" :fetchpriority="priority ? 'high' : 'auto'" decoding="async" @load="emit('photo-state', true)" @error="failed = true; emit('photo-state', false)" />
     <div v-else-if="media.kind && !thumbnail" class="media-reservation" :data-media-slot="`${media.entryId}:${media.kind}`">
-      <span class="reservation-kicker">{{ media.kind === 'detail' ? '细看 / DETAIL' : '观物 / PORTRAIT' }}</span>
       <span class="reservation-title">{{ title }}</span>
       <span class="reservation-rule" aria-hidden="true"></span>
       <span class="reservation-note">{{ media.kind === 'detail' ? '细节影像待补' : '主题影像待补' }}</span>
@@ -31,10 +30,9 @@
       </svg>
       <svg class="art-outline" :viewBox="cityViewBox(cityId)" aria-hidden="true"><path :d="region?.path" fill-rule="evenodd" /></svg>
       <span class="art-word" aria-hidden="true">{{ visual.label }}</span>
-      <span class="art-caption">{{ visual.label }} · 装饰示意</span>
     </template>
-    <span v-if="source && !failed && media.credit" class="art-caption">
-      {{ media.caption ? `${media.caption} · ${media.credit}` : media.credit }}
+    <span v-if="source && !failed && media.caption && variant === 'detail'" class="art-caption">
+      {{ media.caption }}
     </span>
   </div>
 </template>
@@ -55,17 +53,17 @@ const region = computed(() => regions.find(r => r.id === props.cityId))
 <style scoped>
 .atlas-art{position:relative;overflow:hidden;min-height:140px;height:100%;background:var(--art-paper);color:var(--art-ink)}
 .media-reservation{position:absolute;inset:18px;border:1px solid currentColor;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:16px;gap:15px;opacity:.85}
-.reservation-kicker{font-size:10px;letter-spacing:.15em}
+.reservation-kicker{font-size:12px;letter-spacing:.15em}
 .reservation-title{font:400 clamp(19px,2.3vw,34px)/1.5 var(--brand-serif);text-wrap:balance}
 .reservation-rule{width:36px;height:1px;background:currentColor}
 .reservation-note{font-size:12px;letter-spacing:.12em}
 .atlas-art:after{content:'';position:absolute;inset:0;background:repeating-linear-gradient(0deg,transparent,transparent 3px,#65543b05 4px);pointer-events:none}
-.atlas-art img{width:100%;height:100%;object-fit:var(--photo-fit,cover);object-position:var(--cover-position);display:block}
+.atlas-art img{width:100%;height:100%;object-fit:var(--photo-fit,cover);object-position:var(--cover-position);display:block;filter:saturate(0.94) contrast(0.99)}
 .has-photo:after{background:none}
 @media(max-width:720px){.atlas-art img{object-position:var(--cover-position-mobile)}}
 .art-motif{position:absolute;right:0;top:0;width:80%;height:100%;opacity:.75}
 .art-outline{position:absolute;left:4%;bottom:9%;width:25%;height:45%;fill:none;stroke:currentColor;stroke-width:.8;opacity:.25}
 .art-word{position:absolute;left:9%;top:16%;font-family:'STSong','SimSun',serif;font-size:clamp(25px,3.5vw,60px);writing-mode:vertical-rl;letter-spacing:.18em;opacity:.3}
-.art-caption{position:absolute;right:16px;bottom:12px;letter-spacing:.12em;font-size:10px;color:var(--art-ink)}
+.art-caption{position:absolute;right:16px;bottom:12px;letter-spacing:.12em;font-size:12px;color:var(--art-ink)}
 .has-photo .art-caption{background:#f7f3e7e8;color:#504737;padding:5px 8px;max-width:90%;line-height:1.5}
 </style>

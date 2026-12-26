@@ -3,7 +3,6 @@
     <div class="culture-width">
       <header class="atlas-cover">
         <div class="cover-copy">
-          <p class="cover-label">江苏文化图鉴</p>
           <h1>走进江苏<span>。</span></h1>
           <p class="cover-lead">从一城的山水、手艺与日常，读懂江苏。</p>
           <div class="cover-links">
@@ -36,7 +35,7 @@
           </div>
 
           <div class="city-rail-card" :style="cityTheme">
-            <p class="rail-eyebrow">当前浏览 · {{ selectedCity.name }}</p>
+            <p class="rail-eyebrow">{{ selectedCity.name }}</p>
             <p class="rail-tagline">{{ selectedCity.tagline }}</p>
             <div v-if="selectedCity.keywords?.length" class="rail-keywords">
               <span v-for="word in selectedCity.keywords" :key="word">{{ word }}</span>
@@ -72,31 +71,12 @@
             <img v-media-guard loading="lazy" :src="cityCover.src" :alt="cityCover.alt" :style="{ objectPosition: cityCover.position }">
           </header>
 
-          <section v-if="picturedEntries.length" id="city-section-atlas" class="city-group city-atlas" aria-labelledby="city-atlas-title">
-            <header class="group-heading"><h3 id="city-atlas-title">{{ selectedCity.name }}图鉴</h3></header>
-            <div class="feature-grid">
-              <RouterLink v-for="{ entry, media } in picturedEntries" :key="entry.id" class="feature-card"
-                :to="{ path: '/', query: { atlas: '1', city: selectedCity.id, item: entry.id } }">
-                <figure>
-                  <img v-media-guard :src="media.src" :alt="media.alt" loading="lazy"
-                    :style="{ objectFit: media.fit, objectPosition: media.position }">
-                  <figcaption>{{ [media.caption, media.credit].filter(Boolean).join(' · ') }}</figcaption>
-                </figure>
-                <div class="feature-copy">
-                  <h4>{{ entry.title }}</h4>
-                  <p>{{ entry.summary }}</p>
-                  <span class="read-link">看图鉴详情 ↗</span>
-                </div>
-              </RouterLink>
-            </div>
-          </section>
-
           <div v-if="loading && !visibleGroups.length" class="city-state" role="status">正在加载城市资料…</div>
           <div v-else-if="loadError && !visibleGroups.length" class="city-state" role="status">
             <p>暂时无法获取最新城市资料。</p>
             <button type="button" class="text-action" @click="loadFeatures">重新加载 ↗</button>
           </div>
-          <div v-else-if="!visibleGroups.length && !picturedEntries.length" class="city-state" role="status">
+          <div v-else-if="!visibleGroups.length" class="city-state" role="status">
             <p>{{ selectedCity.name }}的风物资料尚未发布。</p>
             <button type="button" class="text-action" @click="openCities">返回城市目录 ↑</button>
           </div>
@@ -104,7 +84,6 @@
           <section v-for="group in visibleGroups" :id="'city-section-' + group.key" :key="group.key" class="city-group" :class="'group-' + group.key">
             <header class="group-heading">
               <h3>{{ group.title }}</h3>
-              <span v-if="group.curated">编辑导览</span>
             </header>
             <div class="feature-grid" :class="{ 'one-item': group.items.length === 1 }">
               <button
@@ -143,19 +122,35 @@
       destroy-on-close
     >
       <article v-if="selectedItem" class="detail-body">
-        <CultureMedia v-if="cultureMedia(selectedItem, 'detail').src" :item="selectedItem" role="detail" />
-        <p v-if="selectedItem.description">{{ selectedItem.description }}</p>
-        <section v-if="selectedItem.highlights?.length">
-          <h3>观察线索</h3>
-          <ul><li v-for="tag in selectedItem.highlights" :key="tag">{{ tag }}</li></ul>
+        <div v-if="detailGallery.length" class="detail-gallery-strip" :class="{ 'is-multi': detailGallery.length > 1 }">
+          <figure v-for="img in detailGallery" :key="img.src" class="detail-gallery-item">
+            <img v-media-guard loading="lazy" :src="img.src" :alt="img.alt || selectedItem.name" />
+            <figcaption v-if="img.alt">{{ img.alt }}</figcaption>
+          </figure>
+        </div>
+        <div class="detail-paragraphs">
+          <p
+            v-for="(para, idx) in detailParagraphs"
+            :key="para"
+            :class="{ 'detail-lead-p': idx === 0 }"
+          >{{ para }}</p>
+        </div>
+        <section v-if="selectedItem.highlights?.length" class="detail-highlights-box">
+          <h3>细读看点</h3>
+          <ul>
+            <li v-for="point in selectedItem.highlights" :key="point">{{ point }}</li>
+          </ul>
         </section>
-        <section v-for="field in detailFields.filter(field => selectedItem[field.key])" :key="field.key">
+        <section v-for="field in detailFields.filter(field => selectedItem[field.key] && !(field.key === 'history' && detailParagraphs.includes(selectedItem[field.key])))" :key="field.key">
           <h3>{{ field.label }}</h3>
           <p>{{ selectedItem[field.key] }}</p>
         </section>
         <section v-if="selectedItem.sources?.length">
           <h3>延伸阅读</h3>
           <ul>
+            <li v-if="selectedItem.atlasId">
+              <RouterLink :to="{ path: '/', query: { atlas: '1', city: selectedCity.id, item: selectedItem.atlasId } }" @click="showDetail = false">在沉浸式文化图鉴中细读 ↗</RouterLink>
+            </li>
             <li v-for="source in selectedItem.sources" :key="source.url">
               <a :href="source.url" target="_blank" rel="noopener noreferrer">{{ source.title }} ↗</a>
             </li>
@@ -225,7 +220,6 @@ const cityDesignPrompt = computed(() => {
 })
 const cityAnchors = computed(() => {
   const anchors = [{ href: '#city-title', label: `${selectedCity.value.name}风物志` }]
-  if (picturedEntries.value.length) anchors.push({ href: '#city-section-atlas', label: `${selectedCity.value.name}图鉴 (${picturedEntries.value.length})` })
   for (const group of visibleGroups.value) {
     anchors.push({ href: `#city-section-${group.key}`, label: `${group.title} (${group.items.length})` })
   }
@@ -236,8 +230,32 @@ const loading = ref(true)
 const loadError = ref(false)
 const selectedItem = ref(null)
 const showDetail = ref(false)
+const detailParagraphs = computed(() => {
+  const item = selectedItem.value
+  if (!item) return []
+  if (Array.isArray(item.paragraphs) && item.paragraphs.length) return item.paragraphs
+  if (item.description) return String(item.description).split(/\n\n+/).filter(Boolean)
+  return []
+})
+const detailGallery = computed(() => {
+  const item = selectedItem.value
+  if (!item) return []
+  const seen = new Set()
+  const out = []
+  const push = (media) => {
+    if (!media?.src || seen.has(media.src)) return
+    seen.add(media.src)
+    out.push(media)
+  }
+  push(cultureMedia(item, 'cover'))
+  push(cultureMedia(item, 'detail'))
+  if (item.atlasId) {
+    push(getMedia(item.atlasId, 'supplement'))
+  }
+  return out.slice(0, 3)
+})
 const photoCredits = computed(() => (
-  ['cover', 'detail'].map(role => cultureMedia(selectedItem.value, role)).filter(media => media.sourceUrl)
+  detailGallery.value.filter(media => media.sourceUrl)
 ))
 let disposed = false
 

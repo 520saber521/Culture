@@ -87,7 +87,7 @@ onBeforeUnmount(() => { if (preview.value) URL.revokeObjectURL(preview.value) })
 .works-page {
   min-height: 100svh;
   padding: calc(var(--brand-nav-height) + var(--sp-8)) max(var(--brand-gutter), calc((100% - var(--container-std)) / 2)) var(--sp-16);
-  background: var(--surface-paper-cool);
+  background: var(--surface-paper-warm) url('/paper-grain.svg');
   color: var(--ink-primary);
   font-family: var(--brand-sans);
 }

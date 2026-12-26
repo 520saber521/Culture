@@ -8,6 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { generateImage, imageRequest } from './image-generation.js'
+import { imageReviewStats } from './image-review-stats.js'
 import { generationResponse } from './generation-response.js'
 import { atlasItemId, camelize, jsonObject, pageParams, snakeObject } from './lib.js'
 
@@ -131,8 +132,16 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     auth(c)
     const request = imageRequest(c, await jsonObject(c))
     return generationResponse(c, async (onStage) => {
-      const { format, encoded, plan } = await generateImage(request, onStage)
-      return { url: `data:${format};base64,${encoded}`, ...(plan ? { plan } : {}) }
+      const { format, encoded, alternate, plan } = await generateImage(request, onStage)
+      if (plan?.review) {
+        db.metricEvents.push({ type: 'image_review', review: plan.review, elementIds: plan.elementIds ?? [], createTime: new Date().toISOString() })
+        save()
+      }
+      return {
+        url: `data:${format};base64,${encoded}`,
+        ...(alternate ? { alternateUrl: `data:${alternate.format};base64,${alternate.encoded}` } : {}),
+        ...(plan ? { plan } : {}),
+      }
     })
   })
   app.get('/api/ai/design/history', (c) => {
@@ -579,7 +588,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     const count = items => items.filter(item => !item.deleted).length
     const since = Date.now() - 7 * 86400000
     const recent = db.metricEvents.filter((item) => Date.parse(item.createTime) >= since)
-    return reply(c, { counts: { profiles: db.users.length, heritage: count(db.heritage), traditional_arts: count(db.arts), celebrities: count(db.celebrities), news: count(db.news), city_features: count(db.cityFeatures), user_works: db.works.length, comments: db.comments.length }, last7Days: { searchRequests: recent.filter((item) => item.type === 'search').length, searchWithResults: recent.filter((item) => item.type === 'search' && item.succeeded).length, workSaveAttempts: recent.filter((item) => item.type === 'work_save').length, workSaveSucceeded: recent.filter((item) => item.type === 'work_save' && item.succeeded).length } })
+    return reply(c, { counts: { profiles: db.users.length, heritage: count(db.heritage), traditional_arts: count(db.arts), celebrities: count(db.celebrities), news: count(db.news), city_features: count(db.cityFeatures), user_works: db.works.length, comments: db.comments.length }, last7Days: { searchRequests: recent.filter((item) => item.type === 'search').length, searchWithResults: recent.filter((item) => item.type === 'search' && item.succeeded).length, workSaveAttempts: recent.filter((item) => item.type === 'work_save').length, workSaveSucceeded: recent.filter((item) => item.type === 'work_save' && item.succeeded).length, ...imageReviewStats(recent.filter((item) => item.type === 'image_review')) } })
   })
   app.notFound((c) => c.json({ code: 404, message: '接口不存在', data: null, timestamp: Date.now() }, 404))
   return app

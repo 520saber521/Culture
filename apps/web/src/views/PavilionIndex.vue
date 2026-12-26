@@ -6,6 +6,14 @@ import PavilionTrail from '@/components/PavilionTrail.vue'
 
 const route = useRoute()
 const byTheme = computed(() => route.query.by === 'theme')
+function hallCoverSrc(hall) {
+  if (hall.id === 'wuxi') return '/images/atlas/entries/wuxi-zisha-catalog-cover.webp'
+  return hall.stops[0].image.src
+}
+function hallCoverAlt(hall) {
+  if (hall.id === 'wuxi') return '宜兴紫砂南瓜形提梁壶，器身浮雕瓜叶藤蔓纹理'
+  return hall.stops[0].image.alt
+}
 </script>
 
 <template>
@@ -27,7 +35,9 @@ const byTheme = computed(() => route.query.by === 'theme')
       <div v-else class="halls">
         <article v-for="hall in hallDirectory" :key="hall.id">
           <RouterLink :to="hall.path" class="cover">
-            <img v-media-guard :src="hall.stops[0].image.src" :style="{ objectPosition: hall.stops[0].position }" :alt="hall.stops[0].image.alt" loading="lazy">
+            <span class="cover-frame">
+              <img v-media-guard :src="hallCoverSrc(hall)" :style="{ objectPosition: hall.stops[0].position }" :alt="hallCoverAlt(hall)" loading="lazy">
+            </span>
             <h2><span>{{ hall.name }}</span>{{ hall.title }}<i aria-hidden="true">→</i></h2>
           </RouterLink>
           <nav :aria-label="hall.name + '图录'">
@@ -54,7 +64,10 @@ header nav a { padding: 8px 2px; border-bottom: 3px solid transparent; }
 header nav a[aria-current] { color: var(--brand-red); border-color: currentColor; }
 .halls { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 42px 32px; padding-top: 32px; border-top: 1px solid var(--border-control); }
 .cover, .cover img { display: block; width: 100%; }
-.cover img { aspect-ratio: 1.9; object-fit: cover; background: var(--border-subtle); }
+.cover-frame { display: block; overflow: hidden; border: 1px solid color-mix(in srgb, var(--border-subtle) 75%, transparent); background: var(--surface-inset); }
+.cover img { aspect-ratio: 1.6; object-fit: cover; filter: saturate(0.94) contrast(0.99); transition: transform 480ms var(--ease-panel); }
+.cover:hover img { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) { .cover img { transition: none; } .cover:hover img { transform: none; } }
 h2 { gap: 16px; font: 500 clamp(24px,2.2vw,32px)/1.4 var(--brand-serif); margin: 16px 0 6px; letter-spacing: .05em; }
 h2 span { color: var(--brand-red); padding-right: 14px; border-right: 1px solid var(--border-control); font: 18px/1.15 var(--brand-serif); }
 h2 i { font: 24px Georgia,serif; margin-left: auto; color: var(--brand-red); }

@@ -10,6 +10,7 @@ import {
   artsCatalogGuide,
   celebritiesCatalogGuide,
 } from '@/data/cultureCatalogGuides'
+import { curatedNewsArticles } from '@/data/newsArticles'
 
 const props = defineProps({
   modelValue: Boolean,
@@ -117,8 +118,18 @@ const localIndex = [
     subtitle: [item.dynasty, item.city, item.field].filter(Boolean).join(' · '),
     summary: item.brief || item.description || '',
     meta: item.dynasty || '江苏先贤',
-    searchText: `${item.name} ${item.city} ${item.dynasty} ${item.field} ${item.title || ''} ${item.brief || ''} ${(item.works || []).join(' ')}`.toLowerCase(),
+    searchText: `${item.name} ${item.city} ${item.dynasty} ${item.field} ${item.title || ''} ${item.brief || ''} ${item.description || ''} ${(item.works || []).join(' ')}`.toLowerCase(),
     route: { path: '/celebrities', query: { id: String(item.id) } },
+  })),
+  ...curatedNewsArticles.map(item => ({
+    key: `news-${item.id}`,
+    type: 'news',
+    title: item.title,
+    subtitle: [item.category, item.city, item.source].filter(Boolean).join(' · '),
+    summary: item.summary || '',
+    meta: item.category || '文化动态',
+    searchText: `${item.title} ${item.category} ${item.city} ${(item.cities || []).join(' ')} ${item.summary} ${(item.sections || []).map(s => `${s.heading} ${(s.paragraphs || []).join(' ')}`).join(' ')}`.toLowerCase(),
+    route: { path: '/news', query: { id: String(item.id) } },
   })),
 ]
 

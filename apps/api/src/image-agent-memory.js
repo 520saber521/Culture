@@ -7,7 +7,11 @@ const fields = {
   preserve: z.string().trim().min(1).max(320).describe('用户要求后续保留的元素及限制'),
 }
 
-export const imageMemorySchema = z.strictObject(fields).partial()
+// elementIds is server-owned: the planner never writes it, the server records the knowledge used.
+export const imageMemorySchema = z.strictObject({
+  ...fields,
+  elementIds: z.array(z.string().trim().min(1).max(80)).max(3),
+}).partial()
 export const imageMemoryChangesSchema = z.strictObject(Object.fromEntries(
   Object.entries(fields).map(([key, schema]) => [key, schema.nullable().optional()]),
 ))
@@ -22,11 +26,13 @@ export function specifiedTitle(imageText) {
   return imageText.find(({ label }) => label === '主标题' || label === '标题')?.text
 }
 
-export function updateImageMemory(memory, changes, imageText) {
+export function updateImageMemory(memory, changes, imageText, elementIds = []) {
   const next = Object.fromEntries(
     Object.entries({ ...memory, ...changes }).filter(([, value]) => value != null),
   )
   const title = specifiedTitle(imageText)
   if (title) next.title = title
+  if (elementIds.length) next.elementIds = elementIds
+  else delete next.elementIds
   return next
 }

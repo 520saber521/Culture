@@ -155,6 +155,35 @@ async function magnify() {
           <a v-if="exhibit.reference" class="source" :href="exhibit.reference.url" target="_blank" rel="noopener">{{ exhibit.reference.title }} ↗</a>
         </div>
       </article>
+
+      <section v-if="exhibit.paragraphs?.length || exhibit.extraGallery?.length" class="exhibit-deep-read" aria-label="展品深度解读与延伸图集">
+        <div v-if="exhibit.paragraphs?.length" class="exhibit-essay">
+          <h4>展品背景与细读</h4>
+          <p v-for="para in exhibit.paragraphs" :key="para">{{ para }}</p>
+          <div v-if="exhibit.observations?.length" class="exhibit-cues">
+            <span>细读要点</span>
+            <ul>
+              <li v-for="cue in exhibit.observations" :key="cue">{{ cue }}</li>
+            </ul>
+          </div>
+        </div>
+        <div v-if="exhibit.extraGallery?.length" class="exhibit-gallery">
+          <h4>同城延伸图集</h4>
+          <div class="exhibit-gallery-grid">
+            <figure v-for="extra in exhibit.extraGallery" :key="extra.media.src" class="exhibit-gallery-card">
+              <button type="button" class="exhibit-gallery-btn" :aria-label="'放大' + extra.label" aria-haspopup="dialog" @click="open(extra.media)">
+                <img v-media-guard loading="lazy" :src="extra.media.src" :alt="extra.media.alt || extra.label">
+                <span>放大 ＋</span>
+              </button>
+              <figcaption>
+                <strong>{{ extra.label }}</strong>
+                <small>{{ extra.media.alt }}</small>
+              </figcaption>
+            </figure>
+          </div>
+        </div>
+      </section>
+
       <PavilionTrail :trail="trail" :current-city="pavilion.id" />
       <nav class="outro" aria-label="继续探索">
         <RouterLink :to="{ path: '/culture', query: { city: pavilion.name } }">{{ pavilion.name }}风物志 ↗</RouterLink>

@@ -5,7 +5,6 @@
         <RouterLink to="/culture" class="chapter-back">← 走进江苏</RouterLink>
         <div class="chapter-heading">
           <h1>{{ chapter.title }}</h1>
-          <span class="chapter-mark" aria-hidden="true">{{ chapter.mark }}</span>
         </div>
         <p>{{ chapter.description }}</p>
       </div>
@@ -51,19 +50,20 @@ const chapter = computed(() => chapters[props.kind])
   grid-template-columns: minmax(0, 1fr) minmax(0, .92fr);
   align-items: center;
   overflow: hidden;
-  margin: 24px 0 16px;
-  border-block: 1px solid color-mix(in srgb, var(--chapter-ink) 48%, var(--chapter-paper));
+  margin: 16px 0 12px;
+  border-block: 1px solid color-mix(in srgb, var(--chapter-ink) 45%, var(--chapter-paper));
+  box-shadow: inset 0 0 0 6px var(--chapter-paper), inset 0 0 0 7px color-mix(in srgb, var(--chapter-ink) 14%, transparent);
   background: var(--chapter-paper) url('/paper-grain.svg');
 }
-.chapter-intro { padding: clamp(20px, 3.4vw, 44px); }
+.chapter-intro { padding: clamp(18px, 2.4vw, 32px) clamp(20px, 3vw, 40px); }
 .chapter-back { color: var(--chapter-ink); font-size: 13px; text-decoration: none; }
 .chapter-back:hover { text-decoration: underline; }
 .chapter-back:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 3px; }
-.chapter-heading { display: flex; align-items: center; gap: 14px; margin: 15px 0 10px; }
+.chapter-heading { display: flex; align-items: center; gap: 14px; margin: 10px 0 8px; }
 .chapter-heading h1 {
   margin: 0;
   color: var(--chapter-ink);
-  font: 400 clamp(36px, 5vw, 68px)/1.15 "Jiangnan Chapters", var(--brand-display);
+  font: 400 clamp(34px, 4.4vw, 58px)/1.12 "Jiangnan Chapters", var(--brand-display);
 }
 .chapter-intro p { margin: 0; font-size: 14px; line-height: 1.7; }
 .chapter-mark {

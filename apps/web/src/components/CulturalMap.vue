@@ -1,7 +1,7 @@
 <template>
   <div class="cultural-map">
     <div class="map-toolbar">
-      <div><span class="map-kicker">JIANGSU · CULTURAL ATLAS</span><strong>循着城市，读懂江苏</strong></div>
+      <div><strong>循着城市，读懂江苏</strong></div>
       <div class="map-modes" aria-label="地图模式">
         <button :class="{ active: mode === 'atlas' }" @click="setMode('atlas')">文化星图</button>
         <button v-if="mapStyleUrl" :class="{ active: mode === 'street' }" @click="setMode('street')">地图漫游</button>
@@ -9,7 +9,7 @@
     </div>
     <div ref="canvas" class="map-canvas" role="img" aria-label="江苏十三市文化探索图"></div>
     <div class="map-footer">
-      <span>01—13 · 选择城市查看文化档案</span>
+      <span>选择城市查看文化档案</span>
       <span>{{ mode === 'atlas' ? '概念星图 · 非行政区划图' : '可缩放地图 · 底图由配置的服务提供' }}</span>
     </div>
     <div class="city-index" aria-label="选择城市">
@@ -49,10 +49,7 @@ function atlasOptions() {
     grid: { left: '7%', right: '8%', top: '9%', bottom: '8%' },
     xAxis: { type: 'value', min: 116.6, max: 121.7, show: false },
     yAxis: { type: 'value', min: 30.8, max: 35.1, show: false },
-    graphic: [
-      { type: 'text', left: '9%', top: '11%', style: { text: 'J I A N G S U', fill: 'rgba(218,189,129,.13)', font: '700 46px Georgia' }, silent: true },
-      { type: 'text', right: '8%', bottom: '12%', style: { text: '江 河 湖 海 · 文 脉 相 连', fill: 'rgba(226,208,166,.4)', font: '13px serif' }, silent: true },
-    ],
+    graphic: [],
     series: [
       { type: 'lines', coordinateSystem: 'cartesian2d', silent: true, z: 0,
         data: cityList.value.filter((city) => city.key !== 'nanjing').map((city) => ({ coords: [[118.796877, 32.060255], [city.lng, city.lat]] })),

@@ -1,6 +1,6 @@
 .culture-library {
   min-height: 100vh;
-  padding: calc(var(--brand-nav-height) + var(--sp-8)) 0 var(--sp-12);
+  padding: calc(var(--brand-nav-height) + var(--sp-6)) 0 var(--sp-12);
   color: var(--ink-primary);
   background: var(--surface-paper-warm) url('/paper-grain.svg');
   font-family: var(--brand-sans);
@@ -18,21 +18,21 @@
   border: 1px solid var(--border-subtle);
   background: #eee4d0 url('/paper-grain.svg');
 }
-.cover-copy { padding: var(--sp-6) clamp(16px, 4vw, 56px); }
+.cover-copy { padding: var(--sp-4) clamp(16px, 3.6vw, 48px); }
 .cover-label { display: inline-block; margin: 0; padding-bottom: var(--sp-2); border-bottom: 1px solid #ad8065; color: var(--ink-secondary); font-size: 12px; }
 .cover-copy h1 {
-  margin: var(--sp-6) 0 var(--sp-3);
+  margin: var(--sp-4) 0 var(--sp-3);
   color: var(--ink-primary);
-  font: 400 clamp(42px, 5.6vw, 76px)/1.1 "Jiangnan Chapters", var(--brand-display);
+  font: 400 clamp(40px, 5vw, 68px)/1.1 "Jiangnan Chapters", var(--brand-display);
   white-space: nowrap;
 }
 .cover-copy h1 span { color: var(--brand-red); }
-.cover-lead { margin: 0 0 var(--sp-6); color: var(--ink-secondary); font-size: 14px; line-height: 1.75; }
+.cover-lead { margin: 0 0 var(--sp-4); color: var(--ink-secondary); font-size: 14px; line-height: 1.75; }
 .cover-links { display:flex; align-items:center; flex-wrap:wrap; gap:16px; }
 .cover-action { height: 44px; }
 .cover-action :deep(.brand-button__label) { font-family: "Jiangnan Chapters", var(--brand-display); }
 .cover-art { border: 1px solid var(--border-subtle); padding: var(--sp-1); background: var(--surface-overlay); }
-.cover-art :deep(.media-hero) { height: clamp(270px, 30vw, 440px); }
+.cover-art :deep(.media-hero) { height: clamp(240px, 25vw, 370px); }
 
 .city-layout {
   display: grid;
@@ -74,7 +74,8 @@
   transition: background-color var(--duration-fast) var(--ease-ui), border-color var(--duration-fast) var(--ease-ui), color var(--duration-fast) var(--ease-ui);
 }
 .city-tabs button:hover { background: var(--surface-inset); }
-.city-tabs button[aria-pressed="true"] { background: #efe1d4; color: var(--brand-red-dark); border-color: #c2a492; }
+.city-tabs button[aria-pressed="true"] { background: #efe1d4; color: var(--brand-red-dark); border-color: #c28a79; font-weight: 600; }
+.city-tabs button:not([aria-pressed="true"]) { border-color: transparent; }
 
 .city-rail-card {
   display: grid;
@@ -185,10 +186,13 @@
 .city-atlas figcaption { margin-top: var(--sp-2); color: var(--ink-muted); font-size: 12px; }
 .feature-card { min-width: 0; padding: 0; text-align: left; border: 0; color: inherit; background: transparent; cursor: pointer; }
 .feature-card:hover h4 { color: var(--brand-red); }
-.feature-media { aspect-ratio: 3 / 2; }
+.feature-media { aspect-ratio: 3 / 2; overflow: hidden; border: 1px solid color-mix(in srgb, var(--border-subtle) 65%, transparent); }
+.feature-media :deep(img) { transition: transform 480ms var(--ease-panel); }
+.feature-card:hover .feature-media :deep(img:not(.is-blended)) { transform: scale(1.03); }
+@media (prefers-reduced-motion: reduce) { .feature-media :deep(img) { transition: none; } .feature-card:hover .feature-media :deep(img) { transform: none; } }
 .feature-copy { min-width: 0; padding: var(--sp-3) 0; }
 .feature-copy h4 { margin: 0 0 var(--sp-2); font: 500 20px/1.35 var(--brand-serif); transition: color var(--duration-fast) var(--ease-ui); }
-.feature-copy p { margin: 0 0 var(--sp-2); color: var(--ink-secondary); font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; }
+.feature-copy p { margin: 0 0 var(--sp-2); color: var(--ink-secondary); font-size: 13px; line-height: 1.75; overflow-wrap: anywhere; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
 .feature-meta { display: block; margin-bottom: var(--sp-2); color: var(--ink-muted); font-size: 12px; }
 .read-link, .text-action { color: var(--brand-red-dark); font-size: 12px; }
 .group-attraction .feature-grid { grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr); align-items: start; }
@@ -211,10 +215,21 @@
 .city-state { margin-block: var(--sp-4); padding-block: var(--sp-6); border-block: 1px solid var(--border-subtle); color: var(--ink-secondary); font-size: 14px; }
 .city-state p { margin: 0 0 var(--sp-2); }
 .text-action { border: 0; padding: 6px 0; background: transparent; cursor: pointer; text-decoration: underline; }
-.detail-body { font: 14px/1.85 var(--brand-sans); }
-.detail-body h3 { font-family: var(--brand-serif); color: var(--ink-primary); }
+.detail-body { font: 14.5px/1.9 var(--brand-sans); color: var(--ink-secondary); }
+.detail-body h3 { font-family: var(--brand-serif); color: var(--ink-primary); margin: 20px 0 8px; }
 .detail-body a { color: var(--brand-red-dark); }
 .detail-body li { overflow-wrap: anywhere; }
+.detail-gallery-strip { display: grid; grid-template-columns: 1fr; gap: 12px; margin-bottom: 18px; }
+.detail-gallery-strip.is-multi { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
+.detail-gallery-item { margin: 0; background: var(--surface-overlay); border: 1px solid var(--border-subtle); overflow: hidden; }
+.detail-gallery-item img { display: block; width: 100%; aspect-ratio: 3 / 2; object-fit: cover; }
+.detail-gallery-item figcaption { padding: 6px 10px; font-size: 12px; line-height: 1.55; color: var(--ink-muted); }
+.detail-paragraphs { display: grid; gap: 12px; margin-bottom: 16px; }
+.detail-paragraphs p { margin: 0; }
+.detail-paragraphs .detail-lead-p { font: 400 16px/1.85 var(--brand-serif); color: var(--ink-primary); padding-bottom: 10px; border-bottom: 1px solid var(--border-subtle); }
+.detail-highlights-box { padding: 12px 16px; background: var(--surface-overlay); border: 1px solid var(--border-subtle); border-left: 3px solid var(--brand-deep-green); margin-bottom: 14px; }
+.detail-highlights-box h3 { margin: 0 0 8px; font-size: 14px; color: var(--brand-deep-green); }
+.detail-highlights-box ul { margin: 0; padding-inline-start: 1.25em; display: grid; gap: 4px; color: var(--ink-primary); font-size: 13.5px; }
 
 @media (max-width: 1023px) {
   .city-layout { grid-template-columns: 1fr; gap: var(--sp-6); margin-top: var(--sp-6); }

@@ -191,8 +191,8 @@
                     <span class="work-tag" v-for="tag in work.tags.slice(0, 3)" :key="tag">{{ tag }}</span>
                   </div>
                   <div v-if="work.isAsset" class="asset-credit">
-                    <span>{{ work.author }}</span>
-                    <span v-if="work.license">{{ work.license.split(' · ')[0] }}</span>
+                    <span>{{ formatAssetSource(work) }}</span>
+                    <span class="asset-more">详情 ↗</span>
                   </div>
                   <div v-else class="work-meta">
                     <div class="author-info" @click.stop="viewUserProfile(work)">
@@ -665,7 +665,19 @@ import { galleryAssets } from '@/data/assets.config.js'
 const titleChars = '江苏图库'.split('')
 const route = useRoute()
 const router = useRouter()
-const defaultAvatar = 'https://api.dicebear.com/9.x/avataaars/svg?seed=user'
+const defaultAvatar = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(
+  '<svg xmlns="http://www.w3.org/2000/svg" width="80" height="80" viewBox="0 0 80 80"><rect width="80" height="80" rx="40" fill="#f3ebdc"/><circle cx="40" cy="40" r="37" fill="none" stroke="#c8b498" stroke-width="1.5"/><rect x="21" y="21" width="38" height="38" rx="2" fill="none" stroke="#ad2440" stroke-width="1.5"/><text x="40" y="48" text-anchor="middle" font-family="serif" font-size="24" font-weight="600" fill="#ad2440">江</text></svg>'
+)
+
+function formatAssetSource(work) {
+  const author = String(work.author || '').trim()
+  const isRawHandle = /^[A-Za-z0-9_.\-\s]+$/.test(author) && !/Museum|Gallery|Library|UNESCO/i.test(author)
+  if (!author || isRawHandle) {
+    const cityTag = (work.tags || [])[0]
+    return cityTag ? `${cityTag} · 馆藏影像` : '江苏文创 · 馆藏影像'
+  }
+  return author
+}
 const showBackTop = ref(false)
 const searchQuery = ref('')
 const selectedCategory = ref('')
@@ -1346,7 +1358,7 @@ onUnmounted(() => {
   --radius-lg: 16px;
   min-height: 100vh;
   background-color: var(--warm-bg);
-  font-family: 'Noto Serif SC', 'Source Han Serif SC', '微软雅黑', Arial, sans-serif;
+  font-family: var(--brand-sans);
   color: var(--text-color);
   padding-top: 70px;
   position: relative;
@@ -1465,7 +1477,6 @@ onUnmounted(() => {
   display: flex;
   align-items: center;
   justify-content: center;
-  backdrop-filter: blur(12px);
   position: relative;
   z-index: 2;
   color: white;
@@ -1531,8 +1542,7 @@ onUnmounted(() => {
   background: rgba(255, 255, 255, 0.1);
   padding: 16px 24px;
   border-radius: var(--radius-md);
-  backdrop-filter: blur(10px);
-  transition: transform 0.3s ease, background 0.3s ease;
+  transition: background var(--duration-fast) var(--ease-ui);
 }
 
 .stat-item:hover {
@@ -1679,7 +1689,7 @@ onUnmounted(() => {
   background: var(--accent-gradient);
   color: white;
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   cursor: pointer;
   transition: all 0.3s ease;
@@ -1687,7 +1697,7 @@ onUnmounted(() => {
 }
 
 .follow-btn:hover {
-  transform: scale(1.05);
+  opacity: 0.9;
 }
 
 .follow-btn.following {
@@ -1708,7 +1718,7 @@ onUnmounted(() => {
   gap: 4px;
   padding: 6px 12px;
   background: var(--sidebar-bg);
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--text-color);
   cursor: pointer;
@@ -1726,8 +1736,8 @@ onUnmounted(() => {
 }
 
 .tag-count {
-  font-size: 11px;
-  opacity: 0.7;
+  font-size: 12px;
+  opacity: 0.75;
 }
 
 .gallery-main {
@@ -1812,7 +1822,7 @@ onUnmounted(() => {
   padding: 8px 16px;
   background: var(--sidebar-bg);
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
   color: var(--text-color);
   cursor: pointer;
@@ -1984,7 +1994,7 @@ onUnmounted(() => {
 }
 
 .work-card:hover .work-image img {
-  transform: scale(1.08);
+  opacity: 0.92;
 }
 
 .image-overlay {
@@ -2017,7 +2027,7 @@ onUnmounted(() => {
   padding: 8px 16px;
   background: white;
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
   color: var(--text-color);
   cursor: pointer;
@@ -2036,9 +2046,9 @@ onUnmounted(() => {
   padding: 4px 12px;
   background: var(--accent-gradient);
   color: white;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
 }
 
 .work-info {
@@ -2050,9 +2060,11 @@ onUnmounted(() => {
   font-weight: 600;
   margin: 0 0 8px 0;
   color: var(--primary-color);
-  white-space: nowrap;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
   overflow: hidden;
-  text-overflow: ellipsis;
+  line-height: 1.4;
 }
 
 .work-desc {
@@ -2076,8 +2088,8 @@ onUnmounted(() => {
 .work-tag {
   padding: 2px 8px;
   background: var(--sidebar-bg);
-  border-radius: 10px;
-  font-size: 11px;
+  border-radius: var(--radius-sm);
+  font-size: 12px;
   color: var(--accent-color);
 }
 
@@ -2118,7 +2130,7 @@ onUnmounted(() => {
 }
 
 .upload-time {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--light-text);
 }
 
@@ -2359,7 +2371,7 @@ onUnmounted(() => {
   padding: 4px 8px;
   background: rgba(0, 0, 0, 0.6);
   color: white;
-  font-size: 11px;
+  font-size: 12px;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2480,7 +2492,7 @@ onUnmounted(() => {
   padding: 4px 10px;
   background: var(--accent-gradient);
   color: white;
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
 }
 
@@ -2518,7 +2530,7 @@ onUnmounted(() => {
 .suggest-tag {
   padding: 4px 10px;
   background: var(--sidebar-bg);
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 12px;
   color: var(--light-text);
   cursor: pointer;
@@ -2674,7 +2686,7 @@ onUnmounted(() => {
 .detail-tag {
   padding: 4px 12px;
   background: var(--sidebar-bg);
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 13px;
   color: var(--accent-color);
 }
@@ -2844,7 +2856,7 @@ onUnmounted(() => {
   background: var(--accent-gradient);
   color: white;
   border: none;
-  border-radius: 20px;
+  border-radius: var(--radius-sm);
   font-size: 14px;
   cursor: pointer;
   transition: all 0.3s ease;

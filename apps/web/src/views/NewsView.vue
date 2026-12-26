@@ -13,16 +13,22 @@ import {
   resolveArticleCover,
   verifiedCulturalReferences,
 } from '@/data/newsReferences'
+import { curatedNewsArticles } from '@/data/newsArticles'
 
 const route = useRoute()
 const router = useRouter()
 
-const loading = ref(true)
+const loading = ref(false)
 const error = ref('')
-const articles = ref([])
+const liveArticles = ref([])
+const articles = computed(() => {
+  const seenTitles = new Set(liveArticles.value.map(item => item.title))
+  const extras = curatedNewsArticles.filter(item => !seenTitles.has(item.title))
+  return [...liveArticles.value, ...extras]
+})
 const pageNum = ref(1)
 const pages = ref(1)
-const total = ref(0)
+const total = computed(() => articles.value.length)
 const keyword = ref('')
 const appliedKeyword = ref('')
 const selectedCity = ref('')
@@ -40,11 +46,36 @@ const copiedLink = ref(false)
 const cityNames = cities.map(c => c.name)
 
 const visibleArticles = computed(() => {
-  if (!selectedCity.value) return articles.value
+  const q = appliedKeyword.value.trim().toLowerCase()
   const target = selectedCity.value
-  return articles.value.filter(item =>
-    `${item.title || ''} ${item.summary || ''} ${item.source || ''} ${item.category || ''}`.includes(target)
-  )
+  return articles.value.filter(item => {
+    if (target) {
+      const cityBlob = `${item.city || ''} ${(item.cities || []).join(' ')} ${item.title || ''} ${item.summary || ''} ${item.source || ''} ${item.category || ''}`
+      if (!cityBlob.includes(target)) return false
+    }
+    if (q) {
+      const secText = (item.sections || []).map(s => `${s.heading || ''} ${(s.paragraphs || []).join(' ')}`).join(' ')
+      const fullBlob = `${item.title || ''} ${item.summary || ''} ${item.source || ''} ${item.category || ''} ${item.city || ''} ${(item.cities || []).join(' ')} ${secText}`.toLowerCase()
+      if (!fullBlob.includes(q)) return false
+    }
+    return true
+  })
+})
+
+function articleImageCount(item) {
+  if (!item) return 0
+  let count = item.coverImage ? 1 : 0
+  if (Array.isArray(item.sections)) {
+    count += item.sections.filter(s => s.figure?.src).length
+  }
+  return count
+}
+
+const relatedArticles = computed(() => {
+  if (!activeArticle.value) return []
+  return articles.value
+    .filter(item => String(item.id) !== String(activeArticle.value.id))
+    .slice(0, 3)
 })
 
 const leadArticle = computed(() => (
@@ -90,24 +121,19 @@ function safeSourceHref(url) {
 }
 
 async function loadNews(page = 1) {
-  loading.value = true
+  loading.value = false
   error.value = ''
   try {
-    const params = { pageNum: page, pageSize: 12 }
+    const params = { pageNum: page, pageSize: 20 }
     if (appliedKeyword.value) params.keyword = appliedKeyword.value
     const result = await get('/news/list', params)
-    if (result.code !== 200) {
-      error.value = result.message || '文化动态暂时无法加载'
-      return
+    if (result.code === 200 && Array.isArray(result.data?.records)) {
+      liveArticles.value = result.data.records
+      pageNum.value = Number(result.data?.current || page)
+      pages.value = Number(result.data?.pages || 1)
     }
-    articles.value = Array.isArray(result.data?.records) ? result.data.records : []
-    pageNum.value = Number(result.data?.current || page)
-    pages.value = Number(result.data?.pages || 1)
-    total.value = Number(result.data?.total || articles.value.length)
   } catch {
-    error.value = '网络异常，请稍后重试'
-  } finally {
-    loading.value = false
+    /* Curated long-form Jiangsu editorial articles remain immediately available */
   }
 }
 
@@ -143,9 +169,15 @@ function goCreateFromItem(item) {
 async function openArticle(id) {
   if (!id) return
   readerOpen.value = true
-  readerLoading.value = true
   readerError.value = ''
   copiedLink.value = false
+  const localMatch = curatedNewsArticles.find(item => String(item.id) === String(id))
+  if (localMatch) {
+    activeArticle.value = localMatch
+    readerLoading.value = false
+    return
+  }
+  readerLoading.value = true
   const preview = articles.value.find(item => String(item.id) === String(id))
   activeArticle.value = preview || null
   try {
@@ -156,7 +188,7 @@ async function openArticle(id) {
     }
     activeArticle.value = result.data
   } catch {
-    readerError.value = '文章加载失败，请稍后重试'
+    if (!activeArticle.value) readerError.value = '文章加载失败，请稍后重试'
   } finally {
     readerLoading.value = false
   }
@@ -241,7 +273,6 @@ onMounted(async () => {
     <div class="news-container">
       <header class="news-header">
         <div class="news-header-copy">
-          <p class="news-eyebrow">CULTURAL DISPATCH · 江苏文脉纪事</p>
           <h1>文化动态</h1>
           <p class="news-lead">收录平台经核验发布的非遗传承动态，并联通江苏十三城权威文博机构与公开专题参考。</p>
         </div>
@@ -273,13 +304,13 @@ onMounted(async () => {
         <div class="news-main">
           <!-- Section 1: Platform verified dispatches from /api/news/list -->
           <section class="dispatch-section" aria-labelledby="dispatch-heading">
-            <div class="section-bar">
-              <div>
-                <h2 id="dispatch-heading">平台编审动态</h2>
-                <p>经审核发布的站内文化快讯，均附来源出处与授权说明。</p>
+              <div class="section-bar">
+                <div>
+                  <h2 id="dispatch-heading">江苏文化深度专题与动态</h2>
+                  <p>平台编研原创图文长文与经审核发布的文化快讯，均附高清图录、来源出处与授权说明。</p>
+                </div>
+                <span class="section-count">共 {{ visibleArticles.length }} 篇</span>
               </div>
-              <span class="section-count">已发布 {{ total }} 篇</span>
-            </div>
 
             <div v-if="loading" class="news-state" role="status">
               <p>正在翻阅最新文化动态…</p>
@@ -303,6 +334,8 @@ onMounted(async () => {
                   <div class="lead-story__meta">
                     <span class="lead-badge">{{ leadArticle.category || '头条动态' }}</span>
                     <span>{{ formatDate(leadArticle.publishTime || leadArticle.createTime) }}</span>
+                    <span v-if="leadArticle.readMinutes">约 {{ leadArticle.readMinutes }} 分钟</span>
+                    <span v-if="articleImageCount(leadArticle) > 1">图文 {{ articleImageCount(leadArticle) }} 幅</span>
                     <span v-if="leadArticle.source">{{ leadArticle.source }}</span>
                   </div>
                   <h3>
@@ -312,7 +345,6 @@ onMounted(async () => {
                   </h3>
                   <p class="lead-story__summary">{{ leadArticle.summary || '点击阅读完整报道与来源说明。' }}</p>
                   <div class="lead-story__footer">
-                    <span v-if="leadArticle.licenseNote" class="story-license">{{ leadArticle.licenseNote }}</span>
                     <div class="lead-story__actions">
                       <button type="button" class="ui-btn-text" @click="goCreateFromItem(leadArticle)">以此灵感创作</button>
                       <button type="button" class="ui-btn-text story-read-btn" @click="handleArticleSelect(leadArticle)">
@@ -329,28 +361,37 @@ onMounted(async () => {
                     :style="{ objectPosition: leadCover.position }"
                     loading="eager"
                   />
-                  <figcaption>{{ leadCover.note }}</figcaption>
                 </figure>
               </article>
 
-              <div v-if="listArticles.length" class="news-feed" aria-label="更多平台动态">
+              <div v-if="listArticles.length" class="news-feed" aria-label="更多文化专题与动态">
                 <ul class="feed-list">
-                  <li v-for="item in listArticles" :key="item.id" class="feed-item">
-                    <div class="feed-item__date">{{ formatDate(item.publishTime || item.createTime) }}</div>
+                  <li v-for="item in listArticles" :key="item.id" class="feed-item feed-item--illustrated">
+                    <button type="button" class="feed-item__thumb" @click="handleArticleSelect(item)" :aria-label="`阅读 ${item.title}`">
+                      <img v-media-guard :src="resolveArticleCover(item).src" :alt="resolveArticleCover(item).alt" loading="lazy" />
+                      <span v-if="item.city" class="feed-item__city">{{ item.city }}</span>
+                    </button>
                     <div class="feed-item__body">
+                      <div class="feed-item__meta">
+                        <span v-if="item.category" class="ref-kind">{{ item.category }}</span>
+                        <span>{{ formatDate(item.publishTime || item.createTime) }}</span>
+                        <span v-if="item.readMinutes">约 {{ item.readMinutes }} 分钟</span>
+                        <span v-if="articleImageCount(item) > 1">配图 {{ articleImageCount(item) }} 幅</span>
+                      </div>
                       <h4>
                         <button type="button" class="story-title-btn" @click="handleArticleSelect(item)">
                           {{ item.title }}
                         </button>
                       </h4>
                       <p v-if="item.summary">{{ item.summary }}</p>
-                      <div class="feed-item__meta">
-                        <span v-if="item.category">{{ item.category }}</span>
-                        <span v-if="item.source">{{ item.source }}</span>
-                        <span v-if="item.viewCount != null">{{ item.viewCount }} 阅读</span>
+                      <div class="feed-item__foot">
+                        <span v-if="item.source" class="feed-source">{{ item.source }}</span>
+                        <div class="ref-card__links">
+                          <button type="button" class="ui-btn-text" @click="goCreateFromItem(item)">去创作</button>
+                          <button type="button" class="ui-btn-text feed-item__more" @click="handleArticleSelect(item)">阅读全文 ↗</button>
+                        </div>
                       </div>
                     </div>
-                    <button type="button" class="ui-btn-text feed-item__more" @click="handleArticleSelect(item)">细读 ↗</button>
                   </li>
                 </ul>
               </div>
@@ -502,7 +543,6 @@ onMounted(async () => {
           </section>
 
           <section class="sidebar-card sidebar-cta">
-            <p class="sidebar-cta__eyebrow">FROM DISPATCH TO CREATION</p>
             <h3>把文化动态画成海报</h3>
             <p>看到感兴趣的非遗技艺、古建展讯或地方节俗？直接带入江苏造物手帖，生成宣纸工笔风文创插画与折扇/托特包样机。</p>
             <BrandButton serif class="sidebar-cta__btn" @click="router.push('/design')">进入 AI 创作台</BrandButton>
@@ -537,15 +577,26 @@ onMounted(async () => {
             :alt="resolveArticleCover(activeArticle).alt"
             :style="{ objectPosition: resolveArticleCover(activeArticle).position }"
           />
-          <figcaption>{{ resolveArticleCover(activeArticle).note }}</figcaption>
         </figure>
 
         <p v-if="activeArticle.summary" class="reader-summary">{{ activeArticle.summary }}</p>
-        <div v-if="activeArticle.content" class="reader-content" v-html="activeArticle.content"></div>
+        <div v-if="activeArticle.sections?.length" class="reader-sections">
+          <section v-for="(sec, idx) in activeArticle.sections" :key="idx" class="reader-section">
+            <h3 v-if="sec.heading">{{ sec.heading }}</h3>
+            <p v-for="para in sec.paragraphs" :key="para">{{ para }}</p>
+            <blockquote v-if="sec.quote" class="reader-quote">{{ sec.quote }}</blockquote>
+            <figure v-if="sec.figure?.src" class="reader-figure">
+              <img v-media-guard loading="lazy" :src="sec.figure.src" :alt="sec.figure.alt || activeArticle.title" />
+              <figcaption v-if="sec.figure.caption || sec.figure.alt">{{ sec.figure.caption || sec.figure.alt }}</figcaption>
+            </figure>
+          </section>
+        </div>
+        <div v-else-if="activeArticle.content" class="reader-content" v-html="activeArticle.content"></div>
         <p v-else class="reader-state">正文暂未补充。</p>
 
         <div class="reader-toolbar">
           <button
+            v-if="!activeArticle.curated"
             type="button"
             class="ui-btn-secondary"
             :disabled="collecting"
@@ -560,6 +611,25 @@ onMounted(async () => {
             以此主题去 AI 创作 ↗
           </button>
         </div>
+
+        <section v-if="relatedArticles.length" class="reader-related" aria-label="继续阅读">
+          <h4>继续阅读</h4>
+          <div class="reader-related-grid">
+            <button
+              v-for="rel in relatedArticles"
+              :key="rel.id"
+              type="button"
+              class="reader-related-card"
+              @click="handleArticleSelect(rel)"
+            >
+              <img v-media-guard loading="lazy" :src="resolveArticleCover(rel).src" :alt="rel.title" />
+              <div>
+                <span>{{ rel.category }} · {{ rel.city || '江苏' }}</span>
+                <strong>{{ rel.title }}</strong>
+              </div>
+            </button>
+          </div>
+        </section>
 
         <footer v-if="safeSourceHref(activeArticle.sourceUrl) || activeArticle.licenseNote" class="reader-provenance">
           <p v-if="activeArticle.licenseNote">授权与说明：{{ activeArticle.licenseNote }}</p>
@@ -829,6 +899,53 @@ onMounted(async () => {
   gap: var(--sp-4);
   padding: var(--sp-4) 0;
   border-bottom: 1px solid var(--border-subtle);
+}
+.feed-item--illustrated {
+  grid-template-columns: 204px minmax(0, 1fr);
+  gap: var(--sp-6);
+  padding: var(--sp-6) 0;
+}
+.feed-item__thumb {
+  position: relative;
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  overflow: hidden;
+  cursor: pointer;
+  border-radius: var(--radius-sm);
+}
+.feed-item__thumb img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+  transition: opacity var(--duration-fast) var(--ease-ui);
+}
+.feed-item__thumb:hover img {
+  opacity: .9;
+}
+.feed-item__city {
+  position: absolute;
+  left: 8px;
+  top: 8px;
+  padding: 2px 7px;
+  background: rgb(255 252 245 / 92%);
+  color: var(--ink-primary);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  border-radius: var(--radius-sm);
+}
+.feed-item__foot {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-2);
+  padding-top: var(--sp-2);
+}
+.feed-source {
+  font-size: 12px;
+  color: var(--ink-muted);
 }
 .feed-item:last-child {
   border-bottom: 0;
@@ -1297,6 +1414,113 @@ onMounted(async () => {
 .reader-content :deep(ol) {
   margin: 0 0 var(--sp-3);
   padding-left: var(--sp-6);
+}
+.reader-sections {
+  display: grid;
+  gap: var(--sp-6);
+}
+.reader-section {
+  display: grid;
+  gap: var(--sp-3);
+}
+.reader-section h3 {
+  margin: 0;
+  font: 600 19px/1.4 var(--brand-serif);
+  color: var(--ink-primary);
+  padding-left: var(--sp-3);
+  border-left: 3px solid var(--brand-red);
+}
+.reader-section p {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.95;
+  color: var(--ink-primary);
+}
+.reader-quote {
+  margin: var(--sp-1) 0;
+  padding: var(--sp-3) var(--sp-4);
+  background: var(--surface-overlay);
+  border: 1px solid var(--border-subtle);
+  border-left: 3px solid var(--brand-deep-green);
+  font: 500 15px/1.8 var(--brand-serif);
+  color: var(--brand-deep-green);
+}
+.reader-figure {
+  margin: var(--sp-2) 0 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-overlay);
+  overflow: hidden;
+}
+.reader-figure img {
+  display: block;
+  width: 100%;
+  max-height: 360px;
+  object-fit: cover;
+}
+.reader-figure figcaption {
+  padding: var(--sp-2) var(--sp-3);
+  font-size: 12.5px;
+  line-height: 1.65;
+  color: var(--ink-muted);
+  border-top: 1px solid var(--border-subtle);
+}
+.reader-related {
+  padding-top: var(--sp-4);
+  border-top: 1px solid var(--border-subtle);
+  display: grid;
+  gap: var(--sp-3);
+}
+.reader-related h4 {
+  margin: 0;
+  font: 600 15px/1.4 var(--brand-serif);
+  color: var(--ink-primary);
+}
+.reader-related-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--sp-3);
+}
+.reader-related-card {
+  padding: 0;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-overlay);
+  text-align: left;
+  cursor: pointer;
+  overflow: hidden;
+  display: grid;
+  align-content: start;
+  transition: border-color var(--duration-fast) var(--ease-ui);
+}
+.reader-related-card:hover {
+  border-color: var(--brand-red);
+}
+.reader-related-card img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 3 / 2;
+  object-fit: cover;
+}
+.reader-related-card > div {
+  padding: 8px 10px;
+  display: grid;
+  gap: 4px;
+}
+.reader-related-card span {
+  font-size: 11px;
+  color: var(--ink-muted);
+}
+.reader-related-card strong {
+  font: 500 13px/1.45 var(--brand-serif);
+  color: var(--ink-primary);
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+@media (max-width: 767px) {
+  .reader-related-grid {
+    grid-template-columns: 1fr;
+  }
 }
 .reader-toolbar {
   display: flex;

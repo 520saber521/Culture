@@ -1,3 +1,8 @@
+import { contentEssaysSouth } from './contentEssaysSouth.js'
+import { contentEssaysNorth } from './contentEssaysNorth.js'
+
+const contentEssays = { ...contentEssaysSouth, ...contentEssaysNorth }
+
 export const themes = [
   { id: 'all', name: '全部文脉' }, { id: 'textile', name: '织绣印染' },
   { id: 'opera', name: '戏曲曲艺' }, { id: 'architecture', name: '古建园林' },
@@ -173,8 +178,9 @@ export const cities = definitions.map(([id,name,tagline,keywords,intro,rows], in
     if (id === 'suzhou' && i >=4 && i <=5) sourceKeys.push('gardens')
     if (itemId === 'suqian-palace') sourceKeys.push('longwangTimber')
     if (references[itemId]) sourceKeys.unshift(itemId)
+    const essays = contentEssays[itemId] || [description]
     return { id:itemId,cityId:id,title,category,themes:tags.split(','),summary:description.split('。')[0]+'。',
-      body:[description, `细读这项文化，可以从三个角度开始：${observations.join('；')}。这些观察线索适合结合实物、展陈或现场演出使用，在细节之间建立自己的理解。`],
+      body:[...essays, `细读这项文化，可以从三个角度开始：${observations.join('；')}。这些观察线索适合结合实物、展陈或现场演出使用，在细节之间建立自己的理解。`],
       observations, image:null, imageCredit:null, sources:[...new Set(sourceKeys)].map(key => references[key]) }
   })
 }))

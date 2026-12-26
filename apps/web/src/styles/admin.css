@@ -10,6 +10,8 @@
 .admin-page nav { display: flex; flex-wrap: wrap; background: var(--brand-deep-green); }
 .admin-page nav button { background: transparent; border: none; border-bottom: 3px solid transparent; color: white; font: 17px var(--brand-serif); padding: 19px 30px 16px; cursor: pointer; }
 .admin-page nav button:hover, .admin-page nav button[aria-current] { background: #344636; border-bottom-color: var(--brand-gold); }
+.admin-page nav button:focus-visible { outline: 2px solid var(--brand-gold); outline-offset: -3px; }
+.admin-page :is(a, button):focus-visible, .admin-dialog :is(a, button):focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
 .admin-page .tools { margin: 32px 0 20px; }
 .admin-page .refresh { margin-left: auto; }
 .admin-page .total { font-size: 14px; color: var(--ink-secondary); }
@@ -28,7 +30,10 @@
 .admin-page .register li > :last-child { justify-self: end; }
 .admin-page .pages { margin-top: 28px; justify-content: center; }
 .admin-page :is(input,select), .admin-dialog :is(input,textarea,select) {
-  min-width: 0; border: 1px solid var(--border-control); padding: 10px; line-height: 1.5; background: var(--brand-overlay); color: var(--brand-ink); border-radius: 0; font-size: 15px;
+  min-width: 0; border: 1px solid var(--border-control); padding: 10px; line-height: 1.5; background: var(--surface-card); color: var(--brand-ink); border-radius: var(--radius-md); font-size: 15px;
+}
+.admin-page :is(input,select):focus-visible, .admin-dialog :is(input,textarea,select):focus-visible {
+  outline: none; border-color: var(--brand-red); box-shadow: 0 0 0 2px rgb(173 36 64 / 16%);
 }
 .admin-dialog.el-dialog { background: var(--brand-overlay); padding: 24px; border-radius: 0; color: var(--brand-ink); line-height: 1.65; overflow-wrap: anywhere; }
 .admin-dialog .el-dialog__title { font: 22px var(--brand-serif); }

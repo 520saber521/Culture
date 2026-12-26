@@ -291,4 +291,11 @@ function handleClick(event) {
     height: 28px;
   }
 }
+
+@media (prefers-reduced-motion: reduce) {
+  .custom-button, .spinner {
+    transition: none;
+    animation: none;
+  }
+}
 </style>

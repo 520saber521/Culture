@@ -5,9 +5,11 @@ button, input, select, textarea { font: inherit; }
 h1, h2, h3, h4, h5, h6 { margin: 0 0 .5em; font-weight: 500; }
 p, ol, ul, dl { margin-top: 0; margin-bottom: 1em; }
 
-/* Ma Shan Zheng, SIL OFL. Subset for the brand display copy; body text uses system fonts. */
+/* Ma Shan Zheng & Noto Serif SC, SIL OFL. Self-hosted subsets so Windows never falls back to SimSun or mixed KaiTi glyphs. */
 @font-face{font-family:"Jiangnan Display";src:url("/fonts/jiangnan-display.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
 @font-face{font-family:"Jiangnan Chapters";src:url("/fonts/jiangnan-chapters.woff2") format("woff2");font-weight:400;font-style:normal;font-display:swap}
+@font-face{font-family:"Noto Serif SC";src:url("/fonts/noto-serif-sc-regular.woff2") format("woff2");font-weight:400 500;font-style:normal;font-display:swap}
+@font-face{font-family:"Noto Serif SC";src:url("/fonts/noto-serif-sc-semibold.woff2") format("woff2");font-weight:600 700;font-style:normal;font-display:swap}
 
 :root {
   /* Surface & Paper Tokens */

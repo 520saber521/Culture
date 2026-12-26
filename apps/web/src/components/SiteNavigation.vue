@@ -74,7 +74,7 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
 </script>
 <template>
   <nav class="navbar" :class="{ 'navbar-transparent': transparent }" aria-label="全站导航">
-    <router-link to="/" class="brand-link" aria-label="江苏文创 · 首页"><span class="brand-seal">江<br>苏</span><span class="brand-wordmark">江苏文创<small>AI 文化设计平台</small></span></router-link>
+    <router-link to="/" class="brand-link" aria-label="江苏文创 · 首页"><span class="brand-wordmark">江苏文创</span></router-link>
     <div class="nav-menu">
       <div v-for="item in menu" :key="item.title" class="nav-item-container">
         <router-link :to="item.to" class="nav-item" :class="{ active: isMenuActive(item) }" :aria-current="isMenuActive(item) ? 'page' : undefined">
@@ -142,7 +142,7 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
 .nav-entry-button{height:40px;min-height:40px;min-width:104px;padding:0 14px 0 18px}
 .nav-item:focus-visible,.brand-link:focus-visible{outline:2px solid var(--brand-red);outline-offset:2px}
 @media(max-width:1023px){.navbar{gap:var(--sp-4)}.nav-menu{gap:var(--sp-4)}.brand-wordmark{font-size:24px}.nav-search-kbd{display:none}}
-@media(max-width:767px){.navbar{gap:var(--sp-2)}.brand-wordmark{display:none}.brand-seal{width:32px;height:36px;font-size:14px}.nav-menu{gap:var(--sp-2);justify-content:center}.nav-item{font-size:13px;padding:20px 2px}.nav-actions{gap:var(--sp-2)}.nav-search-btn{width:36px;height:36px;padding:0;justify-content:center}.nav-search-label{display:none}.nav-entry-button{height:36px;min-height:36px;min-width:74px;padding:0 10px 0 12px;gap:var(--sp-2)}}
+@media(max-width:767px){.navbar{gap:var(--sp-2)}.brand-wordmark{font-size:20px;letter-spacing:1px}.nav-menu{gap:var(--sp-2);justify-content:center}.nav-item{font-size:13px;padding:20px 2px}.nav-actions{gap:var(--sp-2)}.nav-search-btn{width:36px;height:36px;padding:0;justify-content:center}.nav-search-label{display:none}.nav-entry-button{height:36px;min-height:36px;min-width:74px;padding:0 10px 0 12px;gap:var(--sp-2)}}
 @media(max-width:430px){
   /* The seal remains a labelled link to the homepage. */
   .nav-item-container:first-child{display:none}
@@ -177,7 +177,7 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
 .site-account-popper .el-dropdown-menu__item {
   gap: 8px;
   padding: 8px 12px;
-  font: 400 20px/1.35 var(--brand-display);
+  font: 500 16px/1.4 var(--brand-serif);
   letter-spacing: 1px;
   --el-text-color-regular: var(--brand-ink);
 }

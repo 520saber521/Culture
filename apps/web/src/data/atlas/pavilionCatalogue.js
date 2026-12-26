@@ -127,6 +127,23 @@ const selections = {
   ],
 }
 
+function buildExtraGallery(cityId, itemId, viewSrcs) {
+  const seen = new Set(viewSrcs)
+  const gallery = []
+  const push = (media, label) => {
+    if (!media?.src || seen.has(media.src)) return
+    seen.add(media.src)
+    gallery.push({ media, label })
+  }
+  push(entryMediaSlots[itemId + ':supplement'], '延伸细部')
+  const sameCityItems = items.filter(e => e.cityId === cityId && e.id !== itemId)
+  for (const peer of sameCityItems) {
+    if (gallery.length >= 3) break
+    push(entryMediaSlots[peer.id + ':overview'], peer.title)
+  }
+  return gallery.slice(0, 3)
+}
+
 export function catalogueFor(cityId) {
   if (cityId === 'xuzhou') return xuzhou
   return selections[cityId].map(([id, title, place, overview, detail, story, motif]) => {
@@ -137,8 +154,13 @@ export function catalogueFor(cityId) {
       const media = pavilionDiagrams[slot] || entryMediaSlots[slot]
       return { name, media, note: media.alt }
     })
+    const paragraphs = (entry?.body || []).filter(p => !p.startsWith('细读这项文化，可以从三个角度开始'))
+    const extraGallery = buildExtraGallery(cityId, item, views.map(v => v.media?.src).filter(Boolean))
     return {
-      id, title, place, item, story, views, atlasTitle: entry.title,
+      id, title, place, item, story, views, paragraphs,
+      observations: entry?.observations || [],
+      extraGallery,
+      atlasTitle: entry.title,
       atlas: { path: '/', query: { atlas: '1', city: cityId, item } },
       design: { path: '/design', query: {
         city: cityId, item,

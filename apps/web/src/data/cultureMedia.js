@@ -35,6 +35,8 @@ export function cultureMedia(item, role = 'cover') {
       sourceUrl: fallback.sourceUrl || '',
       license: fallback.license || '',
       licenseUrl: fallback.licenseUrl || '',
+      fit: fallback.fit || 'cover',
+      position: fallback.position || '50% 50%',
     }
   }
   return {

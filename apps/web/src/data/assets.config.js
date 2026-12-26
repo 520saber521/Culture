@@ -51,9 +51,12 @@ export const galleryAssets = [...Object.entries(atlas), ...Object.entries(cultur
       category,
       tags: [city?.name, ...(entry?.themes || []).map(id => themes.find(t => t.id === id)?.name), illustrated ? '示意插画' : null].filter(Boolean),
       allowDownload: Boolean(asset.licenseUrl),
+      _priority: /策展视觉|主题插画/.test(asset.credit || '') ? 3
+        : asset.licenseUrl ? 2
+        : /未提供开放许可/.test(asset.license || '') ? 0 : 1,
     }
   })
-  .sort((a, b) => (b.acquiredAt || '').localeCompare(a.acquiredAt || ''))
+  .sort((a, b) => (b._priority - a._priority) || (b.acquiredAt || '').localeCompare(a.acquiredAt || ''))
 
 export const assets = { atlas, culture, homeFilms, requests, gallery: galleryAssets }
 
@@ -65,6 +68,7 @@ const catalogueSlots = {
   '南京云锦': 'nanjing-cloud-brocade',
   '南京云锦织造技艺': 'nanjing-cloud-brocade',
   '南京云锦木机妆花手工织造技艺': 'nanjing-cloud-brocade',
+  '南京金箔锻制技艺': 'nanjing-gold-leaf',
   '秦淮灯彩': 'nanjing-lantern',
   '宜兴紫砂陶制作技艺': 'wuxi-zisha',
   '宜兴紫砂陶艺': 'wuxi-zisha',
@@ -74,18 +78,28 @@ const catalogueSlots = {
   '扬州雕版印刷技艺': 'yangzhou-printing',
   '扬州漆器': 'yangzhou-lacquer',
   '扬州漆器髹饰技艺': 'yangzhou-lacquer',
+  '扬州剪纸': 'yangzhou-paper-cut',
   '南通蓝印花布': 'nantong-indigo',
   '南通蓝印花布印染技艺': 'nantong-indigo',
+  '南通板鹞风筝制作技艺': 'nantong-kite',
   '常州留青竹刻': 'changzhou-bamboo',
   '常州梳篦': 'changzhou-combs',
+  '常州乱针绣': 'changzhou-embroidery',
   '淮海戏': 'huaian-huaihai',
   '博里农民画': 'huaian-boli',
   '海州五大宫调': 'lianyungang-gongdiao',
   '东台发绣': 'yancheng-hair-embroidery',
+  '淮剧': 'yancheng-huaiju',
+  '盐城淮剧': 'yancheng-huaiju',
   '梅派京剧艺术': 'taizhou-mei-opera',
   '梅派京剧艺术在泰州': 'taizhou-mei-opera',
+  '泰州评话': 'taizhou-storytelling',
+  '溱潼会船': 'taizhou-boat-festival',
   '徐州汉画像石雕刻': 'xuzhou-han-stone',
+  '徐州香包': 'xuzhou-sachet',
+  '柳琴戏': 'xuzhou-liuqin',
   '焦山碑林与传拓技艺': 'zhenjiang-jiaoshan',
+  '镇江恒顺香醋酿制技艺': 'zhenjiang-vinegar-craft',
   '季札': 'changzhou-ji-zha',
   '项羽': 'suqian-xiangyu',
   '韩信': 'huaian-han-xin',
@@ -96,22 +110,116 @@ const catalogueSlots = {
   '范仲淹': 'suzhou-fan-zhongyan',
   '苏轼': 'xuzhou-pengcheng',
   '辛弃疾': 'zhenjiang-xin-qiji',
+  '唐寅': 'suzhou-tangyin',
   '吴承恩': 'huaian-wu-author',
   '郑板桥': 'taizhou-banqiao',
+  '曹雪芹': 'nanjing-caoxueqin',
   '张謇': 'nantong-zhang-jian',
   '梅兰芳': 'taizhou-mei-lanfang',
+  '朱自清': 'yangzhou-zhuziqing',
 }
 export function catalogueMedia(nameOrSlot, variant = 'overview') {
   if (!nameOrSlot) return null
   const slot = catalogueSlots[nameOrSlot] || nameOrSlot
+  if (slot === 'yangzhou-lacquer' && variant === 'overview' && atlas['yangzhou-lacquer:detail']) {
+    return atlas['yangzhou-lacquer:detail']
+  }
+  if (slot === 'yangzhou-lacquer' && variant === 'detail' && atlas['yangzhou-lacquer:overview']) {
+    return atlas['yangzhou-lacquer:overview']
+  }
+  if (slot === 'wuxi-zisha' && variant === 'overview' && atlas['wuxi-zisha:supplement']) {
+    return {
+      ...atlas['wuxi-zisha:supplement'],
+      src: '/images/atlas/entries/wuxi-zisha-catalog-cover.webp',
+      alt: '宜兴紫砂南瓜形提梁壶，器身浮雕瓜叶藤蔓纹理',
+      caption: '紫砂南瓜壶',
+      width: 1440,
+      height: 960,
+    }
+  }
+  if (slot === 'changzhou-combs' && variant === 'overview' && atlas['changzhou-combs:detail']) {
+    return {
+      ...atlas['changzhou-combs:detail'],
+      src: '/images/atlas/entries/changzhou-combs-catalog-cover.webp',
+      alt: '常州传统黄杨木雕花篦箕，密齿整齐、脊背刻有游龙纹样',
+      caption: '黄杨雕龙篦箕',
+      width: 1196,
+      height: 797,
+    }
+  }
+  if (slot === 'wuxi-clay-figures' && variant === 'overview' && atlas['wuxi-clay-figures:detail']) {
+    return atlas['wuxi-clay-figures:detail']
+  }
+  if (slot === 'wuxi-clay-figures' && variant === 'detail' && atlas['wuxi-clay-figures:overview']) {
+    return atlas['wuxi-clay-figures:overview']
+  }
+  if (slot === 'suzhou-pingtan' && variant === 'overview' && atlas['suzhou-pingtan:overview']) {
+    return {
+      ...atlas['suzhou-pingtan:overview'],
+      src: '/images/atlas/entries/suzhou-pingtan-catalog-cover.webp',
+      alt: '苏州评弹艺人在传统木格花窗庭院中怀抱琵琶弹唱',
+      caption: '姑苏书场琵琶弹唱',
+      width: 972,
+      height: 648,
+    }
+  }
   return atlas[`${slot}:${variant}`] || null
 }
 
 export function catalogueFigures(item) {
   const slot = item.atlasId || item.name
-  const figures = ['detail', 'supplement'].map(kind => catalogueMedia(slot, kind)).filter(Boolean)
-  if (figures.length || !Array.isArray(item.images)) return figures
-  return [...new Set(item.images)]
-    .filter(src => typeof src === 'string' && src && src !== item.coverImage)
-    .map(src => ({ src, alt: item.name + '的补充图像' }))
+  const seenSrc = new Set()
+  const out = []
+  const pushUnique = (media) => {
+    if (!media?.src || seenSrc.has(media.src)) return
+    seenSrc.add(media.src)
+    out.push(media)
+  }
+  const coverSrc = item.coverImage || catalogueMedia(slot, 'overview')?.src || ''
+  if (coverSrc) seenSrc.add(coverSrc)
+  for (const kind of ['detail', 'supplement', 'overview']) {
+    pushUnique(catalogueMedia(slot, kind))
+  }
+  if (item.name && item.atlasId && catalogueSlots[item.name] && catalogueSlots[item.name] !== item.atlasId) {
+    for (const kind of ['detail', 'supplement', 'overview']) {
+      pushUnique(catalogueMedia(item.name, kind))
+    }
+  }
+  if (Array.isArray(item.images)) {
+    for (const src of item.images) {
+      if (typeof src === 'string' && src && !seenSrc.has(src)) {
+        seenSrc.add(src)
+        out.push({ src, alt: item.name + '的补充图像' })
+      }
+    }
+  }
+  return out
+}
+
+export function celebrityGallery(item) {
+  if (!item) return []
+  const seenSrc = new Set()
+  const out = []
+  const coverSrc = item.avatar || (catalogueMedia(item.name) || catalogueMedia(item.atlasId))?.src || ''
+  if (coverSrc) seenSrc.add(coverSrc)
+  const pushUnique = (media) => {
+    if (!media?.src || seenSrc.has(media.src)) return
+    seenSrc.add(media.src)
+    out.push(media)
+  }
+  pushUnique(catalogueMedia(item.name, 'detail'))
+  pushUnique(catalogueMedia(item.name, 'supplement'))
+  if (item.atlasId) {
+    pushUnique(catalogueMedia(item.atlasId, 'overview'))
+    pushUnique(catalogueMedia(item.atlasId, 'detail'))
+    pushUnique(catalogueMedia(item.atlasId, 'supplement'))
+  }
+  if (out.length < 2 && item.atlasId) {
+    const cityPrefix = item.atlasId.split('-')[0] + '-'
+    for (const [slot, media] of Object.entries(atlas)) {
+      if (out.length >= 2) break
+      if (slot.startsWith(cityPrefix) && slot.endsWith(':overview')) pushUnique(media)
+    }
+  }
+  return out.slice(0, 3)
 }

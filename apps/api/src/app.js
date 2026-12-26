@@ -5,6 +5,7 @@ import { z } from 'zod'
 export { cleanContent } from './editorial.js'
 import { workUploadMaxAge } from '../supabase/functions/_shared/cleanup-work-images.js'
 import { generateImage, imageExtensions, imageRequest, validImageSignature } from './image-generation.js'
+import { imageReviewStats } from './image-review-stats.js'
 import { generationResponse } from './generation-response.js'
 import {
   AppError, assertDb, atlasItemId, cached, camelize, env, fail, getAdmin, getSupabase,
@@ -158,21 +159,38 @@ app.post('/api/ai/image/generate', async (c) => {
   }
   const generationId = reservation.data
   return generationResponse(c, async (onStage) => {
-    let imagePath = null
+    const uploadedPaths = []
     try {
       assertDb(await admin.from('ai_generations').update({ prompt: request.prompt, atlas_item_id: sourceId }).eq('id', generationId).eq('user_id', profile.id))
-      const { bytes, format, plan } = await generateImage(request, onStage)
+      const { bytes, format, alternate, plan } = await generateImage(request, onStage)
       const path = `${profile.id}/${generationId}.${imageExtensions[format]}`
       const storage = admin.storage.from(generationBucket)
       const uploaded = await storage.upload(path, bytes, { contentType: format, upsert: false })
       if (uploaded.error) throw new AppError(502, '生成图片保存失败')
-      imagePath = path
+      uploadedPaths.push(path)
+      // The first render the reviewer rejected stays available for comparison.
+      let alternatePath = null
+      if (alternate) {
+        const candidate = `${profile.id}/${generationId}-original.${imageExtensions[alternate.format]}`
+        const stored = await storage.upload(candidate, alternate.bytes, { contentType: alternate.format, upsert: false })
+        if (!stored.error) {
+          uploadedPaths.push(candidate)
+          alternatePath = candidate
+        }
+      }
       const signed = await storage.createSignedUrl(path, 3600)
       if (signed.error) throw new AppError(502, '生成图片读取失败')
-      assertDb(await admin.from('ai_generations').update({ status: 'succeeded', image_path: path, plan: plan ?? null, updated_at: new Date().toISOString() }).eq('id', generationId))
-      return { id: generationId, url: signed.data.signedUrl, ...(plan ? { plan } : {}) }
+      const alternateSigned = alternatePath ? await storage.createSignedUrl(alternatePath, 3600) : null
+      const storedPlan = plan ? { ...plan, ...(alternatePath ? { alternatePath } : {}) } : null
+      assertDb(await admin.from('ai_generations').update({ status: 'succeeded', image_path: path, plan: storedPlan, updated_at: new Date().toISOString() }).eq('id', generationId))
+      return {
+        id: generationId,
+        url: signed.data.signedUrl,
+        ...(alternateSigned?.data?.signedUrl ? { alternateUrl: alternateSigned.data.signedUrl } : {}),
+        ...(plan ? { plan } : {}),
+      }
     } catch (error) {
-      if (imagePath) await admin.storage.from(generationBucket).remove([imagePath])
+      if (uploadedPaths.length) await admin.storage.from(generationBucket).remove(uploadedPaths)
       const needsClarification = error instanceof AppError && error.status === 422
       await admin.from('ai_generations').update({
         status: 'failed',
@@ -191,9 +209,17 @@ app.get('/api/ai/design/history', async (c) => {
   const history = await admin.from('ai_generations').select('id,prompt,status,image_path,plan,created_at,atlas_item_id', { count: 'exact' })
     .eq('user_id', profile.id).not('prompt', 'is', null).order('id', { ascending: false }).range(from, to)
   assertDb(history)
-  const records = await Promise.all(history.data.map(async ({ image_path: path, ...item }) => {
-    const signed = path ? await admin.storage.from(generationBucket).createSignedUrl(path, 3600) : null
-    return { ...item, url: signed?.data?.signedUrl || null }
+  const records = await Promise.all(history.data.map(async ({ image_path: path, plan, ...item }) => {
+    const storage = admin.storage.from(generationBucket)
+    const signed = path ? await storage.createSignedUrl(path, 3600) : null
+    const { alternatePath, ...visiblePlan } = plan || {}
+    const alternate = alternatePath ? await storage.createSignedUrl(alternatePath, 3600) : null
+    return {
+      ...item,
+      plan: plan ? visiblePlan : null,
+      url: signed?.data?.signedUrl || null,
+      ...(alternate?.data?.signedUrl ? { alternateUrl: alternate.data.signedUrl } : {}),
+    }
   }))
   c.header('Cache-Control', 'private, no-store')
   return ok(c, pageResult(records, history.count, pageNum, pageSize))
@@ -202,10 +228,11 @@ app.get('/api/ai/design/history', async (c) => {
 app.get('/api/ai/design/history/:id/image', async (c) => {
   const { profile, admin } = await requireUser(c)
   const id = adminId(c)
-  const row = assertDb(await admin.from('ai_generations').select('image_path').eq('id', id)
+  const row = assertDb(await admin.from('ai_generations').select('image_path,plan').eq('id', id)
     .eq('user_id', profile.id).eq('status', 'succeeded').not('prompt', 'is', null).maybeSingle())
-  if (!row?.image_path) throw new AppError(404, '创作图片不存在')
-  const signed = await admin.storage.from(generationBucket).createSignedUrl(row.image_path, 3600)
+  const path = c.req.query('variant') === 'original' ? row?.plan?.alternatePath : row?.image_path
+  if (!path) throw new AppError(404, '创作图片不存在')
+  const signed = await admin.storage.from(generationBucket).createSignedUrl(path, 3600)
   if (signed.error) throw new AppError(502, '暂时无法读取创作图片')
   c.header('Cache-Control', 'private, no-store')
   return ok(c, { url: signed.data.signedUrl })
@@ -214,12 +241,13 @@ app.get('/api/ai/design/history/:id/image', async (c) => {
 app.delete('/api/ai/design/history/:id', async (c) => {
   const { profile, admin } = await requireUser(c)
   const id = adminId(c)
-  const row = assertDb(await admin.from('ai_generations').select('image_path,status').eq('id', id).eq('user_id', profile.id)
+  const row = assertDb(await admin.from('ai_generations').select('image_path,plan,status').eq('id', id).eq('user_id', profile.id)
     .not('prompt', 'is', null).maybeSingle())
   if (!row) throw new AppError(404, '创作记录不存在')
   if (row.status === 'pending') throw new AppError(409, '创作进行中，请稍后再试')
-  if (row.image_path) {
-    const removed = await admin.storage.from(generationBucket).remove([row.image_path])
+  const paths = [row.image_path, row.plan?.alternatePath].filter(Boolean)
+  if (paths.length) {
+    const removed = await admin.storage.from(generationBucket).remove(paths)
     if (removed.error) throw new AppError(502, '创作图片删除失败')
   }
   // Keep the quota reservation while discarding all user-visible data.
@@ -430,7 +458,11 @@ app.get('/api/admin/metrics', async (c) => {
     return [table, result.count || 0]
   }))
   const metrics = assertDb(await admin.rpc('get_operational_metrics'))
-  return ok(c, { counts: Object.fromEntries(counts), last7Days: metrics })
+  const since = new Date(Date.now() - 7 * 86400000).toISOString()
+  const generations = assertDb(await admin.from('ai_generations').select('plan')
+    .eq('status', 'succeeded').gte('created_at', since).not('plan', 'is', null).limit(5000), '统计暂时不可用')
+  const reviews = imageReviewStats((generations || []).map(({ plan }) => ({ review: plan?.review, elementIds: plan?.elementIds })))
+  return ok(c, { counts: Object.fromEntries(counts), last7Days: { ...metrics, ...reviews } })
 })
 
 app.get('/api/admin/reports', async (c) => {

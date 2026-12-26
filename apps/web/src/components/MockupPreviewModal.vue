@@ -638,7 +638,7 @@ async function exportPresentationBoardPng() {
           <div class="bookmark-card">
             <div class="bookmark-hole" aria-hidden="true"></div>
             <div class="bookmark-art"><img :src="src" :alt="title" :style="artStyle" /></div>
-            <div class="bookmark-label"><strong>{{ title.slice(0, 8) }}</strong><span class="bookmark-seal">造物</span></div>
+            <div class="bookmark-label"><strong>{{ title.slice(0, 8) }}</strong></div>
           </div>
         </div>
 
@@ -647,7 +647,7 @@ async function exportPresentationBoardPng() {
           <div class="frame-outer">
             <div class="frame-mat">
               <div class="frame-window"><img :src="src" :alt="title" :style="artStyle" /></div>
-              <div class="frame-caption"><span>{{ title.slice(0, 16) }}</span><small>江苏文创 · 典藏装裱</small></div>
+              <div class="frame-caption"><span>{{ title.slice(0, 16) }}</span></div>
             </div>
           </div>
         </div>

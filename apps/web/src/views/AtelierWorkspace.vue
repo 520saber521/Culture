@@ -699,7 +699,6 @@ onBeforeUnmount(() => {
     <div v-if="sidebarOpen" class="side-scrim" @click="sidebarOpen = false"></div>
     <aside class="atelier-sidebar" :class="{ 'is-open': sidebarOpen }" aria-label="创作档案">
       <div class="brand-block">
-        <div class="brand-seal" aria-hidden="true">造<br>物</div>
         <strong>江苏造物手帖</strong>
       </div>
       <BrandButton class="new-creation" @click="newSession()">新建画稿</BrandButton>
@@ -720,7 +719,7 @@ onBeforeUnmount(() => {
           </div>
         </div>
       </div>
-      <div class="sidebar-bottom"><span class="sidebar-line" aria-hidden="true"></span><span>江苏文创</span><span class="tiny-seal">画稿</span></div>
+      <div class="sidebar-bottom"><span class="sidebar-line" aria-hidden="true"></span><span>江苏文创</span></div>
     </aside>
 
     <main class="atelier-main">
@@ -745,7 +744,7 @@ onBeforeUnmount(() => {
       <div ref="stream" class="studio-stream">
         <div v-if="!turns.length" class="welcome">
           <div class="welcome-art">
-            <img v-media-guard loading="lazy" src="/jiangnan-atelier-hero.png" alt="江南画案与园林水乡的原创手绘插画">
+            <img v-media-guard loading="lazy" src="/jiangnan-atelier-hero.webp" alt="江南画案与园林水乡的原创手绘插画">
           </div>
           <div class="welcome-copy">
             <h2>一纸灵感，<br><em>绘万象新意。</em></h2>
@@ -773,7 +772,7 @@ onBeforeUnmount(() => {
                   <span>参考画稿 ↗</span>
                 </button>
               </div>
-              <div class="reply-label"><span class="reply-seal" aria-hidden="true">造</span><span>造物手帖</span><span class="reply-sub">· 本轮作品</span></div>
+              <div class="reply-label"><span>造物手帖</span><span class="reply-sub">· 本轮作品</span></div>
               <div v-if="turn.status === 'loading'" class="generating" role="status">
                 <span class="ink-loader" aria-hidden="true"></span>
                 <div>
@@ -902,7 +901,6 @@ onBeforeUnmount(() => {
 
     <el-dialog v-model="publishDialog.open" title="发布至江苏图库与个人作品" width="min(620px, calc(100vw - 32px))" destroy-on-close>
       <div v-if="publishDialog.publishedId" class="publish-success">
-        <p class="publish-success__eyebrow">PUBLISH COMPLETE</p>
         <h3>作品已收录入册</h3>
         <p>「{{ publishDialog.title }}」已保存到你的个人作品档案{{ publishDialog.isPublic ? '，并同步公开至江苏图库' : '' }}。</p>
         <div class="publish-success__actions">
@@ -1211,14 +1209,15 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
 .welcome {
   max-width: var(--container-focus);
   margin: 0 auto;
-  padding: var(--sp-8) var(--sp-8) var(--sp-8);
+  padding: var(--sp-4) var(--sp-8) var(--sp-4);
   display: grid;
-  grid-template-columns: minmax(0, 1.15fr) minmax(260px, .85fr);
-  gap: 0 var(--sp-8);
+  grid-template-columns: minmax(0, 1.12fr) minmax(260px, .88fr);
+  gap: 0 var(--sp-6);
   align-items: center;
 }
 .welcome-art {
-  aspect-ratio: 16 / 10;
+  aspect-ratio: 16 / 9;
+  max-height: 224px;
   overflow: hidden;
   border: 1px solid var(--border-subtle);
   background: var(--surface-inset);
@@ -1243,8 +1242,8 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
 }
 .ideas-heading {
   grid-column: 1 / -1;
-  margin-top: var(--sp-6);
-  padding: var(--sp-3) var(--sp-4);
+  margin-top: var(--sp-4);
+  padding: var(--sp-2) var(--sp-4);
   background: var(--surface-inset);
   border-bottom: 1px solid var(--border-subtle);
   display: flex;
@@ -1252,25 +1251,25 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   justify-content: space-between;
   gap: var(--sp-3);
 }
-.ideas-heading span:first-child { font: 400 22px/1.2 var(--brand-display); color: var(--ink-primary); }
+.ideas-heading span:first-child { font: 400 20px/1.2 var(--brand-display); color: var(--ink-primary); }
 .ideas-heading span:last-child { font-size: 12px; color: var(--ink-muted); }
 .ideas {
   grid-column: 1 / -1;
   display: grid;
   grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: var(--sp-3);
-  margin-top: var(--sp-3);
+  margin-top: var(--sp-2);
 }
 .idea {
   display: flex;
   align-items: center;
   text-align: left;
-  gap: var(--sp-3);
-  min-height: 76px;
+  gap: var(--sp-2);
+  min-height: 66px;
   background: var(--surface-card);
   border: 1px solid var(--border-subtle);
   border-radius: var(--radius-sm);
-  padding: var(--sp-3);
+  padding: var(--sp-2) var(--sp-3);
   transition: border-color var(--duration-fast) var(--ease-ui), background-color var(--duration-fast) var(--ease-ui);
 }
 .idea:hover { border-color: var(--brand-red); background: var(--surface-overlay); }
@@ -1473,7 +1472,7 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
 .generating { flex-wrap: wrap; }
 
 .composer-wrap {
-  padding: var(--sp-3) var(--brand-gutter) var(--sp-3);
+  padding: var(--sp-2) var(--brand-gutter) var(--sp-2);
   border-top: 1px solid var(--border-subtle);
   background: var(--surface-inset);
   position: relative;
@@ -1502,10 +1501,10 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   border: 0;
   outline: none;
   background: transparent;
-  padding: var(--sp-3) var(--sp-4) var(--sp-2);
+  padding: var(--sp-2) var(--sp-4) var(--sp-1);
   color: var(--ink-primary);
-  font: 400 14px/1.7 var(--brand-sans);
-  min-height: 64px;
+  font: 400 14px/1.6 var(--brand-sans);
+  min-height: 50px;
 }
 .composer textarea::placeholder { color: var(--ink-muted); }
 .composer-toolbar {

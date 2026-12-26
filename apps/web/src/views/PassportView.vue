@@ -22,7 +22,8 @@ async function choose(card) {
   await router.replace({ path: '/passport', query: { city: card.cityId } })
   if (window.matchMedia('(max-width: 850px)').matches) {
     detail.value.focus({ preventScroll: true })
-    detail.value.scrollIntoView({ block: 'start' })
+    const reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+    detail.value.scrollIntoView({ block: 'start', behavior: reduce ? 'auto' : 'smooth' })
   }
 }
 function explore(id) {
@@ -42,7 +43,7 @@ async function save(card) {
     <div class="folio">
       <header class="mast">
         <div>
-          <span class="overline">江苏文创　/　{{ summary.rank }}</span>
+          <span class="overline">{{ summary.rank }}</span>
           <h1>江苏文化护照</h1>
         </div>
         <dl aria-label="探索进度">
@@ -123,7 +124,7 @@ async function save(card) {
 </template>
 
 <style scoped>
-.passport { background:#f4f1e8; color:var(--brand-ink); padding:calc(var(--brand-nav-height) + clamp(28px,4vw,60px)) var(--brand-gutter) 72px; min-height:100dvh; }
+.passport { background:var(--surface-paper-warm) url('/paper-grain.svg'); color:var(--brand-ink); padding:calc(var(--brand-nav-height) + clamp(24px,3.2vw,44px)) var(--brand-gutter) 72px; min-height:100dvh; }
 .folio { max-width:1200px; margin:auto; }
 .passport :is(h1,h2,p,dl,dd,figure) { margin:0; }
 .passport button { cursor:pointer; }
@@ -140,16 +141,17 @@ async function save(card) {
 .mast small { font:16px Georgia,serif; color:var(--brand-deep-green); }
 .status { display:flex; flex-wrap:wrap; gap:4px 14px; padding:12px 0 20px; align-items:center; }
 .status :is(button,a),.back { background:none; border:0; color:var(--brand-red); font:inherit; padding:0; }
-.spread { display:grid; grid-template-columns:1fr 1fr; background:#fffcf4; border:1px solid #cec7b5; }
+.spread { display:grid; grid-template-columns:1fr 1fr; background:var(--surface-overlay); border:1px solid var(--border-subtle); box-shadow:0 12px 32px rgb(40 43 37 / 7%); }
 .album,.city { min-width:0; padding:clamp(22px,3vw,42px); }
 .city { border-left:1px dashed #c0b8a6; scroll-margin-top:calc(var(--brand-nav-height) + 8px); outline:none; }
 .section-title h2 { font:600 26px var(--brand-serif); letter-spacing:.06em; scroll-margin-top:calc(var(--brand-nav-height) + 20px); }
 .album p { margin:10px 0 20px; max-width:36em; }
 .stamps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:solid var(--brand-line); border-width:1px 0 0 1px; }
-.stamp,.print-zone { background:transparent; border:solid var(--brand-line); border-width:0 1px 1px 0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px 2px 9px; gap:3px; color:var(--brand-ink); }
-.stamp:hover { background:#f7f4e9; }
-.stamp[aria-pressed=true] { outline:1.5px solid var(--brand-red); outline-offset:-1.5px; background:#f8f0e6; }
-.stamp img { width:min(68%,74px); height:auto; opacity:.29; filter:grayscale(1); }
+.stamp,.print-zone { background:transparent; border:solid var(--brand-line); border-width:0 1px 1px 0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px 2px 9px; gap:3px; color:var(--brand-ink); transition:background-color var(--duration-fast) var(--ease-ui); }
+.stamp:hover { background:#f5efe2; }
+.stamp[aria-pressed=true] { outline:1.5px solid var(--brand-red); outline-offset:-1.5px; background:#f8efe4; }
+.stamp img { width:min(68%,74px); height:auto; opacity:.38; filter:sepia(0.45) contrast(0.92); transition:opacity var(--duration-fast) var(--ease-ui); }
+.stamp:hover img { opacity:.62; }
 .stamp.collected img { opacity:1; filter:none; }
 .stamp span { font:600 16px var(--brand-serif); margin-top:5px; }
 .stamp small { font-size:12px; }
@@ -157,7 +159,7 @@ async function save(card) {
 .print-zone { grid-column:span 3; padding:14px; text-align:center; color:var(--brand-deep-green); }
 .city figure { position:relative; }
 .landscape { width:100%; aspect-ratio:2.1; object-fit:cover; display:block; }
-.city figcaption { display:flex; align-items:center; position:absolute; right:10px; bottom:10px; padding:6px 10px; background:#fffcf4; gap:10px; font:13px var(--brand-serif); }
+.city figcaption { display:flex; align-items:center; position:absolute; right:10px; bottom:10px; padding:6px 10px; background:var(--surface-overlay); gap:10px; font:13px var(--brand-serif); }
 .city figcaption img { width:52px; height:auto; transform:rotate(5deg); }
 .city-title { padding:22px 0; }
 .city-title h2 { font:400 44px/1.25 var(--brand-display); letter-spacing:.1em; }

@@ -127,13 +127,16 @@
   min-width: 0;
   opacity: 1;
 }
-.culture-chapter :is(.celebrity-card, .art-card, .project-card, .work-card):hover { transform: none; box-shadow: none; border-color: var(--brand-gold); }
+.culture-chapter :is(.celebrity-card, .art-card, .project-card, .work-card):hover { transform: none; box-shadow: none; border-color: color-mix(in srgb, var(--brand-red) 45%, var(--border-subtle)); }
+.culture-chapter :is(.celebrity-card, .art-card, .project-card, .work-card):hover :is(.celebrity-name, .art-name, .project-title, .work-title) { color: var(--brand-red); }
 .culture-chapter :is(.celebrity-card, .art-card, .project-card, .work-card):focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
-.culture-chapter :is(.card-image, .work-image) { border-radius: 0; height: 240px; background: var(--surface-inset); }
-.culture-chapter .celebrity-card .card-image { height: 300px; }
-.culture-chapter .celebrity-card .card-image img { object-fit: contain; }
+.culture-chapter :is(.card-image, .work-image) { border-radius: 0; height: 240px; background: var(--surface-inset); overflow: hidden; }
+.culture-chapter :is(.card-image, .work-image) img { filter: saturate(0.93) contrast(0.99); transition: transform 480ms var(--ease-panel); }
+.culture-chapter :is(.art-card, .project-card, .work-card):hover :is(.card-image, .work-image) img { transform: scale(1.03); }
+.culture-chapter .celebrity-card .card-image { height: 300px; background: var(--surface-paper-warm); }
+.culture-chapter .celebrity-card .card-image img { object-fit: contain; mix-blend-mode: multiply; }
 .culture-chapter :is(.card-content, .work-info) { padding: var(--sp-4) 0 var(--sp-6); background: none; }
-.culture-chapter :is(.celebrity-name, .art-name, .project-title, .work-title) { font: 500 22px/1.35 var(--brand-serif); color: var(--ink-primary); margin: 0 0 var(--sp-3); }
+.culture-chapter :is(.celebrity-name, .art-name, .project-title, .work-title) { font: 500 22px/1.35 var(--brand-serif); color: var(--ink-primary); margin: 0 0 var(--sp-3); transition: color var(--duration-fast) var(--ease-ui); }
 .culture-chapter :is(.celebrity-brief, .art-brief, .project-description, .work-desc) { color: var(--ink-muted); font-size: 13px; line-height: 1.75; }
 .culture-chapter :is(.info-item, .card-tag, .work-tag, .cloud-tag, .tag-item) { border-radius: var(--radius-sm); background: var(--surface-inset); color: var(--brand-deep-green); font-size: 12px; box-shadow: none; }
 .culture-chapter :is(.card-level, .work-category) { border-radius: var(--radius-sm); background: var(--surface-overlay); color: var(--brand-red); font-size: 12px; box-shadow: none; }
@@ -220,8 +223,8 @@
 .person-entry::before { content: ""; position: absolute; width: 8px; height: 8px; background: #794e44; border-radius: 50%; left: -21px; top: 24px; }
 .person-entry:hover h5, .person-open { color: var(--brand-red); }
 .person-entry:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
-.person-portrait { flex: 0 0 clamp(56px, 12vw, 112px); }
-.person-portrait img { display: block; width: 100%; max-height: 140px; object-fit: contain; }
+.person-portrait { flex: 0 0 clamp(68px, 11vw, 108px); display: flex; align-items: center; justify-content: center; background: transparent; }
+.person-portrait img { display: block; width: 100%; max-height: 136px; object-fit: contain; mix-blend-mode: multiply; }
 .person-copy { flex: 1; min-width: 0; }
 .person-copy h5 { margin: var(--sp-1) 0; font: 500 24px/1.3 var(--brand-serif); }
 .person-copy p { margin: var(--sp-1) 0; font-size: 14px; line-height: 1.75; overflow-wrap: anywhere; }
@@ -259,9 +262,63 @@
 .culture-chapter .art-card .info-item { padding: 0; background: none; }
 .culture-chapter .art-card .info-item + .info-item { border-inline-start: 1px solid var(--border-subtle); padding-left: var(--sp-3); }
 .culture-chapter .art-feature .art-brief { max-width: 44em; color: var(--ink-secondary); font-size: 14px; }
-.culture-chapter .arts-grid .art-card .card-image { background: var(--surface-inset); }
-.culture-chapter .arts-grid .art-card .card-image img { object-fit: contain; }
+.culture-chapter .arts-grid .art-card .card-image { background: var(--surface-paper-warm); border: 1px solid color-mix(in srgb, var(--border-subtle) 65%, transparent); }
+.culture-chapter .arts-grid .art-card .card-image img { object-fit: cover; width: 100%; height: 100%; }
 .culture-chapter .arts-grid .art-feature .card-image { height: clamp(220px, 31vw, 390px); }
+.culture-chapter .editorial-filters {
+  display: grid;
+  gap: var(--sp-3);
+  border-bottom: 1px solid var(--border-subtle);
+  padding-bottom: var(--sp-4);
+  margin-bottom: var(--sp-6);
+}
+.culture-chapter .editorial-filter-row {
+  display: flex;
+  align-items: baseline;
+  gap: var(--sp-4);
+  flex-wrap: wrap;
+}
+.culture-chapter .editorial-filter-label {
+  flex: 0 0 auto;
+  min-width: 56px;
+  font: 500 13px/1.6 var(--brand-serif);
+  color: var(--ink-muted);
+  letter-spacing: 1px;
+}
+.culture-chapter .editorial-filter-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2) var(--sp-4);
+}
+.culture-chapter .editorial-tab {
+  position: relative;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  background: transparent;
+  padding: 6px 2px 8px;
+  color: var(--ink-secondary);
+  font: 400 15px/1.4 var(--brand-serif);
+  cursor: pointer;
+  transition: color var(--duration-fast) var(--ease-ui), border-color var(--duration-fast) var(--ease-ui);
+}
+.culture-chapter .editorial-tab:hover { color: var(--brand-red); }
+.culture-chapter .editorial-tab[aria-pressed="true"] {
+  color: var(--brand-red);
+  border-bottom-color: var(--brand-red);
+  font-weight: 600;
+}
+.culture-chapter .editorial-reset {
+  border: 0;
+  background: transparent;
+  padding: 6px 4px;
+  color: var(--ink-muted);
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.culture-chapter .editorial-reset:hover { color: var(--brand-red); }
 .culture-chapter .arts-grid .art-feature .art-name { font-size: clamp(24px, 3.2vw, 38px); }
 .culture-chapter .arts-grid .detail-link { display: inline-block; font-size: 13px; text-decoration: underline; }
 .culture-chapter .art-detail .detail-image img { object-fit: contain; }
@@ -330,36 +387,10 @@
   .culture-chapter * { animation: none !important; transition: none !important; }
 }
 
-/* The printed margins belong to the page on >= 1280px screens. */
+/* Clean editorial reading margins without noisy side banners. */
 @media screen and (min-width: 1280px) {
   .culture-chapter[data-chapter-art] {
-    --margin-art-width: clamp(88px, calc(18vw - 144px), 164px);
-    --margin-art-gap: clamp(14px, 1vw, 20px);
-    --margin-art-top: calc(var(--brand-nav-height) + 24px);
-    --margin-art-inset: max(8px, calc((100% - var(--container-wide)) / 2 + var(--brand-gutter) - var(--margin-art-width) - var(--margin-art-gap)));
     position: relative;
     box-sizing: border-box;
-    padding-inline: calc(8px + var(--margin-art-width) + var(--margin-art-gap) - var(--brand-gutter));
   }
-  .culture-chapter[data-chapter-art]::before,
-  .culture-chapter[data-chapter-art]::after {
-    content: "";
-    position: absolute;
-    inset-block-start: var(--margin-art-top);
-    width: var(--margin-art-width);
-    height: min(clamp(560px, 44vw, 760px), calc(100% - var(--margin-art-top) - 16px));
-    background-size: cover;
-    background-repeat: no-repeat;
-    background-position: center;
-    mix-blend-mode: multiply;
-    mask-image: linear-gradient(to bottom, black 91%, transparent);
-    pointer-events: none;
-  }
-  .culture-chapter[data-chapter-art]::before { inset-inline-start: var(--margin-art-inset); background-image: var(--margin-art-left); }
-  .culture-chapter[data-chapter-art]::after { inset-inline-end: var(--margin-art-inset); background-image: var(--margin-art-right); }
-
-  [data-chapter-art="heritage"] { --margin-art-left: url("/images/chapter-margins/heritage-left.webp"); --margin-art-right: url("/images/chapter-margins/heritage-right.webp"); }
-  [data-chapter-art="people"] { --margin-art-left: url("/images/chapter-margins/people-left.webp"); --margin-art-right: url("/images/chapter-margins/people-right.webp"); }
-  [data-chapter-art="arts"] { --margin-art-left: url("/images/chapter-margins/arts-left.webp"); --margin-art-right: url("/images/chapter-margins/arts-right.webp"); }
-  [data-chapter-art="works"] { --margin-art-left: url("/images/chapter-margins/works-left.webp"); --margin-art-right: url("/images/chapter-margins/works-right.webp"); }
 }
