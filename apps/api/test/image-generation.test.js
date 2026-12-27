@@ -10,7 +10,7 @@ import {
   culturalKnowledge, knowledgeChecks, knowledgeFor, knowledgeInstructions, selectKnowledge, specifiedPalette, strictPaletteRequirements,
 } from '../src/cultural-knowledge.js'
 import { carrierLayouts } from '../src/carrier-layouts.js'
-import { imageReviewStats } from '../src/image-review-stats.js'
+import { imageReviewStats, imageUsageStats } from '../src/image-review-stats.js'
 import { cities } from '../../web/src/data/atlas/content.js'
 import { carrierLabelMap, culturalElementLibrary } from '../../web/src/data/creativeWorkbench.js'
 
@@ -114,7 +114,14 @@ test('the local atelier plans craft images and reference edits, and direct mode 
 
   const direct = await post(imagePath, { prompt: '画一幅方形苏绣插画' }, auth)
   assert.equal(direct.status, 200)
-  assert.deepEqual((await direct.json()).data, { url: reference })
+  const directData = (await direct.json()).data
+  assert.equal(directData.url, reference)
+  assert.equal(directData.aiGenerated, true)
+  assert.equal(directData.plan, undefined)
+  assert.equal(directData.usage.renderCalls, 1)
+  assert.equal(directData.usage.plannerCalls, 0)
+  assert.equal(directData.usage.watermark, true)
+  assert.ok(directData.usage.estimatedCostCny > 0)
   assert.equal(upstream.length, 3)
   assert.equal(upstream[2].body.prompt, '画一幅方形苏绣插画')
   assert.equal(upstream[2].body.size, '2048x2048')
@@ -480,6 +487,8 @@ test('the reviewer checks craft cues, revises once, rechecks and keeps both vers
   const reviewText = content.find(({ type }) => type === 'text').text
   assert.match(reviewText, /标题必须逐字为「锦上金陵」/)
   assert.match(reviewText, /工艺可见要点：\n- 织物表面应可见经纬织造肌理/)
+  const reviewSystem = reviewer.messages.find(({ role }) => role === 'system').content
+  assert.match(reviewSystem, /忽略平台自动附加在画面角落的合规水印/)
   assert.match(upstream[3].body.prompt, new RegExp(`修正上一版的问题：${issues}$`))
   assert.equal(upstream[3].body.size, upstream[1].body.size)
   assert.equal(upstream[4].body.model, 'test-reviewer')
@@ -532,19 +541,316 @@ test('NDJSON clients receive generation stages, and errors after acceptance arri
   assert.equal((await invalid.json()).code, 400)
 })
 
-test('craft guidance covers all 13 Jiangsu cities and supports atlas item fallback', () => {
-  assert.ok(culturalKnowledge.length >= 20)
-  const citiesCovered = new Set(culturalKnowledge.flatMap(({ atlasIds }) => atlasIds.map((id) => id.split('-')[0])))
-  assert.equal(citiesCovered.size, 13)
-  const instructions = (prompt, atlasItemId = '') => knowledgeInstructions(selectKnowledge({ prompt, atlasItemId }))
-  assert.match(instructions('画一把宜兴紫砂壶'), /宜兴紫砂：表现无釉紫泥/)
-  assert.match(instructions('设计南通蓝印花布团扇'), /南通蓝印花布：表现靛蓝/)
-  assert.match(instructions('做一幅扬州漆器螺钿盒'), /扬州漆器：表现深邃温润/)
-  assert.match(instructions('做一个团扇纹样', 'nantong-indigo'), /南通蓝印花布/)
-  assert.equal(instructions('普通风景画'), '')
-  // Caps matched craft guides at 3 so multi-topic prompts stay concise.
-  const many = instructions('融合云锦、苏绣、紫砂、蓝印花布和扬州漆器')
-  assert.equal(many.split('\n').length, 4)
+test('the knowledge base covers all 13 cities for both craft and architecture, real atlas items and workbench palettes', () => {
+  assert.ok(culturalKnowledge.length >= 34)
+  const atlasItems = new Set(cities.flatMap(({ items }) => items.map(({ id }) => id)))
+  for (const entry of culturalKnowledge) {
+    // yangzhou-printing is a workbench element without a dedicated atlas page.
+    for (const id of entry.atlasIds) assert.ok(atlasItems.has(id) || id === 'yangzhou-printing', `${entry.id} -> ${id}`)
+    assert.ok(entry.checks.length >= 1 && entry.checks.length <= 3, entry.id)
+    assert.ok(entry.palette.every(({ hex }) => /^#[0-9A-F]{6}$/i.test(hex)), entry.id)
+  }
+  const cityOf = ({ atlasIds }) => atlasIds.map((id) => id.split('-')[0])
+  assert.equal(new Set(culturalKnowledge.filter(({ kind }) => kind === 'craft').flatMap(cityOf)).size, 13)
+  assert.equal(new Set(culturalKnowledge.filter(({ kind }) => kind === 'architecture').flatMap(cityOf)).size, 13)
+  // The workbench shows the exact same palette the agent is told to use.
+  for (const element of culturalElementLibrary) {
+    const entry = knowledgeFor(element.atlasItemId)
+    assert.ok(entry, element.id)
+    assert.deepEqual(new Set(element.palette.map(({ hex }) => hex)), new Set(entry.palette.map(({ hex }) => hex)), element.id)
+  }
+  assert.deepEqual(Object.keys(carrierLayouts).sort(), Object.keys(carrierLabelMap).sort())
+})
+
+test('knowledge selection prefers chosen item, then memory, then prompt mentions, and respects palette overrides', () => {
+  assert.deepEqual(selectKnowledge({ prompt: '画一把宜兴紫砂壶' }).map(({ id }) => id), ['wuxi-zisha'])
+  assert.deepEqual(selectKnowledge({ prompt: '做一个团扇纹样', atlasItemId: 'nantong-indigo' }).map(({ id }) => id), ['nantong-indigo'])
+  assert.deepEqual(selectKnowledge({ prompt: '加上拙政园', atlasItemId: 'suzhou-lingering-garden', memoryIds: ['wuxi-zisha'] }).map(({ id }) => id),
+    ['suzhou-humble-garden', 'wuxi-zisha'])
+  assert.deepEqual(selectKnowledge({ prompt: '普通风景画', memoryIds: ['unknown'] }), [])
+  assert.equal(selectKnowledge({ prompt: '融合云锦、苏绣、紫砂、蓝印花布和扬州漆器' }).length, 3)
+
+  const indigo = selectKnowledge({ prompt: '设计南通蓝印花布团扇' })
+  assert.match(knowledgeInstructions(indigo), /南通蓝印花布：表现靛蓝.*用色：只用板蓝靛与棉麻白/)
+  assert.deepEqual(strictPaletteRequirements(indigo), ['南通蓝印花布配色限定为板蓝靛与棉麻白，不使用其他颜色。'])
+  assert.ok(knowledgeChecks(indigo).some((check) => /只应出现板蓝靛与棉麻白/.test(check)))
+  // A creator's own colours override both the reference palette and the craft limit.
+  assert.ok(specifiedPalette('蓝印花布团扇，配色改成红白'))
+  assert.ok(specifiedPalette('把整幅画改成黑白'))
+  assert.equal(specifiedPalette('画一只白鹤'), false)
+  assert.doesNotMatch(knowledgeInstructions(indigo, { userPalette: true }), /用色|参考色板/)
+  assert.deepEqual(strictPaletteRequirements(indigo, { userPalette: true }), [])
+  assert.equal(knowledgeChecks(indigo, { userPalette: true }).some((check) => /只应出现/.test(check)), false)
+  assert.match(knowledgeInstructions(selectKnowledge({ prompt: '紫砂壶' })), /参考色板：紫泥褐（主色）/)
+})
+
+test('carrier layouts, elementId selection, strict palettes and reference-edit craft cues reach the planner and renderer', async (t) => {
+  const { post, auth, mock, upstream } = await imageFixture(t)
+  mock.plan = { prompt: '蓝白缠枝莲纹书签。', composition: 'tall' }
+  const bookmark = await post(imagePath, { agent: true, prompt: '设计南通蓝印花布纹样', carrier: 'bookmark' }, auth)
+  const bookmarkBody = await bookmark.json()
+  assert.equal(bookmark.status, 200, JSON.stringify(bookmarkBody))
+  const instructions = JSON.stringify(upstream[0].body.messages)
+  assert.match(instructions, /作品将用于宣纸书签：细长竖幅/)
+  assert.match(instructions, /选用 tall 构图/)
+  assert.match(upstream[1].body.prompt, /南通蓝印花布配色限定为板蓝靛与棉麻白/)
+  assert.equal(bookmarkBody.data.plan.carrier, 'bookmark')
+  assert.deepEqual(bookmarkBody.data.plan.elementIds, ['nantong-indigo'])
+
+  mock.plan = { prompt: '红白配色的团扇。', composition: 'square' }
+  const custom = await post(imagePath, { agent: true, prompt: '设计蓝印花布团扇，配色改成红白', carrier: 'not-a-carrier' }, auth)
+  assert.equal(custom.status, 200)
+  assert.equal((await custom.json()).data.plan.carrier, undefined)
+  assert.doesNotMatch(upstream[3].body.prompt, /配色限定/)
+  assert.doesNotMatch(JSON.stringify(upstream[2].body.messages), /作品将用于/)
+
+  // Chosen elementId / atlasItemId guides reference-image edits too.
+  mock.plan = { prompt: '把背景换成宣纸白。', composition: 'square' }
+  const edit = await post(imagePath, { agent: true, prompt: '把背景换成宣纸白', image: reference, elementId: 'wuxi-zisha' }, auth)
+  assert.equal(edit.status, 200)
+  assert.match(JSON.stringify(upstream[4].body.messages), /宜兴紫砂：表现无釉紫泥/)
+})
+
+test('a vague new brief lets the planner pick a catalogue element and the render carries its craft cues', async (t) => {
+  const { post, auth, mock, upstream } = await imageFixture(t)
+  mock.plan = { prompt: '以云纹与缠枝牡丹织锦为主的文创画面。', composition: 'square', elementId: 'nanjing-cloud-brocade' }
+  const result = await post(imagePath, { agent: true, prompt: '设计一款江苏特色文创' }, auth)
+  const body = await result.json()
+  assert.equal(result.status, 200, JSON.stringify(body))
+  const [tool] = upstream[0].body.tools
+  assert.ok(tool.function.parameters.properties.elementId.enum.includes('wuxi-zisha'))
+  assert.match(JSON.stringify(upstream[0].body.messages), /文化元素目录：nanjing-cloud-brocade：南京云锦/)
+  assert.deepEqual(body.data.plan.autoElement, { id: 'nanjing-cloud-brocade', name: '南京云锦' })
+  assert.deepEqual(body.data.plan.memory.elementIds, ['nanjing-cloud-brocade'])
+  assert.match(upstream[1].body.prompt, /^工艺参考：南京云锦：/)
+
+  // Matched drafts never see the catalogue.
+  mock.plan = { prompt: '紫砂壶。', composition: 'square' }
+  await post(imagePath, { agent: true, prompt: '画一把紫砂壶' }, auth)
+  assert.equal(upstream[2].body.tools[0].function.parameters.properties.elementId, undefined)
+  assert.doesNotMatch(JSON.stringify(upstream[2].body.messages), /文化元素目录/)
+})
+
+test('cloud clarification releases both the daily reservation and the hourly rate-limit slot', async (t) => {
+  const records = new Map()
+  let nextId = 200
+  let askClarify = true
+  t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+    const url = new URL(input)
+    const method = init.method || 'GET'
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: 'clarify-quota-artist' })
+    if (url.pathname === '/rest/v1/profiles') return Response.json({ id: 73, status: 1, role: 'user' })
+    if (url.pathname === '/rest/v1/rpc/reserve_ai_generation') {
+      const id = nextId++
+      records.set(id, { id, user_id: 73, status: 'pending', prompt: null, created_at: new Date().toISOString() })
+      return Response.json(id)
+    }
+    if (url.pathname === '/rest/v1/ai_generations' && method === 'PATCH') {
+      const id = Number(url.searchParams.get('id').slice(3))
+      records.set(id, { ...records.get(id), ...JSON.parse(init.body) })
+      return new Response(null, { status: 204 })
+    }
+    if (url.pathname.startsWith('/storage/v1/object/sign/')) {
+      return Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=signed` })
+    }
+    if (url.pathname.startsWith('/storage/v1/object/')) return Response.json({ Key: url.pathname })
+    if (url.pathname === '/api/v3/images/generations') return Response.json({ data: [{ b64_json: png }] })
+    if (url.pathname === '/api/v3/chat/completions') {
+      if (askClarify) {
+        return Response.json({
+          id: 'clarify-call',
+          model: 'test-planner',
+          choices: [{
+            index: 0,
+            finish_reason: 'tool_calls',
+            message: {
+              role: 'assistant',
+              content: null,
+              tool_calls: [{ id: 'c1', type: 'function', function: { name: 'clarifyEdit', arguments: JSON.stringify({ question: '改哪一处？' }) } }],
+            },
+          }],
+        })
+      }
+      return Response.json({
+        id: 'ok-plan',
+        model: 'test-planner',
+        choices: [{
+          index: 0,
+          finish_reason: 'tool_calls',
+          message: {
+            role: 'assistant',
+            content: null,
+            tool_calls: [{ id: 'p1', type: 'function', function: { name: 'generateImage', arguments: JSON.stringify({ prompt: '江南雨巷', composition: 'square' }) } }],
+          },
+        }],
+      })
+    }
+    throw new Error(`Unexpected upstream request to ${method} ${url.pathname}`)
+  })
+  const cloudEnv = {
+    ...env,
+    SUPABASE_URL: 'https://cultural-fixture.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'fixture-public',
+    SUPABASE_SECRET_KEY: 'fixture-secret',
+    UPSTASH_REDIS_REST_URL: '',
+    VOLCENGINE_AGENT_REFERENCE_INPUT: 'vision',
+  }
+  const authorized = { ...headers, authorization: 'Bearer clarify-token' }
+  const clarified = await formalApp.request(imagePath, {
+    method: 'POST', headers: authorized, body: JSON.stringify({ agent: true, prompt: '改那个', image: reference }),
+  }, cloudEnv)
+  assert.equal(clarified.status, 422)
+  assert.equal(records.get(200).status, 'failed')
+
+  // All 5 hourly generation slots must remain available after a 422 clarification.
+  askClarify = false
+  for (let i = 0; i < 5; i++) {
+    const res = await formalApp.request(imagePath, {
+      method: 'POST', headers: authorized, body: JSON.stringify({ agent: true, prompt: '江南雨巷' }),
+    }, cloudEnv)
+    assert.equal(res.status, 200, `attempt ${i} failed`)
+  }
+  const sixth = await formalApp.request(imagePath, {
+    method: 'POST', headers: authorized, body: JSON.stringify({ agent: true, prompt: '江南雨巷' }),
+  }, cloudEnv)
+  assert.equal(sixth.status, 429)
+})
+
+test('cloud two-version revisions store, sign, publish original variant and delete both files', async (t) => {
+  const records = new Map()
+  const uploaded = new Map()
+  const deletedPaths = []
+  let reviewStep = 0
+  t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+    const url = new URL(input)
+    const method = init.method || 'GET'
+    if (url.pathname === '/auth/v1/user') return Response.json({ id: 'two-ver-artist' })
+    if (url.pathname === '/rest/v1/profiles') return Response.json({ id: 88, status: 1, role: 'user' })
+    if (url.pathname === '/rest/v1/rpc/reserve_ai_generation') {
+      records.set(301, { id: 301, user_id: 88, status: 'pending', prompt: null, created_at: new Date().toISOString() })
+      return Response.json(301)
+    }
+    if (url.pathname === '/rest/v1/ai_generations' && method === 'PATCH') {
+      records.set(301, { ...records.get(301), ...JSON.parse(init.body) })
+      return new Response(null, { status: 204 })
+    }
+    if (url.pathname === '/rest/v1/ai_generations' && method === 'GET') {
+      const row = records.get(301)
+      const single = (init.headers?.accept || init.headers?.Accept || '').includes('vnd.pgrst.object')
+      return Response.json(single ? row : [row], { headers: { 'content-range': '0-0/1' } })
+    }
+    if (url.pathname === '/rest/v1/user_works' && method === 'POST') {
+      return Response.json({ id: 901 })
+    }
+    if (url.pathname === '/rest/v1/metric_events' && method === 'POST') {
+      return new Response(null, { status: 201 })
+    }
+    if (url.pathname.startsWith('/storage/v1/object/sign/')) {
+      if (url.pathname.endsWith('/ai-generations')) {
+        const { paths } = JSON.parse(init.body)
+        return Response.json(paths.map((path) => ({ path, signedURL: `/object/sign/ai-generations/${path}?token=s` })))
+      }
+      return Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=s` })
+    }
+    if (url.pathname === '/storage/v1/object/ai-generations' && method === 'DELETE') {
+      const { prefixes } = JSON.parse(init.body)
+      deletedPaths.push(...prefixes)
+      return Response.json(prefixes.map((name) => ({ name })))
+    }
+    if (url.pathname.startsWith('/storage/v1/object/ai-generations/') && method === 'GET') {
+      const key = url.pathname.slice('/storage/v1/object/ai-generations/'.length)
+      assert.equal(key, '88/301-original.png')
+      return new Response(Buffer.from(png, 'base64'), { status: 200, headers: { 'content-type': 'image/png' } })
+    }
+    if (url.pathname.startsWith('/storage/v1/object/') && method === 'POST') {
+      uploaded.set(url.pathname, true)
+      return Response.json({ Key: url.pathname })
+    }
+    if (url.pathname === '/api/v3/images/generations') return Response.json({ data: [{ b64_json: png }] })
+    if (url.pathname === '/api/v3/chat/completions') {
+      reviewStep++
+      const call = reviewStep === 1
+        ? { name: 'generateImage', arguments: JSON.stringify({ prompt: '云锦海报', composition: 'portrait' }) }
+        : reviewStep === 2
+          ? { name: 'reportReview', arguments: JSON.stringify({ passed: false, issues: '纹样缺少经纬肌理' }) }
+          : { name: 'reportReview', arguments: JSON.stringify({ passed: true }) }
+      return Response.json({
+        id: `step-${reviewStep}`,
+        model: 'test-planner',
+        choices: [{ index: 0, finish_reason: 'tool_calls', message: { role: 'assistant', content: null, tool_calls: [{ id: `tc-${reviewStep}`, type: 'function', function: call }] } }],
+      })
+    }
+    throw new Error(`Unexpected upstream request to ${method} ${url.pathname}`)
+  })
+  const cloudEnv = {
+    ...env,
+    VOLCENGINE_AGENT_REVIEW: 'on',
+    VOLCENGINE_REVIEW_MODEL: 'test-reviewer',
+    SUPABASE_URL: 'https://cultural-fixture.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'fixture-public',
+    SUPABASE_SECRET_KEY: 'fixture-secret',
+    UPSTASH_REDIS_REST_URL: '',
+  }
+  const authorized = { ...headers, authorization: 'Bearer two-ver-token' }
+  const created = await (await formalApp.request(imagePath, {
+    method: 'POST', headers: authorized, body: JSON.stringify({ agent: true, prompt: '画南京云锦海报' }),
+  }, cloudEnv)).json()
+  assert.equal(created.code, 200, JSON.stringify(created))
+  assert.ok(created.data.url.includes('88/301.png'))
+  assert.ok(created.data.alternateUrl.includes('88/301-original.png'))
+  assert.equal(created.data.plan.alternatePath, undefined)
+  assert.equal(created.data.plan.review.recheck.passed, true)
+
+  const history = await (await formalApp.request('/api/ai/design/history', { headers: authorized }, cloudEnv)).json()
+  assert.ok(history.data.records[0].alternateUrl.includes('88/301-original.png'))
+  assert.equal(history.data.records[0].plan.alternatePath, undefined)
+
+  const originalImg = await (await formalApp.request('/api/ai/design/history/301/image?variant=original', { headers: authorized }, cloudEnv)).json()
+  assert.ok(originalImg.data.url.includes('88/301-original.png'))
+
+  const published = await (await formalApp.request('/api/works/from-generation', {
+    method: 'POST',
+    headers: authorized,
+    body: JSON.stringify({ generationId: 301, variant: 'original', title: '南京云锦初版' }),
+  }, cloudEnv)).json()
+  assert.equal(published.code, 200, JSON.stringify(published))
+
+  const removed = await formalApp.request('/api/ai/design/history/301', { method: 'DELETE', headers: authorized }, cloudEnv)
+  assert.equal(removed.status, 200)
+  assert.deepEqual(deletedPaths, ['88/301.png', '88/301-original.png'])
+})
+
+test('review statistics count first-pass and rechecked approvals per element', () => {
+  const stats = imageReviewStats([
+    { review: { passed: true, revised: false }, elementIds: ['wuxi-zisha'] },
+    { review: { passed: false, revised: true, issues: 'x', recheck: { passed: true } }, elementIds: ['wuxi-zisha'] },
+    { review: { passed: false, revised: true, issues: 'y' }, elementIds: ['nantong-indigo'] },
+    { review: undefined, elementIds: ['nantong-indigo'] },
+  ])
+  assert.equal(stats.imageReviewed, 3)
+  assert.equal(stats.imageReviewPassed, 1)
+  assert.equal(stats.imageRevised, 2)
+  assert.equal(stats.imageRecheckPassed, 1)
+  assert.deepEqual(stats.imageReviewByElement, [
+    { id: 'wuxi-zisha', name: '宜兴紫砂', reviewed: 2, passed: 2 },
+    { id: 'nantong-indigo', name: '南通蓝印花布', reviewed: 1, passed: 0 },
+  ])
+})
+
+test('the image agent evaluation cases are valid and their expected elements match selection', () => {
+  const cases = JSON.parse(readFileSync(new URL('../eval/image-agent-cases.json', import.meta.url), 'utf8'))
+  assert.ok(cases.length >= 20 && cases.length <= 30)
+  const ids = cases.map(({ id }) => id)
+  assert.equal(new Set(ids).size, cases.length)
+  cases.forEach((item, index) => {
+    assert.ok(item.prompt && item.prompt.length <= 2000, item.id)
+    if (item.carrier) assert.ok(carrierLayouts[item.carrier], item.id)
+    if (item.referenceFrom) assert.ok(ids.indexOf(item.referenceFrom) > -1 && ids.indexOf(item.referenceFrom) < index, item.id)
+    const selected = selectKnowledge({ prompt: item.prompt, atlasItemId: item.atlasItemId }).map(({ id }) => id)
+    assert.deepEqual(selected, item.expect.elementIds, item.id)
+  })
+  assert.ok(cases.some(({ referenceFrom }) => referenceFrom))
+  assert.ok(new Set(cases.map(({ carrier }) => carrier).filter(Boolean)).size >= 8)
 })
 
 test('planner outages downgrade from vision to text planning, then to direct render with preserved context', async (t) => {
@@ -638,4 +944,161 @@ test('quota endpoint reports daily usage in cloud mode and unlimited in local mo
   }, cloudEnv)
   assert.equal(cloudRes.status, 200)
   assert.deepEqual((await cloudRes.json()).data, { limit: 5, used: 2, remaining: 3, unlimited: false })
+})
+
+test('image generation records token usage and estimated cost, aggregated by imageUsageStats', async (t) => {
+  const { post, auth, mock } = await imageFixture(t)
+  mock.plan = { prompt: '苏州昆曲折扇水墨插画', composition: 'portrait' }
+  const res = await post(imagePath, { prompt: '画一把苏州昆曲折扇', agent: true }, auth)
+  const payload = await res.json()
+  assert.equal(res.status, 200, JSON.stringify(payload))
+  assert.equal(payload.data.aiGenerated, true)
+  assert.equal(payload.data.usage.plannerCalls, 1)
+  assert.equal(payload.data.usage.renderCalls, 1)
+  assert.equal(payload.data.usage.inputTokens, 100)
+  assert.equal(payload.data.usage.outputTokens, 30)
+  assert.equal(payload.data.usage.totalTokens, 130)
+  assert.equal(payload.data.usage.watermark, true)
+  assert.ok(payload.data.usage.estimatedCostCny > 0)
+
+  const summary = imageUsageStats([{ usage: payload.data.usage }, { usage: { renderCalls: 2, totalTokens: 200, estimatedCostCny: 0.4005 } }])
+  assert.deepEqual(summary, {
+    aiGenerations: 2,
+    aiRenderCalls: 3,
+    aiTotalTokens: 330,
+    aiEstimatedCostCny: Math.round((payload.data.usage.estimatedCostCny + 0.4005) * 10000) / 10000,
+  })
+})
+
+test('DashScope provider handles text-to-image, split edit model, spatial editRegion, review and SSRF checks', async (t) => {
+  const root = mkdtempSync(join(tmpdir(), 'cultural-dashscope-'))
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  const app = createLocalApp(root)
+  const credentials = { username: 'qwenartist', password: 'test-password' }
+  const post = (path, body, authorization = {}, dashEnv = {}) => app.request(path, {
+    method: 'POST', headers: { ...headers, ...authorization }, body: JSON.stringify(body),
+  }, dashEnv)
+  assert.equal((await post('/api/auth/register', { ...credentials, confirmPassword: credentials.password })).status, 200)
+  const auth = { authorization: `Bearer ${(await (await post('/api/auth/login', credentials)).json()).data.token}` }
+
+  const calls = []
+  const queue = []
+  let resultImageUrl = 'https://dashscope-result-bj.oss-cn-beijing.aliyuncs.com/mock/out.png?Expires=9999999'
+  t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+    const url = new URL(input)
+    const body = typeof init.body === 'string' ? JSON.parse(init.body) : null
+    calls.push({ url: url.toString(), host: url.hostname, path: url.pathname, headers: init.headers, body, redirect: init.redirect })
+    if (url.hostname === 'dashscope.aliyuncs.com' && url.pathname === '/compatible-mode/v1/chat/completions') {
+      const next = queue.shift()
+      return Response.json({
+        id: 'dash-chat',
+        model: body.model,
+        choices: [{
+          index: 0,
+          finish_reason: 'tool_calls',
+          message: {
+            role: 'assistant',
+            content: null,
+            tool_calls: [{ id: 'tc-1', type: 'function', function: { name: next.toolName, arguments: JSON.stringify(next.plan) } }],
+          },
+        }],
+        usage: { prompt_tokens: 80, completion_tokens: 25, total_tokens: 105 },
+      })
+    }
+    if (url.hostname === 'dashscope.aliyuncs.com' && url.pathname === '/api/v1/services/aigc/multimodal-generation/generation') {
+      return Response.json({
+        output: { choices: [{ finish_reason: 'stop', message: { role: 'assistant', content: [{ image: resultImageUrl }] } }] },
+        usage: { image_count: 1 },
+      })
+    }
+    if (url.hostname === 'dashscope-result-bj.oss-cn-beijing.aliyuncs.com') {
+      return new Response(Buffer.from(png, 'base64'), { status: 200, headers: { 'content-type': 'image/png' } })
+    }
+    throw new Error(`Unexpected fetch to ${url.toString()}`)
+  })
+
+  // 1) Auto-detect DashScope when only DASHSCOPE_API_KEY is present, with review enabled.
+  const dashEnv = {
+    VOLCENGINE_API_KEY: '',
+    DASHSCOPE_API_KEY: 'sk-dash-test',
+    DASHSCOPE_WORKSPACE_ID: 'ws-js-01',
+    DASHSCOPE_IMAGE_MODEL: 'qwen-image-2.0-pro',
+    DASHSCOPE_EDIT_MODEL: 'qwen-image-edit-plus',
+    DASHSCOPE_AGENT_MODEL: 'qwen3-vl-plus',
+    DASHSCOPE_REVIEW_MODEL: 'qwen3-vl-max',
+    AI_AGENT_REVIEW: 'on',
+  }
+  queue.push(
+    { toolName: 'generateImage', plan: { prompt: '南京云锦竖幅海报', composition: 'portrait' } },
+    { toolName: 'reportReview', plan: { passed: true } },
+  )
+  const t2i = await post(imagePath, { agent: true, prompt: '画一张南京云锦海报' }, auth, dashEnv)
+  const t2iBody = await t2i.json()
+  assert.equal(t2i.status, 200, JSON.stringify(t2iBody))
+  assert.equal(t2iBody.data.url, reference)
+  assert.equal(t2iBody.data.plan.size, '1140x1472')
+  assert.equal(t2iBody.data.usage.provider, 'dashscope')
+  assert.equal(t2iBody.data.usage.imageModel, 'qwen-image-2.0-pro')
+  assert.equal(t2iBody.data.usage.agentModel, 'qwen3-vl-plus')
+  assert.equal(t2iBody.data.usage.reviewModel, 'qwen3-vl-max')
+  // Planner uses DashScope compatible mode with enable_thinking: false.
+  assert.equal(calls[0].path, '/compatible-mode/v1/chat/completions')
+  assert.equal(calls[0].body.enable_thinking, false)
+  assert.equal(calls[0].body.parallel_tool_calls, false)
+  assert.equal(calls[0].body.thinking, undefined)
+  // Native multimodal generation endpoint receives size in W*H format and prompt_extend: false when agent planned.
+  assert.equal(calls[1].path, '/api/v1/services/aigc/multimodal-generation/generation')
+  assert.equal(calls[1].headers['X-DashScope-WorkSpace'], 'ws-js-01')
+  assert.equal(calls[1].body.model, 'qwen-image-2.0-pro')
+  assert.equal(calls[1].body.parameters.size, '1140*1472')
+  assert.equal(calls[1].body.parameters.prompt_extend, false)
+  assert.equal(calls[1].body.parameters.watermark, true)
+  assert.deepEqual(calls[1].body.input.messages[0].content, [{ text: '南京云锦竖幅海报' }])
+  // Image download disables redirects.
+  assert.equal(calls[2].redirect, 'error')
+  // Reviewer uses DASHSCOPE_REVIEW_MODEL.
+  assert.equal(calls[3].body.model, 'qwen3-vl-max')
+
+  // 2) Reference edit routes to DASHSCOPE_EDIT_MODEL, converts editRegion to natural language, scales oversized size.
+  queue.push({
+    toolName: 'generateImage',
+    plan: {
+      prompt: '把花纹改浅 <bbox>1 2 3 4</bbox>',
+      composition: 'square',
+      editScope: { target: '左侧云纹', change: '调浅金色', preserve: '主体和背景' },
+    },
+  })
+  const edit = await post(imagePath, {
+    agent: true,
+    prompt: '把选区里的花纹调浅',
+    image: reference,
+    referenceSize: '2560x1440',
+    editRegion: [120, 180, 480, 620],
+  }, auth, { ...dashEnv, AI_AGENT_REVIEW: 'off' })
+  assert.equal(edit.status, 200)
+  const editRender = calls[5]
+  assert.equal(editRender.body.model, 'qwen-image-edit-plus')
+  assert.equal(editRender.body.input.messages[0].content[0].image, reference)
+  const editPrompt = editRender.body.input.messages[0].content[1].text
+  assert.match(editPrompt, /^只编辑参考图局部区域（横向约 12%-48%、纵向约 18%-62%，位于画面中部偏左）/)
+  assert.doesNotMatch(editPrompt, /<bbox>/)
+  // 2560x1440 is scaled down to fit DashScope's 2048 max side (2048*1152).
+  assert.equal(editRender.body.parameters.size, '2048*1152')
+
+  // 3) Direct mode enables DashScope prompt_extend.
+  const direct = await post(imagePath, { agent: false, prompt: '江南水乡小桥流水' }, auth, dashEnv)
+  assert.equal(direct.status, 200)
+  assert.equal(calls[7].body.parameters.prompt_extend, true)
+  assert.equal(calls[7].body.parameters.size, '1328*1328')
+
+  // 4) SSRF guard blocks unexpected or private image URLs returned upstream without fetching them.
+  const beforeBlocked = calls.length
+  resultImageUrl = 'https://evil.example.test/steal.png'
+  const blocked = await post(imagePath, { agent: false, prompt: '江南雨巷' }, auth, dashEnv)
+  assert.equal(blocked.status, 502)
+  assert.equal(calls.length, beforeBlocked + 1)
+
+  // 5) Invalid provider / private base URL fails closed with 503.
+  assert.equal((await post(imagePath, { prompt: '测试' }, auth, { ...dashEnv, AI_IMAGE_PROVIDER: 'unknown' })).status, 503)
+  assert.equal((await post(imagePath, { prompt: '测试' }, auth, { ...dashEnv, DASHSCOPE_BASE_URL: 'https://127.0.0.1:8443' })).status, 503)
 })

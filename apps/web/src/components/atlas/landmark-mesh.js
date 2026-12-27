@@ -59,6 +59,7 @@ export function createLandmarkMeshBuilder(THREE, palette) {
     geometry.computeBoundingSphere()
     const mesh = new THREE.Mesh(geometry, new THREE.MeshStandardMaterial({
       vertexColors: true, roughness: .9, envMapIntensity: .25,
+      emissive: new THREE.Color('#e89438'), emissiveIntensity: 0,
     }))
     mesh.name = name
 

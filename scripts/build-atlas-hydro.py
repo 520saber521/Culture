@@ -1,13 +1,44 @@
-"""Build province-wide surface water and honest centreline-only cartography.
+"""Build province-wide surface water, carved Grand Canal river, and honest centreline-only cartography.
 Run extract-atlas-hydro.py first to refresh the committed source snapshot.
 """
-import gzip,json,importlib.util,collections
+import gzip,json,importlib.util,collections,math
 from pathlib import Path
 from shapely.geometry import shape,LineString,Point
 from shapely.ops import unary_union,transform
 from shapely import make_valid,STRtree
 spec=importlib.util.spec_from_file_location('base',Path(__file__).with_name('build-atlas-water.py'))
 b=importlib.util.module_from_spec(spec);spec.loader.exec_module(b)
+
+# Ordered north-to-south OpenStreetMap waterways forming the Jiangsu reach of
+# the Beijing-Hangzhou Grand Canal (Xuzhou -> Suqian -> Huaian -> Yangzhou ->
+# Yangtze crossing -> Zhenjiang -> Changzhou -> Wuxi -> Suzhou).
+GRAND_CANAL_WAYS = [
+    # Xuzhou: Weishan Lake -> Bulaohe -> Pizhou -> Yaowan
+    'way/304792817', 'way/738287125', 'way/87913959', 'way/666877585',
+    # Luoma Lake lock channel -> Suqian Zaohe -> Siyang
+    'way/87913963', 'way/843903867', 'way/843903866',
+    'way/242343310', 'way/298838659', 'way/242343313', 'way/243644337',
+    'way/243643177', 'way/651534014', 'way/651534015',
+    # Huaian: Qingjiangpu -> Hexia -> Baoying -> Gaoyou
+    'way/911503381', 'way/50234905', 'way/966404520', 'way/966404519',
+    'way/395549104', 'way/512839937', 'way/395549105',
+    # Yangzhou: Gaoyou -> Shaobo -> Sanwan -> Guazhou
+    'way/512839934', 'way/817347160', 'way/1359296029', 'way/600430926',
+    # Yangtze crossing (Guazhou -> Zhenjiang Jianbi Lock) -> Zhenjiang / Danyang
+    'way/1180294627', 'way/651522545', 'way/651522547', 'way/146134693',
+    # Changzhou: historic urban Grand Canal
+    'way/695511761', 'way/695511758', 'way/651522550', 'way/261232969',
+    'way/695511757', 'way/651522552',
+    # Wuxi: Grand Canal through Wuxi
+    'way/234978094',
+    # Suzhou: Grand Canal through Suzhou -> Wujiang
+    'way/243535091', 'way/1546883826', 'way/148701483',
+]
+# Cartographic minimum half-width (in local map units, 1 unit ~= 1.11 km) so the
+# Grand Canal reads as a continuous slender carved river at provincial scale
+# (~2-3 px at overview, narrower than the Yangtze) without being occluded by the
+# oblique terrain relief edge.
+CANAL_HALF_WIDTH = 0.78
 
 def lineparts(g):
     if g.is_empty:return []
@@ -17,6 +48,69 @@ def lineparts(g):
 def poly(coords):
     from shapely.geometry import Polygon
     return unary_union([Polygon(p[0],p[1:]) for p in coords])
+
+def build_grand_canal(src, province):
+    """Assemble the north-to-south OSM Grand Canal centerline, directed flow,
+    and carved water-channel surface from hydro-source.geo.json.gz."""
+    by_id = {f['properties']['id']: f for f in src['features']}
+    prev_end = None
+    ordered_coords = []
+    for osm_id in GRAND_CANAL_WAYS:
+        feat = by_id.get(osm_id)
+        if feat is None:
+            raise RuntimeError(f'Missing OSM Grand Canal way in hydro-source: {osm_id}')
+        coords = list(feat['geometry']['coordinates'])
+        if prev_end is not None:
+            d0 = math.hypot(coords[0][0] - prev_end[0], coords[0][1] - prev_end[1])
+            d1 = math.hypot(coords[-1][0] - prev_end[0], coords[-1][1] - prev_end[1])
+            if d1 < d0:
+                coords.reverse()
+        for pt in coords:
+            if not ordered_coords or math.hypot(pt[0] - ordered_coords[-1][0], pt[1] - ordered_coords[-1][1]) > 1e-6:
+                ordered_coords.append(pt)
+        prev_end = coords[-1]
+
+    raw_line = LineString(ordered_coords)
+    proj_line = transform(b.gcj, raw_line).intersection(province)
+    # Build continuous north-to-south flow chainage for river shader animation.
+    canal_flow = []
+    chainage = 0.0
+    for part in lineparts(proj_line):
+        simp = part.simplify(0.04)
+        pts = list(simp.coords)
+        if len(pts) < 2:
+            continue
+        encoded = []
+        for j, p in enumerate(pts):
+            if j:
+                chainage += math.dist(pts[j - 1], p)
+            encoded.append([round(p[0], 4), round(p[1], 4), round(chainage, 4)])
+        canal_flow.append(encoded)
+
+    # Combine surveyed OSM canal riverbank polygons (excluding broad natural lakes
+    # and the Yangtze) with the legible minimum carved channel corridor along the
+    # exact OSM centerline.
+    bank_polys = []
+    for f in src['features']:
+        if f['properties']['shape'] != 'area':
+            continue
+        tags = f['properties']['tags']
+        if tags.get('water') == 'lake':
+            continue
+        g = make_valid(shape(f['geometry']))
+        if not g.intersects(raw_line):
+            continue
+        if g.intersection(raw_line).length < 0.0005:
+            continue
+        gp = transform(b.gcj, g).intersection(province)
+        if gp.is_empty or gp.area > 35:
+            continue
+        bank_polys.append(gp)
+
+    corridor = proj_line.buffer(CANAL_HALF_WIDTH, cap_style='flat', join_style='round')
+    canal_surface = unary_union([corridor, *bank_polys]).intersection(province)
+    canal_surface = make_valid(canal_surface.simplify(0.02, preserve_topology=True)).intersection(province)
+    return canal_surface, canal_flow
 
 def disjoint_details(data):
     # Contradictory overlapping OSM records must not create coplanar z-fighting.
@@ -36,6 +130,8 @@ def main():
     geo=json.loads((b.DEST/'jiangsu.geo.json').read_text(encoding='utf8'))
     cities={b.IDS[int(f['properties']['adcode'])//100-3201]:transform(b.project,make_valid(shape(f['geometry']))) for f in geo['features']}
     province=unary_union(list(cities.values()));existing=unary_union([poly(w['polygons']) for w in data['water']])
+    print('Building carved OpenStreetMap Grand Canal river',flush=True)
+    canal_raw_surface, canal_flow = build_grand_canal(src, province)
     groups=collections.defaultdict(list);details=collections.defaultdict(list);lines=[];counts=collections.Counter();names=[];flow=[]
     for i,f in enumerate(src['features']):
         tags=f['properties']['tags'];g=transform(b.gcj,make_valid(shape(f['geometry'])))
@@ -48,7 +144,7 @@ def main():
             if g.is_empty:continue
             # Do not enlarge shorelines; simplify below overview pixel scale.
             g=g.simplify(.025,preserve_topology=True).intersection(g)
-            kind='river' if tags.get('water')=='river' or tags.get('waterway')=='riverbank' else 'lake'
+            kind='river' if tags.get('water') in ('river','canal') or tags.get('waterway')=='riverbank' else 'lake'
             if tags.get('intermittent')=='yes' or tags.get('seasonal') not in [None,'no']:kind='seasonal'
             for part in b.polygons(g):
                 if part.area>=.3:groups[kind].append(part)
@@ -70,14 +166,22 @@ def main():
                 lines.append((part,major,tags.get('intermittent')=='yes'))
         if i%5000==0:print('Processed',i,flush=True)
     # Distinct families, union to deduplicate overlapping multipolygon/way records.
+    # Natural lakes are placed before the Grand Canal so lake shorelines (Luoma,
+    # Gaoyou, Shaobo, Hongze) remain exact; the canal joins them edge-to-edge.
     occupied=existing;new=[]
-    for kind in ['lake','river','seasonal']:
+    lake_g=unary_union(groups['lake']).difference(occupied);occupied=unary_union([occupied,lake_g])
+    new.append({'id':'network-lake','kind':'lake','seasonal':False,'polygons':b.coordinates(lake_g),'network':True})
+
+    canal_g=canal_raw_surface.difference(occupied);occupied=unary_union([occupied,canal_g])
+    new.append({'id':'canal','kind':'river','seasonal':False,'polygons':b.coordinates(canal_g),'network':True})
+
+    for kind in ['river','seasonal']:
         g=unary_union(groups[kind]).difference(occupied);occupied=unary_union([occupied,g])
         new.append({'id':'network-'+kind,'kind':'river' if kind=='river' else 'lake','seasonal':kind=='seasonal','polygons':b.coordinates(g),'network':True})
     print('Carving geographic water from all cities',dict(counts),flush=True)
     data['land']={key:b.coordinates(g.difference(occupied)) for key,g in cities.items()}
     data['landEdges']={key:[[[round(x,5),round(y,5)] for x,y in line.coords] for line in lineparts(g.boundary.difference(occupied))] for key,g in cities.items()}
-    data['water']+=new;data['networkFlow']=flow
+    data['water']+=new;data['canalFlow']=canal_flow;data['networkFlow']=flow
     print('Partitioning small surface waters',flush=True)
     area_parts=b.polygons(occupied)
     for family,parts in details.items():
@@ -102,7 +206,7 @@ def main():
             if not rest.intersects(city):continue
             for segment in lineparts(rest.intersection(city)):
                 data['waterLines'][key]['seasonal' if seasonal else 'major' if major else 'minor'].append([[round(x,4),round(y,4)] for x,y in segment.coords])
-    data['hydroCoverage']={'timestamp':src['timestamp'],'source':src['source'],'counts':dict(counts),'sourceErrors':src['errors'],'namedAreas':sorted(names,key=lambda n:-n['area'])}
+    data['hydroCoverage']={'timestamp':src['timestamp'],'source':src['source'],'counts':dict(counts),'sourceErrors':src['errors'],'namedAreas':sorted(names,key=lambda n:-n['area']),'grandCanalWays':GRAND_CANAL_WAYS}
     data['version']=2
     disjoint_details(data)
     pending=b.DEST/'water-geometry.pending.json'

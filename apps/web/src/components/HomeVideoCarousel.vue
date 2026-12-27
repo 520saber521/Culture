@@ -15,6 +15,7 @@
       @error="onVideoError"
     />
     <img v-media-guard loading="lazy" v-else-if="visited" class="film-frame" :src="poster" :alt="film.name" :style="{ '--focus': film.focus }" fetchpriority="high">
+    <SolarTermSlip v-if="active" variant="bookmark" />
     <div class="film-tools">
       <div class="film-controls" role="group" aria-label="影像切换">
         <button v-for="(clip, i) in films" :key="clip.file" class="film-selector" type="button"
@@ -34,6 +35,7 @@
 <script setup>
 import { computed, onMounted, onBeforeUnmount, ref, watch } from 'vue'
 import BrandButton from './BrandButton.vue'
+import SolarTermSlip from './SolarTermSlip.vue'
 import { homeFilms as films } from '@/data/assets.config'
 
 const props = defineProps({ active: Boolean })

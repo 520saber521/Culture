@@ -42,12 +42,12 @@
 | :--- | :--- | :--- |
 | **前端框架** | Vue 3.5 + Vite 7 + Vue Router 4 | 路由懒加载、按需分包、自定义水系几何分片插件 |
 | **UI 与富文本** | Element Plus + Tiptap 3 | 表单/交互组件与管理员新闻富文本编辑 |
-| **可视化与 3D** | Three.js + ECharts 6 + MapLibre GL JS | 主路径为 Three.js 立体图鉴，另保留星图与漫游组件 |
+| **可视化与 3D** | Three.js（`components/atlas/atlas-stage.js`、`ocean-controls.js` 局部桥接 React Three Fiber / Leva） | 首页与十三市沉浸式立体图鉴、海面后处理及地标水体渲染（不依赖外部地图密钥） |
 | **后端运行时** | Node.js ≥22.12 + Hono 4 + Zod 4 | 统一 HTTP 层，同时适配 Node、Vercel、Cloudflare Workers |
 | **数据与存储** | Supabase (PostgreSQL / Auth / Storage / Edge Functions) | 业务数据、身份认证、私有图片桶与定时孤立图片清理 |
 | **缓存与限流** | Upstash Redis（可选，未配置时自动降级为内存限流） | 登录、恢复、生图、互动与搜索分层限流 |
 | **AI 编排** | Vercel AI SDK (`ai` + `@ai-sdk/openai-compatible`) | 对接火山方舟文本/视觉规划模型与 Seedream 生图/局部编辑模型 |
-| **质量保障** | `node --test` + GitHub Actions CI | 后端自动化测试、图鉴内容及几何数据还原测试 + 前端生产构建 + 语法检查 |
+| **质量保障** | `node --test` + Vitest (`@vue/test-utils`) + GitHub Actions CI + 四维安全扫描 | 后端自动化测试、前端工具/路由/组件/图鉴测试、生产构建与 SAST/SCA/密钥/提示词注入扫描 |
 
 ---
 
@@ -74,20 +74,26 @@ Cultural/
 │       ├── src/
 │       │   ├── app.js                # 正式环境 Hono 应用（Supabase）
 │       │   ├── local-app.js          # 本地零依赖开发后端（持久化至 .local-data）
-│       │   ├── image-generation.js   # AI 生图/看图规划/局部编辑编排
+│       │   ├── editorial.js          # 七类内容审编分离校验与 HTML 白名单清洗
+│       │   ├── passport.js           # 十三市 104 条文化护照键允许清单与校验
+│       │   ├── image-generation.js   # AI 生图/看图规划/视觉自检/局部编辑编排
 │       │   ├── image-agent-memory.js # 画稿多轮创作记忆结构与合并逻辑
-│       │   ├── image-craft-context.js# 云锦/苏绣工艺视觉参考注入
+│       │   ├── cultural-knowledge.js # 江苏十三市 21 项非遗与传统工艺视觉知识库
 │       │   ├── lib.js                # 数据库/Redis/鉴权/限流/响应封装
 │       │   └── worker.js             # Cloudflare Workers 入口
 │       ├── supabase/
 │       │   ├── migrations/           # PostgreSQL 表结构、存储桶、审核工作流、初始数据与清理权限迁移
 │       │   └── functions/            # Supabase Edge Function（cleanup-work-images）
 │       └── test/                     # Node 原生单元测试套件
-├── docs/                             # 产品、规划、视觉规范、技术实现、演示与软著文档
+├── docs/                             # 产品、规划、视觉规范、架构技术、安全扫描与演示文档
+├── review/                           # 分模块可按需加载的代码评审规范与索引（review/README.md）
+├── .codebuddy/                       # CodeBuddy 规则（rules/）、权限配置（settings.json）与自编技能（skills/）
 ├── legacy/
 │   └── spring-backend/               # 原 Spring Boot 后端（不参与默认构建，仅作参考）
-├── scripts/                          # 仓库级开发联调脚本与 Python 地理水系构建脚本
+├── scripts/                          # 仓库级开发联调脚本与 Python 地理水系构建/回归脚本
 ├── .github/workflows/ci.yml          # GitHub Actions 持续集成配置
+├── AGENTS.md                         # 仓库级 AI 代理工程规约（各主要子目录另附模块级 AGENTS.md）
+├── LICENSE                           # MIT 开源协议及第三方字体/素材授权说明
 └── package.json                      # 根目录统一脚本入口
 ```
 
@@ -161,7 +167,6 @@ npm run dev
 | 变量名 | 必填 | 说明 |
 | :--- | :---: | :--- |
 | `VITE_API_BASE_URL` | 否 | 后端 API 根地址；开发环境默认 `http://localhost:8787/api`，生产默认 `/api` |
-| `VITE_MAP_STYLE_URL` | 否 | 仅供独立的 CulturalMap 组件使用，首页立体图鉴不读取此项 |
 
 ---
 
@@ -201,7 +206,7 @@ npm run smoke:formal                                        # 对正式/预发�
 
 ### 1. API 部署
 - **江苏文化护照** 可从「走进江苏」或个人中心进入 `/passport`。打开城市展场即可集章，阅读两篇不同图鉴或完成一次关联创作即可深游。可下载城市纪念卡与十三城足迹长图。
-- **迁移顺序**：已有环境先执行所有未应用的迁移，直至 [20261218000000_admin_actions.sql](apps/api/supabase/migrations/20261218000000_admin_actions.sql)，再升级 API 和前端。角色调整、举报审核与对应日志依赖这次迁移的两个函数。详见[发布检查](docs/technical/首轮联调与发布检查.md)。
+- **迁移顺序**：已有环境先执行所有未应用的迁移，直至 [20261227000000_search_trgm_indexes.sql](apps/api/supabase/migrations/20261227000000_search_trgm_indexes.sql)（含管理后台事务函数、文化专题扩充与 `pg_trgm` 检索索引），再升级 API 和前端。角色调整、举报审核与对应日志依赖 `20261218000000_admin_actions.sql` 中的两个函数。详见[发布检查](docs/technical/首轮联调与发布检查.md)。
 - **Vercel**：新建项目并将 Root Directory 设为 `apps/api`，配置上述环境变量后即可通过 `api/index.js` 与 `vercel.json` 自动部署。
 - **Cloudflare Workers**：在 `apps/api` 中通过 `wrangler secret put` 写入 Supabase / Upstash / 方舟等密钥，执行 `npx wrangler deploy`（入口为 `src/worker.js`）。
 - **孤立图片定时清理**：将 `apps/api/supabase/functions/cleanup-work-images` 部署为 Supabase Edge Function，并按 [`apps/api/README.md`](apps/api/README.md) 中的 `cron.schedule` 示例注册定时任务。
@@ -223,5 +228,13 @@ npm run smoke:formal                                        # 对正式/预发�
 | [`docs/planning/项目规划.md`](docs/planning/项目规划.md) | 阶段规划、交付条件与里程碑 |
 | [`docs/design/江苏文创视觉规范.md`](docs/design/江苏文创视觉规范.md) | 全站视觉语言、组件规范与视觉验收标准 |
 | [`docs/design/江苏文创全站视觉审查.md`](docs/design/江苏文创全站视觉审查.md) | 各路由视觉复核与优化记录 |
-| [`docs/technical/技术实现文档.md`](docs/technical/技术实现文档.md) | 核心技术实现说明 |
+| [`docs/technical/系统架构与技术选型.md`](docs/technical/系统架构与技术选型.md) | 现行 Vue 3 + Hono + Supabase 系统架构图、多方案技术选型权衡与数据库演进说明 |
 | [`docs/technical/复用模块接入.md`](docs/technical/复用模块接入.md) | 地图、作品上传与富文本编辑模块边界与核对项 |
+| [`docs/security/安全扫描报告.md`](docs/security/安全扫描报告.md) | SAST、SCA、密钥扫描与提示词注入四维真实工具安全扫描与修复闭环报告 |
+| [`AGENTS.md`](AGENTS.md) / [`review/README.md`](review/README.md) | 仓库与子模块 AI 代理工程规约及可按需加载代码评审规范 |
+
+---
+
+## 开源许可（License）
+
+本项目源代码采用 [MIT License](LICENSE) 开源许可。`apps/web/public/fonts/` 中的中文字体子集遵循 SIL Open Font License 1.1（见对应 `*-OFL.txt` 文件）；文化图鉴与数字展馆引用的外部公开影像及地理数据保留原来源链接与授权说明，二次使用时请遵守各自原始许可条款。

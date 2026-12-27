@@ -1,0 +1,22 @@
+{
+  "version": "0.20.0",
+  "scan_timestamp": "2026-12-27T09:50:39.035234",
+  "scan_path": "e:\\code\\Cultural\\review",
+  "scanned_files": 0,
+  "summary": {
+    "total": 0,
+    "actionable": 0,
+    "suppressed": 0,
+    "by_severity": {},
+    "by_category": {},
+    "by_tier": {
+      "BLOCK": 0,
+      "WARN": 0,
+      "INFO": 0,
+      "SUPPRESSED": 0
+    },
+    "risk_score": 0.0,
+    "risk_label": "LOW"
+  },
+  "findings": []
+}

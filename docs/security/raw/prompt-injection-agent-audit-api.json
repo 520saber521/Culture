@@ -1,0 +1,61 @@
+{
+  "version": "0.20.0",
+  "scan_timestamp": "2026-12-27T09:50:30.384998",
+  "scan_path": "e:\\code\\Cultural\\apps\\api\\src",
+  "scanned_files": 15,
+  "summary": {
+    "total": 1,
+    "actionable": 1,
+    "suppressed": 0,
+    "by_severity": {
+      "info": 1
+    },
+    "by_category": {
+      "identity_privilege_abuse": 1
+    },
+    "by_tier": {
+      "BLOCK": 0,
+      "WARN": 0,
+      "INFO": 1,
+      "SUPPRESSED": 0
+    },
+    "risk_score": 0.0,
+    "risk_label": "LOW"
+  },
+  "findings": [
+    {
+      "rule_id": "AGENT-043",
+      "title": "Daemon Privilege Escalation",
+      "description": "File appears to be related to daemon/service functionality. Review for potential privilege escalation.",
+      "severity": "info",
+      "category": "identity_privilege_abuse",
+      "location": {
+        "file_path": "e:/code/Cultural/apps/api/src/worker.js",
+        "start_line": 1,
+        "end_line": 1,
+        "start_column": null,
+        "end_column": null,
+        "snippet": "worker.js"
+      },
+      "confidence": 0.4,
+      "tier": "INFO",
+      "suppressed": false,
+      "suppressed_reason": null,
+      "suppressed_by": null,
+      "needs_review": false,
+      "cwe_id": "CWE-250",
+      "owasp_id": "ASI-03",
+      "asi_categories": [
+        "ASI-03"
+      ],
+      "remediation": {
+        "description": "Review daemon configuration for proper privilege separation.",
+        "code_example": null,
+        "reference_url": null
+      },
+      "metadata": {},
+      "detected_at": "2026-12-27T09:50:30.042472",
+      "reason": "File appears to be related to daemon/service functionality. Review for potential privilege escalation."
+    }
+  ]
+}

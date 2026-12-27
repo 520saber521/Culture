@@ -47,6 +47,13 @@ python scripts/test-atlas-water.py
 - 入海口：OSM 从河流面改用 `natural=coastline` 描述岸线。因此将真实海岸线与既有河流面边界构成平面网络后 polygonize，选择中心线穿过的水面，保留岛屿孔洞。提取窗口为 `[120.8,31.45,122.1,32.1]`（西、南、东、北）。河口图层裁切到原江苏行政区展示范围，省界外海域由黄海图层显示。
 - 太湖完整显示，包括浙江一侧的湖面；省域外的湖岛补充为同色陆地。完整湖岸不以省界截断，城市可选范围仍是原来的江苏十三市。
 
+## 京杭大运河主干水系（OpenStreetMap）
+
+京杭大运河江苏段（`id: 'canal'`）与长江一致，从仓库已提交的 `hydro-source.geo.json.gz`（© [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，ODbL）离线构建，由 `scripts/build-atlas-hydro.py` 写入 `water-geometry.json` 并真实从十三市地形挖空（`z = 6.85`，与长江、太湖同享 `water.js` 水面着色器及静态 SVG 降级）：
+
+- 主干中心线由自北向南首尾相连的 39 条真实 OSM 水道组成（涵盖徐州—骆马湖—宿迁—淮安—扬州—瓜洲跨江—镇江—常州—无锡—苏州），同时生成自北向南连续沿程流向 `canalFlow`，驱动河面细水纹。
+- 实测 OSM 运河原河宽约 50–270 米（约 0.05–0.25 地图单位），在全省浅浮雕与 36° 俯仰角下不足半像素且会被南岸侧壁遮挡；因此将真实 OSM 运河河岸面与沿真实中心线生成的 0.78 地图单位制图最小可读半宽合并（细于长江，且裁除长江、太湖及骆马湖、高邮湖、邵伯湖等既有湖岸，保持自然湖泊与长江原岸线不变）。
+
 ## 坐标与精度
 
 OSM 数据为 WGS84。依据 [阿里云 DataV 地图数据格式说明](https://help.aliyun.com/en/datav/datav-7-0/user-guide/map-data-format-1)，已有底图按 GCJ-02 处理。离线脚本执行 WGS84 → GCJ-02，再使用 `geometry.js` 相同的局部等距投影：`x=(lng-119.25)*cos(33°)*100, y=(lat-33)*100`。

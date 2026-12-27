@@ -1,0 +1,46 @@
+{
+  "language": "Simplified Chinese",
+  "model": "auto",
+  "reasoningEffort": "high",
+  "permissions": {
+    "defaultMode": "default",
+    "allow": [
+      "Bash(npm run build)",
+      "Bash(npm run build:web)",
+      "Bash(npm run check:web)",
+      "Bash(npm run check:api)",
+      "Bash(npm test)",
+      "Bash(npm --prefix apps/api test)",
+      "Bash(npm --prefix apps/api audit:*)",
+      "Bash(npm --prefix apps/web audit:*)",
+      "Bash(node --test:*)",
+      "Bash(node --check:*)",
+      "Bash(node .codebuddy/skills/check-xuzhou/scripts/check.mjs:*)",
+      "Bash(git status:*)",
+      "Bash(git diff:*)",
+      "Bash(git log:*)"
+    ],
+    "ask": [
+      "Bash(git push:*)",
+      "Bash(npx wrangler deploy:*)",
+      "Bash(npm --prefix apps/api run set-role:*)",
+      "Bash(npm --prefix apps/api run reset-password:*)",
+      "Bash(npm --prefix apps/api run cleanup-work-images:*)",
+      "Bash(npm --prefix apps/api run smoke:formal:*)"
+    ],
+    "deny": [
+      "Read(./.env)",
+      "Read(./apps/api/.env)",
+      "Read(./apps/api/.local-data/**)",
+      "Bash(rm -rf:*)",
+      "Bash(git push --force:*)"
+    ]
+  },
+  "env": {
+    "NODE_ENV": "development"
+  },
+  "memory": {
+    "autoMemoryEnabled": true,
+    "typedMemory": true
+  }
+}

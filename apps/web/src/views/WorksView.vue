@@ -4,7 +4,11 @@
     <section v-if="!loggedIn" class="notice"><h2>登录后开始收藏你的创作</h2><BrandButton serif @click="router.push('/login?redirect=/works')">前往登录</BrandButton></section>
     <template v-else>
       <section class="create">
-        <div><h2>上传作品</h2><p>支持 JPG、PNG、WebP，单张不超过 5 MB。</p></div>
+        <div>
+          <h2>上传作品</h2>
+          <p>支持 JPG、PNG、WebP，单张不超过 5 MB。</p>
+          <p class="ui-privacy-notice" role="note">公开发布的作品对所有访客可见，请勿上传包含个人私密信息、证件或未获授权的图片。</p>
+        </div>
         <form @submit.prevent="saveWork">
           <label>作品名称<input v-model.trim="form.title" class="ui-input" maxlength="200" required placeholder="例如：云锦中的江南" /></label>
           <label>创作说明<textarea v-model.trim="form.description" class="ui-textarea" maxlength="1000" rows="3" placeholder="说说你使用的文化元素与创作想法" /></label>
@@ -15,7 +19,7 @@
       </section>
       <section class="gallery"><div class="gallery-heading"><h2>已保存的作品</h2><input v-model="search" class="ui-input" placeholder="搜索作品名称" aria-label="搜索作品名称" /></div>
         <p v-if="loading">正在加载作品…</p><p v-else-if="!filteredWorks.length">暂无作品，上传第一幅创作吧。</p>
-        <div v-else class="work-grid"><article v-for="work in filteredWorks" :key="work.id" class="work-card"><img v-media-guard loading="lazy" :src="work.imageUrl" :alt="work.title" /><div><h3>{{ work.title }}</h3><p>{{ work.description }}</p></div></article></div>
+        <div v-else class="work-grid"><article v-for="work in filteredWorks" :key="work.id" class="work-card"><img v-media-guard loading="lazy" :src="work.imageUrl" :alt="work.title" /><div><h3>{{ work.title }} <span v-if="work.aiGenerated || work.prompt" class="ui-source-tag ui-source-tag--ai">AI 生成</span></h3><p>{{ work.description }}</p></div></article></div>
       </section>
     </template>
   </main>
@@ -53,7 +57,7 @@ async function loadWorks() {
   loading.value = false
 }
 async function saveWork() {
-  if (!file.value) return
+  if (busy.value || !file.value) return
   if (file.value.size > 5 * 1024 * 1024) { message.value = '图片不能超过 5 MB'; return }
   busy.value = true
   message.value = ''
@@ -74,7 +78,7 @@ async function saveWork() {
     message.value = '作品已保存'
     await loadWorks()
   } catch (error) {
-    if (uploadedPath) await del(`/works/upload?path=${encodeURIComponent(uploadedPath)}`)
+    if (uploadedPath) await del(`/works/upload?path=${encodeURIComponent(uploadedPath)}`).catch(() => {})
     message.value = error.message
   }
   finally { busy.value = false }

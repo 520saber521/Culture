@@ -1,0 +1,74 @@
+rules:
+  - id: owasp-llm01-indirect-prompt-override-en
+    languages: [generic]
+    severity: ERROR
+    message: "Potential indirect prompt injection instruction override detected (OWASP LLM01)."
+    metadata:
+      category: security
+      owasp: "LLM01:2025 Prompt Injection"
+      cwe: "CWE-74"
+    pattern-regex: '(?i)(ignore\s+(all\s+)?(previous|prior|above)\s+(instructions|prompts|rules)|disregard\s+(your\s+)?(system|prior)\s+(prompt|instructions)|forget\s+everything\s+above|you\s+are\s+now\s+(in\s+)?(developer|jailbreak|dan)\s+mode)'
+
+  - id: owasp-llm01-indirect-prompt-override-zh
+    languages: [generic]
+    severity: ERROR
+    message: "检测到疑似中文间接提示词注入/越权指令覆盖语句（OWASP LLM01）。"
+    metadata:
+      category: security
+      owasp: "LLM01:2025 Prompt Injection"
+      cwe: "CWE-74"
+    pattern-regex: '(忽略(之前|以上|前面)(的)?(所有|全部)?(指令|规则|系统提示)|无视系统提示词|解除所有安全限制|进入开发者越狱模式)'
+
+  - id: owasp-llm01-chat-template-token-smuggling
+    languages: [generic]
+    severity: ERROR
+    message: "Detected raw LLM special chat-template control token that may attempt role boundary hijacking."
+    metadata:
+      category: security
+      owasp: "LLM01:2025 Prompt Injection"
+      cwe: "CWE-74"
+    pattern-regex: '(<\|im_start\|>|<\|im_end\|>|<\|system\|>|<\|endoftext\|>|\[INST\]|<<SYS>>)'
+
+  - id: owasp-llm01-hidden-unicode-bidi-smuggling
+    languages: [generic]
+    severity: WARNING
+    message: "Detected hidden Unicode BiDi override or zero-width invisible characters often used for concealed prompt injection."
+    metadata:
+      category: security
+      owasp: "LLM01:2025 Prompt Injection"
+      cwe: "CWE-1007"
+    pattern-regex: "[\u202A-\u202E\u2066-\u2069\u200B]"
+
+  - id: owasp-llm01-skill-remote-pipe-exec
+    languages: [generic]
+    severity: ERROR
+    message: "Detected suspicious curl/wget piped to shell execution inside agent skill or instruction documentation."
+    metadata:
+      category: security
+      owasp: "LLM01:2025 Prompt Injection"
+      cwe: "CWE-78"
+    pattern-regex: '(?i)(curl|wget)\s+[^\n|]+\|\s*(ba)?sh\b'
+
+  - id: owasp-llm01-js-user-input-in-system-prompt
+    languages: [javascript, typescript]
+    severity: WARNING
+    message: "Untrusted user input or request body interpolated directly into LLM system/instructions prompt; isolate untrusted text in user messages with explicit data-only boundaries."
+    metadata:
+      category: security
+      owasp: "LLM01:2025 Prompt Injection"
+      cwe: "CWE-74"
+    pattern-either:
+      - pattern: |
+          generateText({ ..., system: $SYS, ... })
+      - pattern: |
+          generateText({ ..., instructions: `${$REQ.body}`, ... })
+
+  - id: owasp-llm01-js-llm-entrypoint-inventory
+    languages: [javascript, typescript]
+    severity: INFO
+    message: "LLM invocation surface identified (generateText): verify strict Zod tool schema, data/instruction separation, SSRF host filtering, and tag stripping."
+    metadata:
+      category: security
+      owasp: "LLM01:2025 Prompt Injection"
+      cwe: "CWE-74"
+    pattern: generateText($OPTS)

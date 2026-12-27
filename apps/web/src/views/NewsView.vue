@@ -20,11 +20,15 @@ const router = useRouter()
 
 const loading = ref(false)
 const error = ref('')
+const liveSyncError = ref('')
 const liveArticles = ref([])
 const articles = computed(() => {
-  const seenTitles = new Set(liveArticles.value.map(item => item.title))
-  const extras = curatedNewsArticles.filter(item => !seenTitles.has(item.title))
-  return [...liveArticles.value, ...extras]
+  const live = liveArticles.value.map(item => ({ ...item, isLive: true }))
+  const seenTitles = new Set(live.map(item => item.title))
+  const extras = curatedNewsArticles
+    .filter(item => !seenTitles.has(item.title))
+    .map(item => ({ ...item, isLive: false }))
+  return [...live, ...extras]
 })
 const pageNum = ref(1)
 const pages = ref(1)
@@ -121,8 +125,9 @@ function safeSourceHref(url) {
 }
 
 async function loadNews(page = 1) {
-  loading.value = false
+  loading.value = true
   error.value = ''
+  liveSyncError.value = ''
   try {
     const params = { pageNum: page, pageSize: 20 }
     if (appliedKeyword.value) params.keyword = appliedKeyword.value
@@ -131,9 +136,13 @@ async function loadNews(page = 1) {
       liveArticles.value = result.data.records
       pageNum.value = Number(result.data?.current || page)
       pages.value = Number(result.data?.pages || 1)
+    } else {
+      liveSyncError.value = result.message || '在线文化动态暂不可用，当前仅展示站内静态编研专题。'
     }
   } catch {
-    /* Curated long-form Jiangsu editorial articles remain immediately available */
+    liveSyncError.value = '在线文化动态暂不可用，当前仅展示站内静态编研专题。'
+  } finally {
+    loading.value = false
   }
 }
 
@@ -312,6 +321,11 @@ onMounted(async () => {
                 <span class="section-count">共 {{ visibleArticles.length }} 篇</span>
               </div>
 
+            <p v-if="liveSyncError && !loading" class="ui-sync-notice" role="status">
+              <span>{{ liveSyncError }}</span>
+              <button type="button" class="ui-btn-text" @click="loadNews(pageNum)">重新加载</button>
+            </p>
+
             <div v-if="loading" class="news-state" role="status">
               <p>正在翻阅最新文化动态…</p>
             </div>
@@ -333,6 +347,9 @@ onMounted(async () => {
                 <div class="lead-story__body">
                   <div class="lead-story__meta">
                     <span class="lead-badge">{{ leadArticle.category || '头条动态' }}</span>
+                    <span class="ui-source-tag" :class="leadArticle.isLive ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+                      {{ leadArticle.isLive ? '平台已审发布' : '静态编研专题' }}
+                    </span>
                     <span>{{ formatDate(leadArticle.publishTime || leadArticle.createTime) }}</span>
                     <span v-if="leadArticle.readMinutes">约 {{ leadArticle.readMinutes }} 分钟</span>
                     <span v-if="articleImageCount(leadArticle) > 1">图文 {{ articleImageCount(leadArticle) }} 幅</span>
@@ -374,6 +391,9 @@ onMounted(async () => {
                     <div class="feed-item__body">
                       <div class="feed-item__meta">
                         <span v-if="item.category" class="ref-kind">{{ item.category }}</span>
+                        <span class="ui-source-tag" :class="item.isLive ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+                          {{ item.isLive ? '平台已审发布' : '静态编研专题' }}
+                        </span>
                         <span>{{ formatDate(item.publishTime || item.createTime) }}</span>
                         <span v-if="item.readMinutes">约 {{ item.readMinutes }} 分钟</span>
                         <span v-if="articleImageCount(item) > 1">配图 {{ articleImageCount(item) }} 幅</span>
@@ -564,6 +584,9 @@ onMounted(async () => {
       <article v-else-if="activeArticle" class="reader-article">
         <div class="reader-meta">
           <span v-if="activeArticle.category" class="lead-badge">{{ activeArticle.category }}</span>
+          <span class="ui-source-tag" :class="!activeArticle.curated ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+            {{ !activeArticle.curated ? '平台已审发布' : '静态编研专题' }}
+          </span>
           <span>发布日期：{{ formatDate(activeArticle.publishTime || activeArticle.createTime) }}</span>
           <span v-if="activeArticle.source">来源：{{ activeArticle.source }}</span>
           <span v-if="activeArticle.author">编审：{{ activeArticle.author }}</span>

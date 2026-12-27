@@ -22,3 +22,25 @@ export function imageReviewStats(records) {
     imageReviewByElement: [...byElement.values()].sort((a, b) => b.reviewed - a.reviewed).slice(0, 12),
   }
 }
+
+// Aggregates AI generation call count, render count, tokens and estimated cost from [{ usage }].
+export function imageUsageStats(records) {
+  let aiGenerations = 0
+  let aiRenderCalls = 0
+  let aiTotalTokens = 0
+  let costSum = 0
+  for (const record of records || []) {
+    const usage = record?.usage
+    if (!usage || typeof usage !== 'object') continue
+    aiGenerations++
+    aiRenderCalls += Number(usage.renderCalls || 0)
+    aiTotalTokens += Number(usage.totalTokens || 0)
+    costSum += Number(usage.estimatedCostCny || 0)
+  }
+  return {
+    aiGenerations,
+    aiRenderCalls,
+    aiTotalTokens,
+    aiEstimatedCostCny: Math.round(costSum * 10000) / 10000,
+  }
+}

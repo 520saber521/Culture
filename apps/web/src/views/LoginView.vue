@@ -211,19 +211,37 @@
 
         <div class="form-footer-links">
           <span>登录即表示您同意我们的</span>
-          <button type="button" @click="showLegalNotice">服务条款</button>
+          <button type="button" @click="openLegalNotice('terms')">服务条款</button>
           <span>和</span>
-          <button type="button" @click="showLegalNotice">隐私政策</button>
+          <button type="button" @click="openLegalNotice('privacy')">隐私政策</button>
         </div>
       </section>
     </div>
+
+    <el-dialog
+      v-model="legalDialog.open"
+      :title="legalDialog.title"
+      width="min(640px, calc(100vw - 32px))"
+      class="legal-dialog"
+    >
+      <div class="legal-body">
+        <section v-for="section in legalDialog.sections" :key="section.heading">
+          <h3>{{ section.heading }}</h3>
+          <p>{{ section.body }}</p>
+        </section>
+      </div>
+      <template #footer>
+        <BrandButton serif @click="legalDialog.open = false">我已了解</BrandButton>
+      </template>
+    </el-dialog>
   </main>
 </template>
 
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
-import { ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus'
+import { ElDialog, ElForm, ElFormItem, ElInput, ElMessage } from 'element-plus'
+import 'element-plus/es/components/dialog/style/css'
 import 'element-plus/es/components/form/style/css'
 import 'element-plus/es/components/input/style/css'
 import 'element-plus/es/components/message/style/css'
@@ -389,8 +407,55 @@ function forgotPassword() {
 function thirdPartyLogin(provider) {
     ElMessage.info(`${provider}登录尚未接入，请使用账号密码登录。`)
 }
-function showLegalNotice() {
-    ElMessage.info('相关文档尚未发布，请联系平台管理员了解详情。')
+const legalDocuments = {
+    terms: {
+        title: '平台服务条款',
+        sections: [
+            {
+                heading: '1. 服务范围与账号使用',
+                body: '江苏文化传承与创新平台面向公众与创作者提供江苏十三市文化图鉴、非遗与传统艺术检索、文化动态浏览、个人作品发布及 AI 文创画室服务。请妥善保管账号密码及一次性恢复码，不得冒用他人身份或滥用自动化脚本调用接口。'
+            },
+            {
+                heading: '2. 用户上传与权利承诺',
+                body: '您在图库或作品管理页上传并公开展示的作品与评论，应确认已取得合法授权或系本人原创，不得上传侵权、违法违规或包含他人隐私的图片与文字。平台支持举报与审编下架机制，对核实违规的内容有权隐藏或处置。'
+            },
+            {
+                heading: '3. AI 文创画室规范',
+                body: 'AI 创作功能受每日额度与频率限制，生成图片自动携带模型水印并在站内标注「AI 生成」标识。请合理合规使用 AI 生成内容，不得将其冒充为真实历史文物照片或权威史料对外发布。'
+            },
+            {
+                heading: '4. 内容来源与免责说明',
+                body: '平台公开展示的静态编研目录与后端已审发布内容均注明来源或出处，供文化普及与创意参考；涉及学术研究、商业出版或线下演出安排，请以对应文博机构及官方公告为准。'
+            }
+        ]
+    },
+    privacy: {
+        title: '平台隐私政策',
+        sections: [
+            {
+                heading: '1. 信息收集的最小必要原则',
+                body: '注册与登录仅收集您主动提供的用户名、密码摘要及可选昵称、邮箱、手机号与个人简介；为兼容用户名登录，服务端仅使用不可逆哈希生成内部认证标识，不会向其他公开用户展示您的邮箱或手机号。'
+            },
+            {
+                heading: '2. 作品图片与私密内容隔离',
+                body: '作品图片存放于私有存储桶并通过短期签名链接访问。设为私密的作品仅本人与管理员在管理核验场景下可见；设为公开的作品将在公共图库与创作者主页展示，请勿上传包含个人私密信息、证件或敏感位置的照片。'
+            },
+            {
+                heading: '3. 文化护照与本地存储',
+                body: '游客浏览产生的阅读记忆与文化护照集章仅保存在当前浏览器本地；登录后您可自行选择是否将游客足迹合并同步至账号，导出的纪念卡与足迹长图不包含您的账号资料。'
+            },
+            {
+                heading: '4. 账号安全、删除与联系渠道',
+                body: '您可在「个人中心 → 账户设置」随时修改资料、更新密码、管理一次性恢复码或删除个人作品与搜索历史。如需账号注销、数据更正或隐私咨询，请联系平台管理员处理。'
+            }
+        ]
+    }
+}
+const legalDialog = ref({ open: false, title: '', sections: [] })
+
+function openLegalNotice(kind) {
+    const doc = legalDocuments[kind] || legalDocuments.terms
+    legalDialog.value = { open: true, title: doc.title, sections: doc.sections }
 }
 </script>
 
@@ -431,7 +496,11 @@ function showLegalNotice() {
 .auth-form :deep(.el-form-item) { margin-bottom: var(--sp-6); }.auth-form :deep(.el-input__wrapper) { height: 48px; box-sizing: border-box; padding: 0 12px 0 42px; background: var(--surface-card); border: 1px solid var(--border-control); border-radius: var(--radius-md); box-shadow: none; }.auth-form :deep(.el-input__wrapper:hover) { border-color: var(--ink-secondary); }.auth-form :deep(.el-input__wrapper.is-focus), .auth-form :deep(.is-error .el-input__wrapper) { border-color: var(--brand-red); box-shadow: 0 0 0 2px rgb(173 36 64 / 16%); }.auth-form :deep(.el-input__inner) { font-family: var(--brand-sans); font-size: 14px; color: var(--ink-primary); }.auth-form :deep(.el-input__inner::placeholder) { color: var(--ink-muted); }
 .form-options { display: flex; justify-content: space-between; align-items: center; margin: 0 0 var(--sp-6); font-size: 13px; }.remember-checkbox { display: flex; gap: var(--sp-2); align-items: center; color: var(--ink-secondary); cursor: pointer; }.remember-checkbox input { accent-color: var(--brand-red); width: 16px; height: 16px; margin: 0; }.checkmark { display: none; }.forgot-link { border: 0; padding: 4px 0; background: none; color: var(--brand-red); font: inherit; cursor: pointer; }.submit-btn { width: 100%; height: 48px; padding: 0 20px; }
 .submit-btn :deep(.brand-button__label) { padding-left: 32px; }
-.form-footer { margin-top: var(--sp-6); }.divider { display: flex; gap: var(--sp-4); align-items: center; margin-bottom: var(--sp-4); color: var(--ink-muted); font-size: 12px; }.divider:before, .divider:after { content: ''; height: 1px; flex: 1; background: var(--border-subtle); }.social-login { display: flex; gap: var(--sp-3); }.social-btn { flex: 1; display: flex; justify-content: center; align-items: center; gap: var(--sp-2); height: 40px; border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface-card); color: var(--ink-secondary); font-size: 13px; cursor: pointer; }.social-btn svg { width: 16px; height: 16px; }.social-btn:hover { border-color: var(--brand-red); color: var(--brand-red); }.form-footer-links { font-size: 12px; color: var(--ink-muted); text-align: center; margin-top: var(--sp-6); line-height: 1.8; }.form-footer-links button { border: 0; padding: 0 2px; background: none; color: var(--brand-red); font: inherit; cursor: pointer; }.tab-btn:focus-visible, .social-btn:focus-visible, .forgot-link:focus-visible, .form-footer-links button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
+.form-footer { margin-top: var(--sp-6); }.divider { display: flex; gap: var(--sp-4); align-items: center; margin-bottom: var(--sp-4); color: var(--ink-muted); font-size: 12px; }.divider:before, .divider:after { content: ''; height: 1px; flex: 1; background: var(--border-subtle); }.social-login { display: flex; gap: var(--sp-3); }.social-btn { flex: 1; display: flex; justify-content: center; align-items: center; gap: var(--sp-2); height: 40px; border: 1px solid var(--border-control); border-radius: var(--radius-sm); background: var(--surface-card); color: var(--ink-secondary); font-size: 13px; cursor: pointer; }.social-btn svg { width: 16px; height: 16px; }.social-btn:hover { border-color: var(--brand-red); color: var(--brand-red); }.form-footer-links { font-size: 12px; color: var(--ink-muted); text-align: center; margin-top: var(--sp-6); line-height: 1.8; }.form-footer-links button { border: 0; padding: 0 2px; background: none; color: var(--brand-red); font: inherit; cursor: pointer; }
+.legal-body { display: grid; gap: var(--sp-4); color: var(--ink-secondary); font-size: 14px; line-height: 1.75; }
+.legal-body h3 { margin: 0 0 var(--sp-1); font: 600 15px/1.4 var(--brand-serif); color: var(--ink-primary); }
+.legal-body p { margin: 0; }
+.tab-btn:focus-visible, .social-btn:focus-visible, .forgot-link:focus-visible, .form-footer-links button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px; }
 @media(max-width:1023px) { .brand-section { padding: var(--sp-6); }.form-section { padding: var(--sp-8) var(--sp-6); }.brand-title { font-size: 46px; }.vertical-note { font-size: 13px; padding: var(--sp-2) var(--sp-1); margin-right: 0; }.brand-eyebrow span:last-child { display: none; }.feature-text h4 { font-size: 14px; }.feature-item { padding: 0 var(--sp-2); }.garden-art img { height: auto; } }
 @media(max-width:767px) { .login-page { padding: calc(var(--brand-nav-height) + var(--sp-4)) var(--sp-4) var(--sp-8); }.login-container { max-width: 480px; grid-template-columns: 1fr; }.brand-section { padding: var(--sp-6); border-right: 0; border-bottom: 1px solid #bbc9b7; }.brand-eyebrow { margin-bottom: var(--sp-3); padding-bottom: var(--sp-2); }.brand-title { font-size: 38px; margin-bottom: var(--sp-3); line-height: 1.08; }.brand-title br { display: block; }.vertical-note { display: none; }.brand-subtitle { font-size: 12px; letter-spacing: 0; }.garden-art, .brand-features { display: none; }.form-section { padding: var(--sp-6); }.form-title { font-size: 34px; }.form-header { margin-bottom: var(--sp-4); }.form-eyebrow { margin-bottom: var(--sp-4); }.form-footer-links { margin-top: var(--sp-6); } }
 @media(max-width:360px) { .brand-title { font-size: 34px; }.brand-section, .form-section { padding-left: var(--sp-4); padding-right: var(--sp-4); } }

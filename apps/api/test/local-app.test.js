@@ -160,6 +160,7 @@ test('publishing a work from an AI generation enforces ownership and copies into
     assert.equal(gallery.body.data.records[0].culturalElement, '苏州')
     const work = gallery.body.data.records[0]
     assert.equal(work.atlasItemId, 'suzhou-humble-garden')
+    assert.equal(work.aiGenerated, true)
     const target = { targetType: 'work', targetId: work.id }
     const post = async (path, body = {}) => {
       const res = await req2(path, 'POST', body, t2)
@@ -176,5 +177,35 @@ test('publishing a work from an AI generation enforces ownership and copies into
     assert.equal((await req2('/api/collections/work', 'GET', null, t2)).body.data.total, 0)
     const saved = JSON.parse(readFileSync(join(dir, 'data.json'), 'utf8'))
     for (const key of ['likes', 'collections', 'comments']) assert.deepEqual(saved[key], [])
+  } finally { rmSync(dir, { recursive: true, force: true }) }
+})
+
+test('local news endpoints sanitize stored HTML on read (R3)', async () => {
+  const dir = mkdtempSync(join(tmpdir(), 'cultural-news-xss-'))
+  try {
+    createLocalApp(dir)
+    const dbFile = join(dir, 'data.json')
+    const data = JSON.parse(readFileSync(dbFile, 'utf8'))
+    data.news.push({
+      id: 9,
+      title: '测试安全新闻',
+      summary: '摘要',
+      content: '<h2>小节</h2><script>alert(1)</script><p onclick="evil()">安全正文</p><img src=x onerror=alert(1)>',
+      status: 1,
+      deleted: false,
+      viewCount: 0,
+      createTime: new Date().toISOString(),
+    })
+    writeFileSync(dbFile, JSON.stringify(data, null, 2))
+    const app = createLocalApp(dir)
+    const listRes = await app.request('/api/news/list')
+    const listBody = await listRes.json()
+    assert.equal(listRes.status, 200)
+    assert.equal(listBody.data.records[0].content, '<h2>小节</h2><p>安全正文</p>')
+
+    const detailRes = await app.request('/api/news/detail/9')
+    const detailBody = await detailRes.json()
+    assert.equal(detailRes.status, 200)
+    assert.equal(detailBody.data.content, '<h2>小节</h2><p>安全正文</p>')
   } finally { rmSync(dir, { recursive: true, force: true }) }
 })

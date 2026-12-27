@@ -1,158 +1,30 @@
-# utils 文件夹说明
+# `apps/web/src/utils` 工具层说明
 
-## 目录结构
+本目录承载前端与后端 API 通信、会话令牌刷新、文化护照状态与导出、详情路由恢复及通用辅助函数。
 
-```
-utils/
-├── helpers/           # 通用工具函数
-├── api/               # API 调用封装
-├── constants/         # 常量定义
-├── storage/           # 本地存储管理
-├── animation/         # 动画工具
-├── validator/         # 验证工具
-└── README.md          # 本说明文件
-```
+## 实际目录结构
 
-## 各模块功能说明
-
-### 1. helpers 模块
-
-**文件**: `helpers/index.js`
-
-**功能**: 提供通用工具函数，包括：
-- 日期格式化函数
-- 字符串处理函数
-- 数字处理函数
-- 数组处理函数
-- 防抖和节流函数
-- 深拷贝函数
-- 唯一 ID 生成函数
-- 空值检查函数
-
-**使用示例**:
-
-```javascript
-import { formatDate, debounce } from './helpers';
-
-// 格式化日期
-const formattedDate = formatDate(new Date(), 'YYYY-MM-DD HH:mm:ss');
-
-// 使用防抖函数
-const debouncedFunc = debounce(() => {
-  console.log('执行操作');
-}, 1000);
+```text
+apps/web/src/utils/
+├── api/
+│   ├── request.js         # 统一 fetch 封装、Bearer 令牌注入、401 并发共享刷新（pendingRefresh）
+│   ├── index.js           # 认证、城市、传统艺术、作品、收藏、评论、搜索、创作者与后台 API 聚合
+│   ├── heritage.js        # 非遗文化列表/详情/分类接口封装
+│   ├── art.js             # 传统艺术列表/详情接口封装
+│   ├── celebrity.js       # 历史名人列表/详情接口封装
+│   └── news.js            # 文化动态列表/详情接口封装
+├── constants/index.js     # 路由路径、分类、主题与配置常量
+├── helpers/index.js       # 日期、字符串、数组、防抖节流、深拷贝等通用工具
+├── storage/index.js       # localStorage / sessionStorage 封装与用户/画室/偏好存储
+├── culturePassport.js     # 十三市文化护照印章与深游进度纯函数计算、记录合并与容错
+├── passportPrint.js       # 城市纪念卡与十三城足迹长图 Canvas PNG 导出
+├── useDetailRoute.js      # `?id=` 详情直达与刷新恢复组合式函数（区分静态 ID 与数字 ID）
+├── usePassport.js         # 护照响应式状态、游客足迹导入与 `POST /api/passport/sync` 同步
+└── README.md              # 本说明文件
 ```
 
-### 2. api 模块
+## 核心开发约束
 
-**文件**: `api/index.js`
-
-**功能**: 封装 API 请求，包括：
-- 基础请求方法（GET, POST, PUT, DELETE）
-- 江苏文化数据相关 API
-- AI 设计相关 API
-- 统一错误处理
-
-**使用示例**:
-
-```javascript
-import { culturalApi, aiApi } from './api';
-
-// 获取历史名人列表
-const celebrities = await culturalApi.getCelebritiesList({ page: 1, limit: 10 });
-
-// 生成文化图像
-const image = await aiApi.generateImage({ prompt: '江苏文化', style: '中国风' });
-```
-
-### 3. constants 模块
-
-**文件**: `constants/index.js`
-
-**功能**: 定义项目中使用的常量，包括：
-- 路由路径常量
-- 文化分类常量
-- API 端点常量
-- 颜色主题常量
-- 动画配置常量
-- 存储键名常量
-- 响应式断点常量
-- 页面标题常量
-
-**使用示例**:
-
-```javascript
-import { ROUTES, COLORS } from './constants';
-
-// 使用路由路径
-router.push(ROUTES.CELEBRITIES);
-
-// 使用颜色常量
-const style = {
-  backgroundColor: COLORS.PRIMARY,
-  color: COLORS.ACCENT
-};
-```
-
-### 4. storage 模块
-
-**文件**: `storage/index.js`
-
-**功能**: 封装本地存储操作，包括：
-- localStorage 操作
-- sessionStorage 操作
-- 用户信息存储
-- 设计历史存储
-- 文化偏好存储
-
-**使用示例**:
-
-```javascript
-import { userStorage, designStorage } from './storage';
-
-// 保存用户信息
-userStorage.saveUserInfo({ username: '张三', avatar: 'avatar.jpg' });
-
-// 检查是否登录
-const isLoggedIn = userStorage.isLoggedIn();
-
-// 添加设计历史
- designStorage.addDesignHistory({ id: 1, name: '文化海报' });
-```
-
-### 5. animation 模块
-
-**功能**: 提供动画相关工具函数，包括：
-- 滚动动画辅助函数
-- 元素进入视口检测
-- 缓动函数定义
-- 动画配置
-
-### 6. validator 模块
-
-**功能**: 提供验证相关工具函数，包括：
-- 表单验证函数
-- 数据格式验证
-- 输入验证规则
-
-## 命名规范
-
-1. **文件命名**: 使用小写字母，单词之间用连字符 `-` 分隔
-2. **函数命名**: 使用驼峰命名法，如 `formatDate`
-3. **常量命名**: 使用大写字母，单词之间用下划线 `_` 分隔，如 `COLORS.PRIMARY`
-4. **变量命名**: 使用驼峰命名法，如 `userInfo`
-
-## 开发规范
-
-1. **函数单一职责**: 每个函数只负责一个具体功能
-2. **详细的 JSDoc 注释**: 每个函数都要有完整的注释
-3. **错误处理**: 所有可能的错误都要进行捕获和处理
-4. **测试覆盖**: 为核心函数编写单元测试，覆盖率不低于 80%
-5. **代码风格**: 遵循项目的代码风格规范
-
-## 维护指南
-
-1. **添加新工具函数**: 在相应的模块中添加，并更新本说明文件
-2. **修改现有函数**: 确保向后兼容，或在重大变更时更新版本
-3. **测试**: 每次修改后运行测试，确保功能正常
-4. **文档**: 保持文档与代码同步更新
+1. **所有业务网络请求必须走 `api/request.js`**：复用 `VITE_API_BASE_URL` 解析、FormData 边界自动处理与并发 401 令牌轮换逻辑；禁止在视图层自行硬编码后端域名。
+2. **存储容错**：读取 `localStorage` / `sessionStorage` 必须做好 `try/catch` 兜底，隐私模式或损坏 JSON 不得阻断页面渲染（参见 `usePassport.js` 与 `storage/index.js`）。
+3. **测试要求**：修改本目录任意工具模块时，须同步维护 `apps/web/src/utils/__tests__/` 与 `apps/web/src/data/atlas/passport.test.mjs` 对应单元测试，并通过根目录 `npm test`。

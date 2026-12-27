@@ -1,7 +1,7 @@
 <template>
   <figure class="culture-media" :class="[`media-${role}`, `media-${item?.featureType || 'hero'}`]" :data-media-slot="media.key">
     <template v-if="media.src && !failed">
-      <img v-media-guard :src="media.src" :alt="media.alt" :class="{ 'is-blended': isPortraitArt }" loading="lazy" :fetchpriority="role === 'hero' ? 'high' : 'auto'" @error="failed = true" />
+      <img v-media-guard :src="media.src" :alt="media.alt" :class="{ 'is-blended': isPortraitArt }" :style="{ objectPosition: media.position || '50% 50%' }" loading="lazy" :fetchpriority="role === 'hero' ? 'high' : 'auto'" @error="failed = true" />
     </template>
     <div v-else class="culture-media-placeholder">
       <span class="media-overline">{{ item ? `${item.city || ''} / ${category}` : 'JIANGSU / 城市风物' }}</span>

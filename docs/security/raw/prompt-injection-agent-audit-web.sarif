@@ -1,0 +1,84 @@
+{
+  "$schema": "https://raw.githubusercontent.com/oasis-tcs/sarif-spec/master/Schemata/sarif-schema-2.1.0.json",
+  "version": "2.1.0",
+  "runs": [
+    {
+      "tool": {
+        "driver": {
+          "name": "agent-audit",
+          "version": "0.20.0",
+          "informationUri": "https://github.com/anthropics/agent-audit",
+          "organization": "Agent Security Suite",
+          "rules": [
+            {
+              "id": "AGENT-004",
+              "name": "Hardcoded Credentials",
+              "shortDescription": {
+                "text": "Hardcoded Credentials"
+              },
+              "fullDescription": {
+                "text": "Found Generic Secret/Password"
+              },
+              "defaultConfiguration": {
+                "level": "error"
+              },
+              "properties": {
+                "security-severity": "7.5",
+                "owasp-agentic-id": "ASI-04",
+                "tags": [
+                  "external/cwe/cwe-798",
+                  "OWASP-Agentic-ASI-04",
+                  "credential_exposure"
+                ]
+              },
+              "help": {
+                "text": "Use environment variables or a secrets manager",
+                "markdown": "Use environment variables or a secrets manager"
+              }
+            }
+          ]
+        }
+      },
+      "invocations": [
+        {
+          "executionSuccessful": true,
+          "commandLine": "agent-audit scan",
+          "startTimeUtc": "2026-12-27T09:50:38.195668Z",
+          "endTimeUtc": "2026-12-27T09:50:38.195668Z"
+        }
+      ],
+      "results": [
+        {
+          "ruleId": "AGENT-004",
+          "level": "error",
+          "message": {
+            "text": "Found Generic Secret/Password"
+          },
+          "locations": [
+            {
+              "physicalLocation": {
+                "artifactLocation": {
+                  "uri": "e:/code/Cultural/apps/web/src/utils/api/index.js"
+                },
+                "region": {
+                  "startLine": 21,
+                  "endLine": 21,
+                  "startColumn": 8,
+                  "endColumn": 31
+                }
+              }
+            }
+          ],
+          "fingerprints": {
+            "primary": "6672bfea5da61a40"
+          },
+          "properties": {
+            "confidence": 0.7,
+            "cwe": "CWE-798",
+            "owasp": "ASI-04"
+          }
+        }
+      ]
+    }
+  ]
+}

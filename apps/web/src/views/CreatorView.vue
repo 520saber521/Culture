@@ -90,7 +90,7 @@ watch(() => route.params.id, () => { creator.value = null; load() }, { immediate
                 <span>影像待补</span>
               </div>
               <div class="work-body">
-                <h3>{{ work.title }}</h3>
+                <h3>{{ work.title }} <span v-if="work.aiGenerated || work.prompt" class="ui-source-tag ui-source-tag--ai">AI 生成</span></h3>
                 <p v-if="work.description">{{ work.description }}</p>
               </div>
             </article>

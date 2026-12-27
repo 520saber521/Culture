@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { adminContent, requireEditor, requireReviewer, reviewActions, roleChange, statusFilter, transition, editorialBody, reportSchema } from './editorial.js'
+import { adminContent, requireEditor, requireReviewer, reviewActions, roleChange, statusFilter, transition, editorialBody, reportSchema, cleanContent } from './editorial.js'
 import { validateMarks } from './passport.js'
 import { randomBytes, randomUUID, createHmac, scryptSync, timingSafeEqual } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync, renameSync, unlinkSync } from 'node:fs'
@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 import { Hono } from 'hono'
 import { cors } from 'hono/cors'
 import { generateImage, imageRequest } from './image-generation.js'
-import { imageReviewStats } from './image-review-stats.js'
+import { imageReviewStats, imageUsageStats } from './image-review-stats.js'
 import { generationResponse } from './generation-response.js'
 import { atlasItemId, camelize, jsonObject, pageParams, snakeObject } from './lib.js'
 
@@ -66,7 +66,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   const activeComment = item => (item.status ?? 1) === 1 && !item.deleted
   const present = (c, work) => {
     const user = db.users.find((item) => item.id === work.userId)
-    return { ...work, imageUrl: signedUrl(c, work.imagePath), userNickname: user?.nickname || user?.username || '用户', userAvatar: user?.avatar || null, userId: work.userId, isPublic: work.isPublic, likeCount: db.likes.filter((item) => item.type === 'work' && item.targetId === work.id).length, collectCount: db.collections.filter((item) => item.type === 'work' && item.targetId === work.id).length, commentCount: db.comments.filter((item) => activeComment(item) && item.targetType === 'work' && item.targetId === work.id).length }
+    return { ...work, aiGenerated: Boolean(work.prompt && String(work.prompt).trim()), imageUrl: signedUrl(c, work.imagePath), userNickname: user?.nickname || user?.username || '用户', userAvatar: user?.avatar || null, userId: work.userId, isPublic: work.isPublic, likeCount: db.likes.filter((item) => item.type === 'work' && item.targetId === work.id).length, collectCount: db.collections.filter((item) => item.type === 'work' && item.targetId === work.id).length, commentCount: db.comments.filter((item) => activeComment(item) && item.targetType === 'work' && item.targetId === work.id).length }
   }
   const ownedPath = (user, path) => typeof path === 'string' && new RegExp(`^${user.id}/[a-f0-9-]+\\.(jpg|png|webp)$`).test(path)
   const activeWork = (item) => item && item.status !== 2
@@ -83,17 +83,19 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   }]))
   const configFor = name => Object.hasOwn(contentTypes, name) ? contentTypes[name] : name === 'city-features' ? contentTypes.cityFeatures : null
   const published = item => item.status === 1 && !item.deleted
-  const publicContent = ({ reviewMessage, submittedBy, updatedBy, ...item }) => item
-  const visible = items => items.filter(published).map(publicContent)
+  const publicContent = ({ reviewMessage, submittedBy, updatedBy, ...item }, sanitizeHtmlBody = false) => (
+    sanitizeHtmlBody && item.content != null ? { ...item, content: cleanContent(item.content) } : item
+  )
+  const visible = (items, sanitizeHtmlBody = false) => items.filter(published).map(item => publicContent(item, sanitizeHtmlBody))
   const publicTarget = (type, id) => {
     if (type === 'work') return publicWork(id)
     const source = { heritage: db.heritage, art: db.arts, celebrity: db.celebrities, news: db.news }[type]
-    return source && visible(source).find((item) => item.id === Number(id))
+    return source && visible(source, type === 'news').find((item) => item.id === Number(id))
   }
   const publicComment = id => db.comments.find(item => item.id === id && activeComment(item) && publicTarget(item.targetType, item.targetId))
-  const filterContent = (items, c) => {
+  const filterContent = (items, c, sanitizeHtmlBody = false) => {
     const keyword = String(c.req.query('keyword') || '').trim().toLowerCase().slice(0, 100)
-    return visible(items).filter((item) => {
+    return visible(items, sanitizeHtmlBody).filter((item) => {
       for (const field of ['category','city','dynasty','featureType','type']) if (c.req.query(field) && String(item[field] || '') !== c.req.query(field)) return false
       for (const field of ['categoryId','cityId']) if (c.req.query(field) && String(item[field] || '') !== c.req.query(field)) return false
       for (const field of ['isHot','isTop']) if (c.req.query(field) != null && Boolean(item[field]) !== (c.req.query(field) === 'true')) return false
@@ -106,7 +108,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     if (!item) throw error(404, '内容不存在')
     item.viewCount = (item.viewCount || 0) + 1
     save()
-    return reply(c, publicContent(item))
+    return reply(c, publicContent(item, config.key === 'news'))
   }
 
   app.get('/api/health', (c) => reply(c, { status: 'ok', mode: 'local' }))
@@ -132,13 +134,17 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     auth(c)
     const request = imageRequest(c, await jsonObject(c))
     return generationResponse(c, async (onStage) => {
-      const { format, encoded, alternate, plan } = await generateImage(request, onStage)
+      const { format, encoded, alternate, plan, usage, aiGenerated } = await generateImage(request, onStage)
+      const now = new Date().toISOString()
+      db.metricEvents.push({ type: 'image_generation', usage, createTime: now })
       if (plan?.review) {
-        db.metricEvents.push({ type: 'image_review', review: plan.review, elementIds: plan.elementIds ?? [], createTime: new Date().toISOString() })
-        save()
+        db.metricEvents.push({ type: 'image_review', review: plan.review, elementIds: plan.elementIds ?? [], createTime: now })
       }
+      save()
       return {
         url: `data:${format};base64,${encoded}`,
+        aiGenerated: Boolean(aiGenerated),
+        usage,
         ...(alternate ? { alternateUrl: `data:${alternate.format};base64,${alternate.encoded}` } : {}),
         ...(plan ? { plan } : {}),
       }
@@ -241,7 +247,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     if (!ownedPath(user, path) || !existsSync(join(root, 'images', path)) || db.works.some((item) => item.imagePath === path)) throw error(400, '请使用本人新上传的图片')
     const title = String(body.title || '').trim()
     if (!title || title.length > 200) throw error(400, '作品名称应为 1-200 字')
-    const work = { id: nextId(db.works), userId: user.id, title, atlasItemId: atlasItemId(body.atlasItemId), culturalElement: String(body.culturalElement || '').slice(0, 100), description: String(body.description || '').slice(0, 1000), imagePath: path, category: body.category || '', tags: Array.isArray(body.tags) ? body.tags.slice(0, 5) : [], isPublic: body.isPublic !== false, allowDownload: body.allowDownload === true, status: 1, createTime: new Date().toISOString(), viewCount: 0 }
+    const work = { id: nextId(db.works), userId: user.id, title, atlasItemId: atlasItemId(body.atlasItemId), prompt: String(body.prompt || '').slice(0, 2000), culturalElement: String(body.culturalElement || '').slice(0, 100), description: String(body.description || '').slice(0, 1000), imagePath: path, category: body.category || '', tags: Array.isArray(body.tags) ? body.tags.slice(0, 5) : [], isPublic: body.isPublic !== false, allowDownload: body.allowDownload === true, status: 1, createTime: new Date().toISOString(), viewCount: 0 }
     db.works.push(work)
     db.metricEvents.push({ type: 'work_save', succeeded: true, createTime: new Date().toISOString() })
     save()
@@ -362,7 +368,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   for (const type of ['work', 'heritage', 'art', 'celebrity', 'news']) app.get(`/api/collections/${type}`, (c) => {
     const { user } = auth(c)
     const source = { work: db.works, heritage: db.heritage, art: db.arts, celebrity: db.celebrities, news: db.news }[type]
-    const records = db.collections.filter((item) => item.userId === user.id && item.type === type).map((item) => source.find((entry) => entry.id === item.targetId)).filter((item) => item && (type === 'work' ? item.isPublic && activeWork(item) : item.status === 1 && !item.deleted)).map((item) => type === 'work' ? present(c, item) : publicContent(item))
+    const records = db.collections.filter((item) => item.userId === user.id && item.type === type).map((item) => source.find((entry) => entry.id === item.targetId)).filter((item) => item && (type === 'work' ? item.isPublic && activeWork(item) : item.status === 1 && !item.deleted)).map((item) => type === 'work' ? present(c, item) : publicContent(item, type === 'news'))
     return reply(c, page(records, c))
   })
   app.get('/api/comments/list', (c) => {
@@ -407,11 +413,11 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
   app.get('/api/city-features/list', (c) => reply(c, page(filterContent(db.cityFeatures, c), c)))
   for (const [route, type] of Object.entries({ heritage: 'heritage', arts: 'arts', 'traditional-arts': 'arts', celebrities: 'celebrities', news: 'news' })) {
     const config = contentTypes[type]
-    app.get(`/api/${route}/list`, (c) => reply(c, page(filterContent(db[type], c), c)))
+    app.get(`/api/${route}/list`, (c) => reply(c, page(filterContent(db[type], c, type === 'news'), c)))
     app.get(`/api/${route}/detail/:id`, (c) => contentDetail(c, config))
   }
   for (const [route, type] of Object.entries({ heritage: 'heritage', art: 'arts', celebrity: 'celebrities', news: 'news' })) {
-    app.get(`/api/${route}`, (c) => reply(c, page(filterContent(db[type], c), c)))
+    app.get(`/api/${route}`, (c) => reply(c, page(filterContent(db[type], c, type === 'news'), c)))
     app.get(`/api/${route}/:id`, (c) => contentDetail(c, contentTypes[type]))
   }
   app.post('/api/heritage/like/:id', (c) => {
@@ -588,7 +594,7 @@ export function createLocalApp(root = fileURLToPath(new URL('../.local-data', im
     const count = items => items.filter(item => !item.deleted).length
     const since = Date.now() - 7 * 86400000
     const recent = db.metricEvents.filter((item) => Date.parse(item.createTime) >= since)
-    return reply(c, { counts: { profiles: db.users.length, heritage: count(db.heritage), traditional_arts: count(db.arts), celebrities: count(db.celebrities), news: count(db.news), city_features: count(db.cityFeatures), user_works: db.works.length, comments: db.comments.length }, last7Days: { searchRequests: recent.filter((item) => item.type === 'search').length, searchWithResults: recent.filter((item) => item.type === 'search' && item.succeeded).length, workSaveAttempts: recent.filter((item) => item.type === 'work_save').length, workSaveSucceeded: recent.filter((item) => item.type === 'work_save' && item.succeeded).length, ...imageReviewStats(recent.filter((item) => item.type === 'image_review')) } })
+    return reply(c, { counts: { profiles: db.users.length, heritage: count(db.heritage), traditional_arts: count(db.arts), celebrities: count(db.celebrities), news: count(db.news), city_features: count(db.cityFeatures), user_works: db.works.length, comments: db.comments.length }, last7Days: { searchRequests: recent.filter((item) => item.type === 'search').length, searchWithResults: recent.filter((item) => item.type === 'search' && item.succeeded).length, workSaveAttempts: recent.filter((item) => item.type === 'work_save').length, workSaveSucceeded: recent.filter((item) => item.type === 'work_save' && item.succeeded).length, ...imageReviewStats(recent.filter((item) => item.type === 'image_review')), ...imageUsageStats(recent.filter((item) => item.type === 'image_generation')) } })
   })
   app.notFound((c) => c.json({ code: 404, message: '接口不存在', data: null, timestamp: Date.now() }, 404))
   return app

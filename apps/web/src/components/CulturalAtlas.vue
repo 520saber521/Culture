@@ -1,9 +1,9 @@
 <template>
-  <div ref="root" class="cultural-atlas" :class="{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus }" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]" @pointermove.passive="clouds?.scatter($event)" @pointerleave="clouds?.settle()">
-    <AtlasLandscape />
-    <component v-if="mapView" :is="mapView" :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event">
+  <div ref="root" class="cultural-atlas" :class="[{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus, 'atlas-night': activeMood.isDark }, `atlas-mood-${activeMood.id}`]" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]" @pointermove.passive="clouds?.scatter($event)" @pointerleave="clouds?.settle()">
+    <AtlasLandscape :mood="lightMood" />
+    <component v-if="mapView" :is="mapView" :mood="lightMood" :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event">
       <template #clouds>
-        <AtlasClouds ref="clouds" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
+        <AtlasClouds ref="clouds" :mood="lightMood" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
       </template>
     </component>
     <div v-else-if="phase === 'overview'" class="map-pending" role="status">
@@ -11,11 +11,58 @@
       <span v-else>正在展开江苏地图…</span>
     </div>
     <div class="overview-ui" :inert="phase !== 'overview' || !active">
+      <div v-if="!waterFocus" class="atmosphere-bar" aria-label="天色与节气">
+        <div class="mood-group" role="group" aria-label="地图天色光照">
+          <button
+            v-for="preset in moodOptions"
+            :key="preset.id"
+            type="button"
+            class="mood-btn"
+            :class="{ active: lightMood === preset.id }"
+            :aria-pressed="lightMood === preset.id"
+            :title="`${preset.name}（${preset.shichen}）· ${preset.note}`"
+            @click="setMood(preset.id)"
+          >
+            {{ preset.name }}
+          </button>
+        </div>
+        <span class="atmosphere-sep" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="shichen-btn"
+          :class="{ synced: lightMood === currentShichen.mood }"
+          :title="`当前${currentShichen.name}（${currentShichen.alias}），点击切换至「${shichenMoodName}」`"
+          @click="syncToShichen"
+        >
+          {{ currentShichen.name }}
+        </button>
+        <span class="atmosphere-sep" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="solar-trigger-btn"
+          :class="{ active: solarOpen }"
+          :aria-expanded="solarOpen"
+          aria-label="展开或收起今日节气风物签"
+          @click="solarOpen = !solarOpen"
+        >
+          <span class="solar-dot" aria-hidden="true">{{ todayTermName }}</span>
+          <span>节气签</span>
+        </button>
+      </div>
+      <div v-if="solarOpen && !waterFocus" class="atlas-solar-popover">
+        <SolarTermSlip
+          variant="popover"
+          :dark="activeMood.isDark"
+          @close="solarOpen = false"
+          @open-entry="openSolarEntry"
+          @apply-mood="applySolarMood"
+        />
+      </div>
       <nav class="water-entries" aria-label="水系近景">
         <span>观水</span><button v-for="(story,id) in waterStories" :key="id" :ref="el=>waterButtons[id]=el" :aria-pressed="waterFocus===id" @click="openWater(id)">{{ story.name }}</button>
         <button v-if="waterFocus" class="water-return" @click="closeWater">← 返回全省</button>
       </nav>
-      <section v-if="waterFocus" class="water-story" aria-labelledby="water-story-title" aria-live="polite">
+      <section v-if="waterFocus" class="water-story" aria-labelledby="water-story-title" aria-live="polite" data-atlas-scroll>
         <span class="eyebrow">水岸手记 / {{ waterFocus==='taihu' ? 'TAIHU' : 'YANGTZE' }}</span>
         <h2 id="water-story-title">{{ waterStories[waterFocus].title }}</h2>
         <h3>{{ waterStories[waterFocus].subtitle }}</h3>
@@ -242,6 +289,9 @@ import AtlasLandscape from './AtlasLandscape.vue'
 import AtlasClouds from './AtlasClouds.vue'
 import BrandButton from './BrandButton.vue'
 import PavilionFilm from './PavilionFilm.vue'
+import SolarTermSlip from './SolarTermSlip.vue'
+import { ATLAS_MOOD_ORDER, ATLAS_MOODS, getShichen, isValidMood, loadSavedMood, resolveMood, saveMood } from '@/data/atlas/lighting'
+import { getTodayAlmanac } from '@/data/atlas/solar-terms'
 import { pavilions } from '@/data/atlas/pavilions'
 import { waterStories } from '@/data/atlas/water-stories'
 import CityMuseumLinks from './CityMuseumLinks.vue'
@@ -279,8 +329,40 @@ function enterPavilion() {
 }
 const mapRef=ref(null),root=ref(null),cityPanel=ref(null),detailPanel=ref(null),cityBack=ref(null),detailBack=ref(null)
 const clouds = ref(null)
+const moodOptions = ATLAS_MOOD_ORDER.map(id => ATLAS_MOODS[id])
+const initialMood = isValidMood(route.query.mood) ? route.query.mood : (loadSavedMood(storage) || 'noon')
+const lightMood = ref(initialMood)
+const activeMood = computed(() => resolveMood(lightMood.value))
+const currentShichen = ref(getShichen(new Date()))
+const shichenMoodName = computed(() => resolveMood(currentShichen.value.mood).name)
+const todayTermName = ref(getTodayAlmanac(new Date()).term.name)
+const solarOpen = ref(false)
+let atmosphereTimer = null
+function setMood(id) {
+  if (!isValidMood(id)) return
+  lightMood.value = id
+  saveMood(storage, id)
+}
+function syncToShichen() {
+  currentShichen.value = getShichen(new Date())
+  setMood(currentShichen.value.mood)
+  announce(`已随此时「${currentShichen.value.name}」切至${shichenMoodName.value}`)
+}
+function applySolarMood(id) {
+  setMood(id)
+  announce(`已切至「${resolveMood(id).name}」天色`)
+}
+function openSolarEntry({ cityId, itemId }) {
+  if (phase.value !== 'overview') return
+  solarOpen.value = false
+  const targetCity = cities.find(c => c.id === cityId)
+  const targetItem = targetCity?.items.find(entry => entry.id === itemId)
+  if (!targetCity) return
+  if (targetItem) pendingDiscovery = targetItem
+  enterCity({ id: targetCity.id })
+}
 const waterFocus=ref(null),waterButtons={}
-function openWater(id){if(phase.value!=='overview'||!props.active||!waterStories[id])return;waterFocus.value=id;hover.value=null;indexOpen.value=false}
+function openWater(id){if(phase.value!=='overview'||!props.active||!waterStories[id])return;solarOpen.value=false;waterFocus.value=id;hover.value=null;indexOpen.value=false}
 function closeWater(){const id=waterFocus.value;waterFocus.value=null;nextTick(()=>waterButtons[id]?.focus({preventScroll:true}))}
 const theme=ref('all'),hover=ref(null),city=ref(null),item=ref(null),phase=ref('overview'),revealCity=ref(false),indexOpen=ref(false),reduced=ref(false)
 const pavilion = computed(() => pavilions[city.value?.id])
@@ -349,10 +431,10 @@ let timers=new Set(),lastCityTrigger=null,lastItemTrigger=null,detailOrigin=null
 function later(fn,ms){const id=setTimeout(()=>{timers.delete(id);if(!disposed)fn()},reduced.value?30:ms);timers.add(id)}
 watch(phase, value => {
   emit('navigation-lock', value !== 'overview')
-  if (value !== 'overview') waterFocus.value = null
+  if (value !== 'overview') { waterFocus.value = null; solarOpen.value = false }
   if (props.active && (value === 'overview' || value === 'leaving')) loadMap()
 })
-watch(()=>props.active,value=>{if(!value)waterFocus.value=null})
+watch(()=>props.active,value=>{if(!value){waterFocus.value=null;solarOpen.value=false}})
 async function enterCity({id,x,y}){
   const epoch=navigationEpoch
   if(phase.value!=='overview')return
@@ -502,10 +584,10 @@ watch(()=>props.active,active=>{
   animation?.cancel();portalAnimation?.cancel();item.value=null;city.value=null;phase.value='overview';revealCity.value=false;restoring=false
 })
 function trapFocus(event){const nodes=[...detailPanel.value.querySelectorAll('button,a[href]')];const first=nodes[0],last=nodes.at(-1);if(event.shiftKey&&document.activeElement===first){event.preventDefault();last.focus()}else if(!event.shiftKey&&document.activeElement===last){event.preventDefault();first.focus()}}
-function keydown(event){if(props.active&&!document.fullscreenElement&&event.key==='Escape'){event.preventDefault();if(waterFocus.value)closeWater();else back()}}
+function keydown(event){if(props.active&&!document.fullscreenElement&&event.key==='Escape'){event.preventDefault();if(solarOpen.value)solarOpen.value=false;else if(waterFocus.value)closeWater();else back()}}
 function motionChange(){reduced.value=mq.matches}
-onMounted(()=>{mq=matchMedia('(prefers-reduced-motion: reduce)');motionChange();mq.addEventListener('change',motionChange);window.addEventListener('keydown',keydown);applyRoute()})
-onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.value);clearTimeout(readingTimer);clearTimeout(noticeTimer);clearDiscoveryHighlight();disposed=true;timers.forEach(clearTimeout);animation?.cancel();portalAnimation?.cancel();mq?.removeEventListener('change',motionChange);window.removeEventListener('keydown',keydown);emit('navigation-lock',false)})
+onMounted(()=>{mq=matchMedia('(prefers-reduced-motion: reduce)');motionChange();mq.addEventListener('change',motionChange);window.addEventListener('keydown',keydown);applyRoute();atmosphereTimer=window.setInterval(()=>{currentShichen.value=getShichen(new Date());todayTermName.value=getTodayAlmanac(new Date()).term.name},60000)})
+onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.value);clearTimeout(readingTimer);clearTimeout(noticeTimer);clearInterval(atmosphereTimer);clearDiscoveryHighlight();disposed=true;timers.forEach(clearTimeout);animation?.cancel();portalAnimation?.cancel();mq?.removeEventListener('change',motionChange);window.removeEventListener('keydown',keydown);emit('navigation-lock',false)})
 </script>
 <style scoped>
 .map-pending { position:absolute; top:45%; left:50%; transform:translateX(-50%); z-index:3; color:var(--brand-deep-green); font-family:var(--brand-serif); }
@@ -1471,5 +1553,299 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   .featured-copy { padding: var(--sp-4); }
   .collection-grid { grid-template-columns: 1fr; gap: var(--sp-6); }
   .detail-crumb { display: none; }
+}
+
+/* Time-of-day atmosphere bar & solar-term popover */
+.atmosphere-bar {
+  position: absolute;
+  top: 84px;
+  right: 4%;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 10px;
+  background: rgb(255 252 245 / 88%);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 6px 20px rgb(40 43 37 / 8%);
+  transition: background-color .45s ease, border-color .45s ease, color .45s ease;
+}
+.mood-group {
+  display: inline-flex;
+  align-items: center;
+  gap: 2px;
+}
+.mood-btn,
+.shichen-btn,
+.solar-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 28px;
+  padding: 0 9px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 500 13px/1 var(--brand-serif);
+  letter-spacing: .06em;
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-ui), border-color var(--duration-fast) var(--ease-ui), color var(--duration-fast) var(--ease-ui);
+}
+.mood-btn:hover,
+.shichen-btn:hover,
+.solar-trigger-btn:hover {
+  color: var(--brand-red);
+}
+.mood-btn.active {
+  background: var(--brand-red);
+  border-color: var(--brand-red-dark);
+  color: #fff8e9;
+}
+.shichen-btn {
+  font-size: 12px;
+  padding: 0 6px;
+  color: var(--brand-deep-green);
+}
+.shichen-btn.synced {
+  color: var(--brand-red);
+}
+.atmosphere-sep {
+  width: 1px;
+  height: 15px;
+  background: var(--border-subtle);
+}
+.solar-trigger-btn {
+  padding: 0 8px 0 5px;
+  color: var(--ink-primary);
+}
+.solar-trigger-btn.active {
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+.solar-dot {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 5px;
+  background: var(--brand-red);
+  color: #fff8e9;
+  font: 600 11px/1 var(--brand-serif);
+  border-radius: var(--radius-sm);
+}
+.atlas-solar-popover {
+  position: absolute;
+  top: 130px;
+  right: 4%;
+  z-index: 8;
+}
+
+/* Night atmosphere editorial contrast adaptation (深青夜色 · 暖纸墨韵) */
+.atlas-night {
+  background: #15232b;
+  color: #f0e7d4;
+}
+.atlas-night .atlas-heading h2 {
+  color: #f5ebd6;
+}
+.atlas-night .atlas-heading h2 em {
+  color: #f2b458;
+}
+.atlas-night .atlas-heading p,
+.atlas-night .map-instruction {
+  color: #b7ccc9;
+}
+.atlas-night .heading-rule {
+  background: #d4b568;
+}
+.atlas-night .atmosphere-bar {
+  background: rgb(20 36 44 / 86%);
+  border-color: rgb(180 152 98 / 42%);
+  box-shadow: 0 8px 26px rgb(4 10 15 / 45%);
+}
+.atlas-night .mood-btn,
+.atlas-night .shichen-btn,
+.atlas-night .solar-trigger-btn {
+  color: #d6dfd8;
+}
+.atlas-night .mood-btn:hover,
+.atlas-night .shichen-btn:hover,
+.atlas-night .solar-trigger-btn:hover {
+  color: #f5c36c;
+}
+.atlas-night .mood-btn.active {
+  background: #d4963f;
+  border-color: #f0be6a;
+  color: #162127;
+}
+.atlas-night .shichen-btn.synced {
+  color: #f5c36c;
+}
+.atlas-night .atmosphere-sep {
+  background: rgb(180 152 98 / 34%);
+}
+.atlas-night .solar-trigger-btn.active {
+  border-color: #f0be6a;
+  color: #f5c36c;
+}
+.atlas-night .water-entries {
+  background: rgb(20 36 44 / 86%);
+  color: #9fb8bc;
+  border-bottom-color: rgb(180 152 98 / 36%);
+}
+@media (min-width: 1150px) {
+  .atlas-night:not(.water-closeup) .water-entries {
+    background: transparent;
+  }
+}
+.atlas-night .water-entries button {
+  color: #dde6df;
+}
+.atlas-night .water-entries button:hover,
+.atlas-night .water-entries button[aria-pressed=true] {
+  color: #f5c36c;
+  border-bottom-color: #f5c36c;
+}
+.atlas-night .discovery-card {
+  background: rgb(21 37 45 / 88%);
+  border-color: rgb(180 152 98 / 40%);
+  border-top-color: #e5ad54;
+  box-shadow: 0 12px 30px rgb(4 10 15 / 42%);
+}
+.atlas-night .discovery-heading,
+.atlas-night .discovery-heading button,
+.atlas-night .discovery-actions button,
+.atlas-night .discovery-copy > span {
+  color: #d9c496;
+}
+.atlas-night .discovery-copy h3 {
+  color: #f5ecd8;
+}
+.atlas-night .discovery-copy p {
+  color: #b5c6c4;
+}
+.atlas-night .discovery-open span,
+.atlas-night .discovery-card button:hover,
+.atlas-night .discovery-actions button.discovery-located {
+  color: #f5c36c;
+}
+.atlas-night .theme-row {
+  border-bottom-color: rgb(180 152 98 / 28%);
+}
+.atlas-night .theme-label,
+.atlas-night .atlas-footer,
+.atlas-night .atlas-footer .water-credit,
+.atlas-night .roam-entry > span,
+.atlas-night .roam-entry small {
+  color: #a8bec0;
+}
+.atlas-night .theme-row button {
+  color: #d3dfd9;
+}
+.atlas-night .theme-row button:hover {
+  border-color: rgb(212 181 104 / 52%);
+}
+.atlas-night .theme-row button.active {
+  background: rgb(24 44 54 / 92%);
+  color: #f5c36c;
+  border-color: #e5ad54;
+}
+.atlas-night .atlas-footer button {
+  color: #f5c36c;
+}
+.atlas-night .city-index-panel {
+  background: rgb(20 36 44 / 95%);
+  border-color: rgb(180 152 98 / 48%);
+}
+.atlas-night .city-index-panel button {
+  color: #ede4d0;
+}
+.atlas-night .city-index-panel small {
+  color: #b7c4ba;
+}
+.atlas-night .theme-stories button {
+  color: #dde5dc;
+  border-bottom-color: rgb(180 152 98 / 24%);
+}
+.atlas-night .theme-stories button > span,
+.atlas-night .theme-stories .eyebrow {
+  color: #f5c36c;
+}
+.atlas-night .atlas-sea-label {
+  color: #b4d2db;
+  text-shadow: 0 1px 6px rgb(5 14 20 / 85%);
+}
+.atlas-night .water-story {
+  background: rgb(21 37 45 / 94%);
+  border-color: rgb(180 152 98 / 42%);
+  color: #f0e7d4;
+}
+.atlas-night .water-story h2 { color: #f5ebd6; }
+.atlas-night .water-story h3,
+.atlas-night .water-story a { color: #f5c36c; }
+.atlas-night .water-story p,
+.atlas-night .water-story .water-story-credit { color: #bdd0cf; }
+
+@media (max-width: 1149px) and (min-width: 721px) {
+  .cultural-atlas:not(.water-closeup) .water-entries {
+    top: 138px;
+    right: 6%;
+  }
+  .roam-entry {
+    top: 194px;
+  }
+}
+@media (max-width: 720px) {
+  .atlas-heading {
+    top: 78px;
+  }
+  .atlas-heading h2 {
+    margin: 4px 0 6px;
+  }
+  .atlas-heading p {
+    margin: 0;
+  }
+  .atmosphere-bar {
+    top: 152px;
+    left: 6%;
+    right: 6%;
+    display: flex;
+    justify-content: space-between;
+    max-width: calc(100% - 12%);
+    overflow-x: auto;
+    padding: 4px 6px;
+    gap: 4px;
+    scrollbar-width: none;
+  }
+  .atmosphere-bar::-webkit-scrollbar { display: none; }
+  .mood-btn,
+  .shichen-btn,
+  .solar-trigger-btn {
+    height: 26px;
+    padding: 0 6px;
+    font-size: 12px;
+  }
+  .water-entries {
+    top: 198px;
+  }
+  .roam-entry {
+    top: 196px;
+  }
+  .atlas-solar-popover {
+    top: 194px;
+    left: 6%;
+    right: 6%;
+  }
+  .atlas-solar-popover :deep(.slip-sheet) {
+    width: 100%;
+  }
+}
+@media (max-width: 440px) {
+  .shichen-btn,
+  .mood-group + .atmosphere-sep {
+    display: none;
+  }
 }
 </style>

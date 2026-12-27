@@ -45,7 +45,7 @@ const entries = [
   },
   {
     id: 'suzhou-humble-garden', atlasIds: ['suzhou-humble-garden', 'suzhou-lingering-garden'], name: '苏州园林', city: '苏州', kind: 'architecture',
-    aliases: /拙政园|留园|苏州园林|海棠花窗|漏窗|花窗/,
+    aliases: /拙政园|留园|苏州园林|海棠花窗|漏窗|花窗(?!花)/,
     guidance: '苏州园林：以白墙黛瓦、漏窗框景、隔水对景组织画面，亭榭、太湖石与花木在留白中错落；色彩清雅克制，避免大红大紫的艳丽色块或北方皇家园林的金碧彩画。',
     palette: [['粉墙白', '#F5F1E6', '主色'], ['黛瓦青', '#3B423D', '主色'], ['竹影绿', '#5D7B68', '辅色'], ['枯荷褐', '#8A6F52', '点缀']],
     motifs: ['海棠漏窗', '冰裂纹棂', '太湖奇石', '池水荷影'],
@@ -90,6 +90,14 @@ const entries = [
     palette: [['大红', '#C8292F', '主色'], ['明黄', '#E2B33C', '辅色'], ['翠绿', '#3F8A4F', '辅色'], ['宝蓝', '#2D4F9A', '点缀']],
     motifs: ['五毒虎', '生肖造型', '石榴花卉', '彩线流苏'],
     checks: ['香包应可见布料纤维与手工针脚，不应是塑料或陶瓷质感'],
+  },
+  {
+    id: 'xuzhou-guishan', atlasIds: ['xuzhou-guishan', 'xuzhou-shizishan'], name: '龟山汉墓与楚王陵', city: '徐州', kind: 'architecture',
+    aliases: /龟山汉墓|狮子山楚王陵|楚王陵|汉墓/,
+    guidance: '徐州龟山汉墓与楚王陵：表现依山开凿的厚重岩壁甬道、齐整石室尺度与汉代凿石痕迹，气氛肃穆古朴，突出石构空间与光影纵深，避免现代博物馆玻璃展柜主导画面或浮夸奇幻神殿感。',
+    palette: [['青石灰', '#61645F', '主色'], ['岩壁赭', '#8D7356', '辅色'], ['墓室墨', '#2C2B29', '辅色'], ['汉陶红', '#A64635', '点缀']],
+    motifs: ['开山甬道', '汉代石室', '凿刻石壁', '楚汉遗韵'],
+    checks: ['空间应为依山凿石的古朴汉代石室，不应出现欧式拱券或奇幻神殿元素'],
   },
   {
     id: 'changzhou-bamboo', atlasIds: ['changzhou-bamboo'], name: '常州留青竹刻', city: '常州', kind: 'craft',
@@ -304,7 +312,7 @@ export function selectKnowledge({ prompt = '', atlasItemId = '', memoryIds = [] 
 }
 
 export function specifiedPalette(prompt = '') {
-  return /配色|色调|色系|主色|[以用]\S{0,8}色为主|(?:换成|改成|改为|换为)\S{0,6}色/.test(prompt)
+  return /配色|色调|色系|主色|[以用]\S{0,8}色为主|(?:换成|改成|改为|换为)\S{0,6}(?:色|黑白|红白|蓝白|金红)/.test(prompt)
 }
 
 function paletteText({ palette }) {

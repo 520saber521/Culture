@@ -2,7 +2,7 @@
 
 > 版本 v0.5 · 统一管理后台
 >
-> 本文区分本地实现和目标环境验收。当前版本要求按顺序应用全部数据库迁移，最新为 `20261218000000_admin_actions.sql`。本地检查记录见[首轮联调与发布检查](../technical/首轮联调与发布检查.md)。
+> 本文区分本地实现和目标环境验收。当前版本要求按顺序应用全部数据库迁移，最新为 `20261227000000_search_trgm_indexes.sql`（含 `20261218000000_admin_actions.sql`、`20261221000000_enrich_cultural_articles.sql` 与检索 trigram 索引）。本地检查记录见[首轮联调与发布检查](../technical/首轮联调与发布检查.md)。
 
 ## 1. 产品目标
 
@@ -17,6 +17,16 @@
 | 游客 | 探索十三市文化、浏览文化资源与公开作品 | 首页、文化库、非遗、名人、传统艺术、图库 |
 | 注册用户 | 管理个人资料、收藏与作品，上传图片，使用配置后的生图服务 | 登录、个人中心、我的文化作品、AI 设计 |
 | 编辑、审核员、管理员 | 按角色维护文化内容、审核发布和举报、分配权限与查看运营数据 | 管理后台、文化动态编辑台 |
+
+### 2.1 核心用户故事与用例规格
+
+| 用例编号 | 角色 | 用户故事（As a ... I want ... So that ...） | 核心流程与异常分支 | 关联能力 |
+| :--- | :--- | :--- | :--- | :---: |
+| UC-01 | 游客 | 作为对江苏文化感兴趣的游客，我想在首页立体图鉴与十三城数字展馆中按城市或主题漫游并分享具体条目链接，以便随时回访或推荐给他人。 | 首页进入 3D 图鉴 → 选城/主题 → 打开条目/展馆双视角 → 复制 `?atlas=1&city=...&item=...` 链接；WebGL 不可用时自动降级静态 SVG，非法 ID 自动清理。 | P1, P10 |
+| UC-02 | 游客 / 注册用户 | 作为文化检索者，我想通过全站搜索一次定位非遗、传统艺术、历史名人、文化动态与公开作品，以便快速获取权威资料。 | 打开全局搜索 → 合并静态目录与后端 `/api/search` 结果 → 点击跳转 `?id=` 详情；空结果与接口失败均给出明确提示。 | P2, P7 |
+| UC-03 | 注册创作者 | 作为创作者，我想从文化图鉴条目带着工艺灵感进入 AI 画室生成或局部重绘文创作品，预览实物样机并发布到公共图库，以便形成创作闭环。 | 图鉴点击「以此为灵感创作」→ `/design` 带入 `atlasItemId` → NDJSON 流式展示规划/生成/自检 → 框选局部重绘/样机预览 → 发布至 `/gallery`；看图超时自动降级，422 澄清退还额度。 | P4, P6, P8 |
+| UC-04 | 游客 / 注册用户 | 作为平台访客，我想在浏览城市展场、阅读图鉴和完成创作时自动积累江苏文化护照印章，登录后跨设备同步并导出纪念长图，以便留存文化探索足迹。 | 本机累积 `visit/read/create` 记录 → 登录后按需合并游客足迹并调 `POST /api/passport/sync` → 导出城市卡/长图；断网同步失败不阻塞本地阅读，导出图不含隐私资料。 | P9 |
+| UC-05 | 编辑 / 审核员 / 管理员 | 作为内容运维人员，我想在统一管理后台按角色分工完成草稿编辑、送审、独立审核发布、举报隐藏及角色调整，以便保障对外内容可信且全过程可审计。 | 编辑建草稿并填 `sourceUrl`+`licenseNote` → 送审（`status=3`）→ 另一位审核员发布（`1`）或退回（`4`）；审核员处理作品/评论举报；管理员调整普通/编辑/审核员角色并查 7 日指标与操作日志；自审与并发冲突一律拒绝。 | P3, P5, P11 |
 
 ## 3. 当前范围与验收口径
 
@@ -35,6 +45,21 @@
 | P9 | 江苏文化护照 | 游客本机保存，登录后按账号同步。打开城市展场或对应图鉴可集章，读两篇不同条目或完成一次相关创作解锁深游 | 13 枚印章、104 个条目可追踪，重复浏览不重复计数。游客足迹由本人选择合并。支持导出城市纪念卡和足迹长图 |
 | P10 | 十三城数字展馆 | 支持从走进江苏、城市展场与护照进入，按城市或跨城路线看展，播放城市短片，打开关联图鉴或带着灵感进入画室 | 链接可直达当前展图，每馆四个主题，每个主题有两张展图，支持切换、放大和查看署名。短片可见时默认静音播放，从城市展场进馆续播，进馆仅记录到访 |
 | P11 | 统一管理后台 | 支持七类内容管理、作品与评论举报、角色调整、七日指标和日志 | 管理员可调整普通用户、编辑与审核员。禁止自审，隐藏内容退出公开列表，非管理人员无法查看后台数据 |
+
+### 3.1 需求-模块-测试双向追溯矩阵（RTM）
+
+| 需求编号 | 前端入口与核心模块 | 后端接口与核心模块 | 数据库迁移与安全控制 | 自动化测试 / 验证证据 |
+| :--- | :--- | :--- | :--- | :--- |
+| P1 / R10 | `HomeView.vue`、`CulturalAtlas.vue`、`AtlasMap.vue`、`components/atlas/*`、`vite.config.js` | 无后端强依赖（全自托管几何与影像） | 无 | `content.test.mjs`、`geometryCodec.test.mjs`、`navigation.test.mjs`、`scripts/test-atlas-water.py` |
+| P2 / R1 | `CultureLibraryView.vue`、`FeiyiView.vue`、`TraditionalArtsView.vue`、`JiangsuCelebritiesView.vue`、`NewsView.vue` | `/api/heritage/*`、`/api/traditional-arts/*`、`/api/arts/*`、`/api/celebrities/*`、`/api/news/*`、`/api/city-features/list` | `001_initial_schema.sql`、`20261125004436_initial_culture_catalog.sql`、`20261221000000_enrich_cultural_articles.sql` | `articlesEnrichment.test.mjs`、`local-app.test.js`、`request-contract.test.js`、Vitest 前端测试 |
+| P3 | `LoginView.vue`、`ProfileView.vue`、`AccountRecoveryView.vue`、`utils/api/request.js`、`router/index.js` | `/api/auth/*`、`lib.js`（`usernameEmail`、限流）、`authFailure` 脱敏 | `001_initial_schema.sql`、`20261125004433_cultural_workflows.sql` | `app.test.js`、`local-app.test.js`、Vitest `request.test.js` / `router.test.js` |
+| P4 / R4 / R8 | `WorksView.vue`、`GalleryView.vue`、`CreatorView.vue` | `/api/works/*`、`/api/works/upload`、`/api/collections/*`、`/api/creators/*`、`signStoragePaths` | `002_work_images.sql`、`003_private_work_images.sql`、`20261214000000_catalog_interactions.sql`、`cleanup-work-images` | `app.test.js`、`local-app.test.js`、`cleanup-local-images.test.js`、`cleanup-work-images.test.js` |
+| P5 / R3 / R5 | `NewsEditorView.vue`、`AdminView.vue` | `/api/admin/content/:type`、`editorial.js`（`transition`、`cleanContent`） | `20261125004433_cultural_workflows.sql` | `admin.test.js`、`app.test.js`、`apps/web/src/data/admin.test.mjs` |
+| P6 / P8 / R6 / R9 | `AiDesignView.vue`、`AtelierWorkspace.vue`、`ArtworkEditBoard.vue`、`MockupPreviewModal.vue` | `/api/ai/image/generate`、`/api/ai/image/quota`、`/api/ai/design/history`、`image-generation.js`、`cultural-knowledge.js` | `20261210000000_ai_generation_plan.sql`、`20261214000000_catalog_interactions.sql` | `image-generation.test.js`（14 用例 / 197 断言） |
+| P7 / R9 | `GlobalSearchModal.vue`、`utils/useDetailRoute.js` | `/api/search`、`/api/search/hot`、`/api/search/history` | `20261214000000_catalog_interactions.sql`、`20261227000000_search_trgm_indexes.sql` | `local-app.test.js`、`request-contract.test.js`、Vitest `useDetailRoute.test.js` |
+| P9 / R11 | `PassportView.vue`、`utils/culturePassport.js`、`utils/passportPrint.js`、`utils/usePassport.js` | `/api/passport/sync`、`apps/api/src/passport.js` | `20261215000000_culture_passport.sql`（`passport_marks`、`merge_passport`） | `apps/api/test/passport.test.js`、`apps/web/src/data/atlas/passport.test.mjs`、Vitest `usePassport.test.js` |
+| P10 / R12 | `PavilionIndex.vue`、`CityPavilion.vue`、`PavilionFilm.vue`、`PavilionTrail.vue`、`PavilionCredit.vue` | 静态展馆数据直驱 + 护照/画室联动 | 无新增表 | `pavilions.test.mjs`、`xuzhouPavilion.test.mjs`、`.codebuddy/skills/check-xuzhou`、`.codebuddy/skills/atlas-pavilion-audit` |
+| P11 / R7 / R13 | `AdminView.vue`、`apps/web/src/data/admin.js` | `/api/admin/reports*`、`/api/admin/users*`、`/api/admin/metrics`、`/api/admin/operation-logs` | `20261218000000_admin_actions.sql`（`change_staff_role`、`review_content_report`） | `admin.test.js`、`apps/web/src/data/admin.test.mjs`、`docs/technical/统一后台验收.md` |
 
 ## 4. 下一阶段需求
 
@@ -59,7 +84,7 @@
 ## 5. 非功能要求
 
 - **权限与隐私**：所有写操作在服务端校验身份和资源归属；服务端密钥不进入前端构建产物。公开作品图片应提示用户避免上传私密照片。
-- **兼容与可用性**：桌面和移动端完成主要流程；空状态、加载中、接口失败均提供反馈；地图服务不可用时保留默认星图入口。
+- **兼容与可用性**：桌面和移动端完成主要流程；空状态、加载中、接口失败均提供反馈；首页立体图鉴几何与影像全部自托管，不依赖第三方地图服务。
 - **内容可信度**：城市、非遗、人物等资料应记录来源与核对方式；演示数据不得作为权威统计对外发布。
 - **可维护性**：新需求同时更新 PRD、规划、相关技术文档和对应代码；旧 Spring Boot 材料仅供迁移参考。
 
@@ -77,5 +102,7 @@
 ## 8. 参考
 
 - [项目规划](../planning/项目规划.md)
+- [系统架构与技术选型](../technical/系统架构与技术选型.md)
 - [复用模块接入](../technical/复用模块接入.md)
 - [API 运行说明](../../apps/api/README.md)
+- [安全扫描综合报告](../security/安全扫描报告.md)

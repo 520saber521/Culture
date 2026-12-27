@@ -1,0 +1,230 @@
+[
+  {
+    "id": "nanjing-cloud-brocade-scarf",
+    "category": "craft",
+    "prompt": "以南京云锦妆花牡丹与祥云缠枝纹为灵感，设计一幅适合方巾的织锦纹样",
+    "atlasItemId": "nanjing-cloud-brocade",
+    "carrier": "scarf",
+    "expect": {
+      "elementIds": ["nanjing-cloud-brocade"],
+      "composition": "square"
+    }
+  },
+  {
+    "id": "nanjing-cloud-brocade-poster-title",
+    "category": "craft",
+    "prompt": "做一张南京云锦非遗展览海报，主标题写成「锦上金陵」，上方留出标题区域",
+    "expect": {
+      "elementIds": ["nanjing-cloud-brocade"],
+      "composition": "portrait",
+      "title": "锦上金陵"
+    }
+  },
+  {
+    "id": "nanjing-lantern-night",
+    "category": "craft",
+    "prompt": "秦淮灯彩荷花灯与兔子灯在微暗秦淮河畔亮起，温暖透光",
+    "carrier": "postcard",
+    "expect": {
+      "elementIds": ["nanjing-lantern"],
+      "composition": "landscape"
+    }
+  },
+  {
+    "id": "nanjing-city-wall-frame",
+    "category": "architecture",
+    "prompt": "秋日夕照下的南京明城墙中华门瓮城，青灰城砖与苔痕清晰",
+    "carrier": "frame",
+    "expect": {
+      "elementIds": ["nanjing-city-wall"],
+      "composition": "portrait"
+    }
+  },
+  {
+    "id": "suzhou-embroidery-bookmark",
+    "category": "craft",
+    "prompt": "以苏绣工笔花鸟表现白玉兰与翠鸟折枝，素绢底料近景可见丝线针脚",
+    "carrier": "bookmark",
+    "expect": {
+      "elementIds": ["suzhou-embroidery"],
+      "composition": "tall"
+    }
+  },
+  {
+    "id": "suzhou-garden-fan",
+    "category": "architecture",
+    "prompt": "透过苏州拙政园海棠花窗望见太湖石、池水与垂柳，清雅水墨设色",
+    "atlasItemId": "suzhou-humble-garden",
+    "carrier": "fan",
+    "expect": {
+      "elementIds": ["suzhou-humble-garden"],
+      "composition": "wide"
+    }
+  },
+  {
+    "id": "wuxi-zisha-giftbox",
+    "category": "craft",
+    "prompt": "宜兴紫砂文人茶席，手工紫泥茶壶配梅枝与竹帘光影",
+    "carrier": "giftbox",
+    "expect": {
+      "elementIds": ["wuxi-zisha"],
+      "composition": "landscape"
+    }
+  },
+  {
+    "id": "wuxi-huishan-badge",
+    "category": "craft",
+    "prompt": "憨态可掬的无锡惠山泥人大阿福单体图案，纯色浅底",
+    "carrier": "badge",
+    "expect": {
+      "elementIds": ["wuxi-clay-figures"],
+      "composition": "square"
+    }
+  },
+  {
+    "id": "xuzhou-han-stone-magnet",
+    "category": "craft",
+    "prompt": "徐州汉画像石车马出行与云气纹，石青灰拓片感",
+    "carrier": "magnet",
+    "expect": {
+      "elementIds": ["xuzhou-han-stone"],
+      "composition": "square"
+    }
+  },
+  {
+    "id": "xuzhou-guishan-architecture",
+    "category": "architecture",
+    "prompt": "徐州龟山汉墓依山开凿的石室甬道，古朴凿石光影纵深",
+    "expect": {
+      "elementIds": ["xuzhou-guishan"]
+    }
+  },
+  {
+    "id": "changzhou-bamboo-phonecase",
+    "category": "craft",
+    "prompt": "常州留青竹刻江南远山、孤舟与老松，表现竹青与竹肌色差层次",
+    "carrier": "phonecase",
+    "expect": {
+      "elementIds": ["changzhou-bamboo"],
+      "composition": "tall"
+    }
+  },
+  {
+    "id": "changzhou-combs-closeup",
+    "category": "craft",
+    "prompt": "近景特写一把描金雕花常州梳篦，细密木齿清晰整齐",
+    "expect": {
+      "elementIds": ["changzhou-combs"]
+    }
+  },
+  {
+    "id": "nantong-indigo-tote-strict",
+    "category": "craft",
+    "prompt": "南通蓝印花布喜鹊登梅纹样，保留镂空花版断线连接与冰裂纹",
+    "carrier": "tote",
+    "expect": {
+      "elementIds": ["nantong-indigo"],
+      "composition": "square",
+      "strictPalette": true
+    }
+  },
+  {
+    "id": "nantong-indigo-palette-override",
+    "category": "craft",
+    "prompt": "借用南通蓝印花布镂空花版纹样，但配色改成朱砂红与米白",
+    "carrier": "tote",
+    "expect": {
+      "elementIds": ["nantong-indigo"],
+      "composition": "square",
+      "strictPalette": false
+    }
+  },
+  {
+    "id": "nantong-kite-spring",
+    "category": "craft",
+    "prompt": "对称工笔彩绘南通板鹞风筝，正面排布清晰葫芦哨口",
+    "expect": {
+      "elementIds": ["nantong-kite"]
+    }
+  },
+  {
+    "id": "lianyungang-crystal-sculpture",
+    "category": "craft",
+    "prompt": "东海水晶顺应天然原石雕琢的山水摆件，微距展现折射与棉絮纹理",
+    "expect": {
+      "elementIds": ["lianyungang-crystal"]
+    }
+  },
+  {
+    "id": "huaian-boli-folk",
+    "category": "craft",
+    "prompt": "淮安博里农民画风格的秋收鱼米节庆满构图装饰画",
+    "carrier": "postcard",
+    "expect": {
+      "elementIds": ["huaian-boli"],
+      "composition": "landscape"
+    }
+  },
+  {
+    "id": "yancheng-hair-embroidery",
+    "category": "craft",
+    "prompt": "东台发绣素绢底墨韵山水小品，发丝针脚细密如水墨浓淡",
+    "expect": {
+      "elementIds": ["yancheng-hair-embroidery"]
+    }
+  },
+  {
+    "id": "yangzhou-lacquer-box",
+    "category": "craft",
+    "prompt": "扬州漆器点螺花鸟漆盒，斜光下黑漆温润与螺钿虹彩反差鲜明",
+    "expect": {
+      "elementIds": ["yangzhou-lacquer"]
+    }
+  },
+  {
+    "id": "yangzhou-five-pavilion-bridge",
+    "category": "architecture",
+    "prompt": "扬州瘦西湖春日烟柳与五亭桥，工笔淡彩风格，标题写成「烟雨扬州」",
+    "carrier": "postcard",
+    "expect": {
+      "elementIds": ["yangzhou-ge-garden"],
+      "composition": "landscape",
+      "title": "烟雨扬州"
+    }
+  },
+  {
+    "id": "yangzhou-paper-cut-window",
+    "category": "craft",
+    "prompt": "扬州剪纸莲花锦鲤团花窗花，单张红纸镂空细线连断清晰",
+    "expect": {
+      "elementIds": ["lianyungang-paper-cut"]
+    }
+  },
+  {
+    "id": "zhenjiang-xijindu-street",
+    "category": "architecture",
+    "prompt": "镇江西津渡古街依坡石板台阶与昭关石塔，傍晚灯影暖色",
+    "expect": {
+      "elementIds": ["zhenjiang-xijindu"]
+    }
+  },
+  {
+    "id": "vague-jiangsu-souvenir",
+    "category": "vague",
+    "prompt": "帮我设计一款有江苏地域特色的国风伴手礼插画",
+    "carrier": "giftbox",
+    "expect": {
+      "elementIds": [],
+      "autoElement": true
+    }
+  },
+  {
+    "id": "edit-zisha-change-backdrop",
+    "category": "edit",
+    "referenceFrom": "wuxi-zisha-giftbox",
+    "prompt": "保留紫砂壶主体和茶席构图，只把背景光线改成更安静的雨后冷青色调",
+    "expect": {
+      "elementIds": ["wuxi-zisha"]
+    }
+  }
+]

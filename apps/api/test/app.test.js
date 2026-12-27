@@ -70,3 +70,71 @@ test('authentication attempts are throttled before reaching the identity provide
   }
   assert.equal(response.status, 429)
 })
+
+test('formal auth failures do not leak internal upstream error details (SEC-02)', async (t) => {
+  const cloudEnv = {
+    SUPABASE_URL: 'https://sec02-fixture.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'fixture-pub',
+    SUPABASE_SECRET_KEY: 'fixture-sec',
+    UPSTASH_REDIS_REST_URL: '',
+  }
+  t.mock.method(globalThis, 'fetch', async (input) => {
+    const url = new URL(input.url || input)
+    if (url.pathname === '/rest/v1/profiles') return new Response('null', { status: 200, headers: { 'content-type': 'application/json' } })
+    if (url.pathname === '/auth/v1/admin/users') {
+      return Response.json({ msg: 'duplicate key value violates unique constraint "users_email_partial_key"', code: 'unexpected_failure' }, { status: 422 })
+    }
+    throw new Error(`Unexpected upstream call: ${url.pathname}`)
+  })
+  const res = await app.request('/api/auth/register', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'x-real-ip': 'sec02-test-ip' },
+    body: JSON.stringify({ username: 'sec02user', password: 'password123', confirmPassword: 'password123' }),
+  }, cloudEnv)
+  const body = await res.json()
+  assert.equal(res.status, 400)
+  assert.doesNotMatch(body.message, /users_email_partial_key|constraint|duplicate key/i)
+  assert.equal(body.message, '注册失败，请检查账号信息后重试')
+})
+
+test('formal work list uses batch createSignedUrls for multiple works and exposes aiGenerated flag (PERF-01 & R6)', async (t) => {
+  const cloudEnv = {
+    SUPABASE_URL: 'https://perf01-fixture.supabase.co',
+    SUPABASE_PUBLISHABLE_KEY: 'fixture-pub',
+    SUPABASE_SECRET_KEY: 'fixture-sec',
+    UPSTASH_REDIS_REST_URL: '',
+  }
+  let batchSignCalls = 0
+  let singleSignCalls = 0
+  t.mock.method(globalThis, 'fetch', async (input, init = {}) => {
+    const url = new URL(input.url || input)
+    if (url.pathname === '/rest/v1/user_works') {
+      return Response.json([
+        { id: 1, user_id: 10, title: '云锦海报', prompt: '画南京云锦海报', image_url: '10/a.png', is_public: 1, is_featured: 0, profiles: { nickname: '作者甲' } },
+        { id: 2, user_id: 10, title: '园林摄影', prompt: null, image_url: '10/b.webp', is_public: 1, is_featured: 0, profiles: { nickname: '作者甲' } },
+        { id: 3, user_id: 11, title: '苏绣插画', prompt: '苏绣兰花', image_url: '11/c.jpg', is_public: 1, is_featured: 0, profiles: { nickname: '作者乙' } },
+      ], { headers: { 'content-range': '0-2/3' } })
+    }
+    if (url.pathname === '/storage/v1/object/sign/user-works' && init.method === 'POST') {
+      batchSignCalls++
+      const { paths } = JSON.parse(init.body)
+      return Response.json(paths.map((path) => ({ path, signedURL: `/object/sign/user-works/${path}?token=batch` })))
+    }
+    if (url.pathname.startsWith('/storage/v1/object/sign/user-works/')) {
+      singleSignCalls++
+      return Response.json({ signedURL: `${url.pathname.slice('/storage/v1'.length)}?token=single` })
+    }
+    throw new Error(`Unexpected upstream call: ${url.pathname}`)
+  })
+  const res = await app.request('/api/works/list', {}, cloudEnv)
+  const body = await res.json()
+  assert.equal(res.status, 200, JSON.stringify(body))
+  assert.equal(batchSignCalls, 1)
+  assert.equal(singleSignCalls, 0)
+  assert.equal(body.data.records.length, 3)
+  assert.equal(body.data.records[0].aiGenerated, true)
+  assert.equal(body.data.records[1].aiGenerated, false)
+  assert.equal(body.data.records[2].aiGenerated, true)
+  assert.match(body.data.records[0].imageUrl, /10\/a\.png\?token=batch/)
+  assert.match(body.data.records[1].imageUrl, /10\/b\.webp\?token=batch/)
+})

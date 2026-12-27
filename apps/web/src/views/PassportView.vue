@@ -2,6 +2,7 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import BrandButton from '@/components/BrandButton.vue'
+import SolarTermSlip from '@/components/SolarTermSlip.vue'
 import { atlasMedia } from '@/data/atlas/visuals'
 import { usePassport } from '@/utils/usePassport'
 import { sealUrl, dateLabel, downloadPassport } from '@/utils/passportPrint'
@@ -67,6 +68,8 @@ async function save(card) {
         </template>
         <span v-if="printError">{{ printError }}</span>
       </div>
+
+      <SolarTermSlip variant="card" />
 
       <div class="spread">
         <section class="album" aria-labelledby="album-title">

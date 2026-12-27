@@ -43,6 +43,10 @@
           <h3 class="section-title">历史名人</h3>
           <span v-if="!pageLoading && filteredCelebrities.length" class="result-count">共 {{ filteredCelebrities.length }} 位</span>
         </div>
+        <p v-if="liveSyncError && !pageLoading" class="ui-sync-notice" role="status">
+          <span>{{ liveSyncError }}</span>
+          <button type="button" class="ui-btn-text" @click="loadPage">重新加载</button>
+        </p>
         <CulturePageState
           :loading="pageLoading"
           :error="loadError"
@@ -61,7 +65,12 @@
                   <img v-media-guard :key="person.imageUrl" :src="person.imageUrl" :alt="person.media?.alt || person.name" loading="lazy" @error="useLocalPortrait(person)">
                 </div>
                 <div class="person-copy">
-                  <span class="person-meta">{{ [person.years, person.city, person.field].filter(Boolean).join(' · ') }}</span>
+                  <span class="person-meta">
+                    <span class="ui-source-tag" :class="person.isLive ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+                      {{ person.isLive ? '平台已审发布' : '静态编研目录' }}
+                    </span>
+                    {{ [person.years, person.city, person.field].filter(Boolean).join(' · ') }}
+                  </span>
                   <h5>{{ person.name }}</h5>
                   <p v-if="person.brief">{{ person.brief }}</p>
                 </div>
@@ -84,6 +93,11 @@
               <img v-media-guard :key="selectedCelebrity.imageUrl" loading="lazy" :src="selectedCelebrity.imageUrl" :alt="selectedCelebrity.media?.alt || selectedCelebrity.name" @error="useLocalPortrait(selectedCelebrity)">
             </div>
             <div class="detail-info">
+              <p>
+                <span class="ui-source-tag" :class="selectedCelebrity.isLive ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+                  {{ selectedCelebrity.isLive ? '平台已审发布' : '静态编研目录' }}
+                </span>
+              </p>
               <h3>{{ selectedCelebrity.name }}</h3>
               <p class="detail-dynasty">{{ selectedCelebrity.dynasty }}</p>
               <p class="detail-field">{{ selectedCelebrity.field }}</p>
@@ -172,6 +186,7 @@ const selectedCelebrity = ref(null)
 // 江苏历史名人数据（先呈现已核验名录，再异步合并后端数据）
 const celebrities = ref([])
 const loadError = ref('')
+const liveSyncError = ref('')
 const pageLoading = ref(false)
 
 const dynastyBuckets = {
@@ -228,31 +243,39 @@ function celebrityParagraphs(person) {
   return String(raw).replace(/<\/?p>/gi, '\n\n').replace(/<[^>]+>/g, '').split(/\n\n+/).map(s => s.trim()).filter(Boolean)
 }
 
-celebrities.value = celebritiesCatalogGuide.map(mapCelebrity)
+celebrities.value = celebritiesCatalogGuide.map(item => ({ ...mapCelebrity(item), isLive: false }))
 
 async function loadPage() {
   loadError.value = ''
+  liveSyncError.value = ''
   let liveRecords = []
   try {
     const result = await get('/celebrities/list', { pageSize: 100 })
     if (result.code === 200 && Array.isArray(result.data?.records)) {
       liveRecords = result.data.records.map(item => {
         const guideMatch = celebritiesCatalogGuide.find(g => g.name === item.name)
-        return mapCelebrity({
-          ...guideMatch,
-          ...item,
-          field: item.field || guideMatch?.field || item.title || '',
-          birthYear: item.birthYear ?? guideMatch?.birthYear,
-          deathYear: item.deathYear ?? guideMatch?.deathYear,
-          achievements: Array.isArray(item.achievements) && item.achievements.length ? item.achievements : (guideMatch?.achievements || []),
-        })
+        return {
+          ...mapCelebrity({
+            ...guideMatch,
+            ...item,
+            field: item.field || guideMatch?.field || item.title || '',
+            birthYear: item.birthYear ?? guideMatch?.birthYear,
+            deathYear: item.deathYear ?? guideMatch?.deathYear,
+            achievements: Array.isArray(item.achievements) && item.achievements.length ? item.achievements : (guideMatch?.achievements || []),
+          }),
+          isLive: true,
+        }
       })
+    } else {
+      liveSyncError.value = result.message || '在线历史名人资料暂不可用，当前展示站内静态编研目录。'
     }
-  } catch { /* keep curated Jiangsu figures */ }
+  } catch {
+    liveSyncError.value = '在线历史名人资料暂不可用，当前展示站内静态编研目录。'
+  }
   const seenNames = new Set(liveRecords.map(item => item.name))
   const guideExtras = celebritiesCatalogGuide
     .filter(item => !seenNames.has(item.name))
-    .map(mapCelebrity)
+    .map(item => ({ ...mapCelebrity(item), isLive: false }))
   celebrities.value = [...liveRecords, ...guideExtras]
 }
 onMounted(loadPage)

@@ -21,7 +21,7 @@ function AtlasStage({ ocean, state, requestDraw, bloomSamples }) {
   const bloom = useRef(null)
   useFrame(({ camera, scene }) => {
     ocean.update(state.time, state.reduced, state.opacity, camera, scene.environment)
-    if (bloom.current) bloom.current.intensity = ocean.settings.bloom * state.opacity
+    if (bloom.current) bloom.current.intensity = ocean.settings.bloom * state.opacity + state.bloomBoost
   })
   return createElement(Fragment, null,
     createElement('primitive', { object: ocean.mesh, dispose: null }),
@@ -34,7 +34,7 @@ function AtlasStage({ ocean, state, requestDraw, bloomSamples }) {
 
 export function createAtlasStage(canvas) {
   const root = createRoot(canvas)
-  const state = { time: 0, reduced: false, opacity: 0 }
+  const state = { time: 0, reduced: false, opacity: 0, bloomBoost: 0 }
   let store
   let ready = false
   let disposed = false
@@ -58,9 +58,9 @@ export function createAtlasStage(canvas) {
       rootState?.setDpr(dpr)
       rootState?.setSize(width, height)
     },
-    draw(timestamp, time, reduced, opacity) {
+    draw(timestamp, time, reduced, opacity, bloomBoost = 0) {
       if (!ready || !store) return false
-      Object.assign(state, { time, reduced, opacity })
+      Object.assign(state, { time, reduced, opacity, bloomBoost })
       // R3F's manual clock uses seconds. Vue already schedules the atlas frames.
       store.getState().advance(timestamp / 1000, false)
       return true

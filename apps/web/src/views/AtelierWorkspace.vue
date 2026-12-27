@@ -1,5 +1,5 @@
 <script setup>
-import { culturalElementLibrary } from '@/data/creativeWorkbench'
+import { carrierLabelMap, culturalElementLibrary } from '@/data/creativeWorkbench'
 import { recordCityCreation } from '@/utils/usePassport'
 import BrandButton from '@/components/BrandButton.vue'
 import ArtworkEditBoard from '@/components/ArtworkEditBoard.vue'
@@ -19,6 +19,8 @@ const activeId = ref('')
 const prompt = ref('')
 const useImageAgent = ref(true)
 const continueLatest = ref(true)
+const selectedCarrier = ref('')
+const carrierOptions = Object.entries(carrierLabelMap).map(([id, label]) => ({ id, label }))
 const attachment = ref('')
 const attachmentName = ref('')
 const attachmentTurnId = ref(null)
@@ -33,6 +35,7 @@ const stageLabels = {
   rendering: '正在生成画面',
   reviewing: '正在检查画面是否符合要求',
   revising: '发现不符之处，正在修正重绘',
+  rechecking: '正在复审修正后的画面',
 }
 const quota = ref(null)
 const memoryFields = [
@@ -100,8 +103,23 @@ const canSend = computed(() => !!prompt.value.trim() && !busy.value)
 const continuesLatest = computed(() => !attachment.value && continueLatest.value && !!latestArtwork.value)
 const composerNote = computed(() => {
   const mode = attachment.value ? '基于上传的图片修改。' : continuesLatest.value ? '基于上一张作品继续修改。' : '重新创作一张新图。'
-  return mode + (useImageAgent.value ? '助手会整理生图指令并选择构图。' : '直接按原描述生成方图。')
+  const carrierHint = useImageAgent.value && selectedCarrier.value ? `将按「${carrierLabelMap[selectedCarrier.value]}」版式构图。` : ''
+  return mode + (useImageAgent.value ? `助手会整理生图指令并选择构图。${carrierHint}` : '直接按原描述生成方图。')
 })
+const selectedElementId = computed({
+  get: () => active.value?.atlasItemId || '',
+  set: (value) => {
+    if (!active.value) return
+    const next = value || undefined
+    active.value.atlasItemId = next
+    const matched = culturalElementLibrary.find(item => item.atlasItemId === next)
+    active.value.cityId = matched?.cityId || atlasSource(next)?.cityId
+    persist()
+  },
+})
+const hasCustomElement = computed(() => Boolean(
+  selectedElementId.value && !culturalElementLibrary.some(item => item.atlasItemId === selectedElementId.value),
+))
 
 function openDb() {
   return new Promise((resolve, reject) => {
@@ -141,6 +159,7 @@ function newSession(shouldFocus = true) {
   sessions.value.unshift(item)
   activeId.value = item.id
   prompt.value = ''
+  selectedCarrier.value = ''
   removeAttachment()
   continueLatest.value = true
   error.value = ''
@@ -151,6 +170,7 @@ function newSession(shouldFocus = true) {
 function selectSession(id) {
   activeId.value = id
   prompt.value = ''
+  selectedCarrier.value = ''
   removeAttachment()
   continueLatest.value = true
   error.value = ''
@@ -233,14 +253,28 @@ function removeAttachment() {
   attachmentName.value = ''
   attachmentTurnId.value = null
 }
+function activeOutput(turn) {
+  if (turn?.activeVariant === 'original' && turn.alternateOutput) return turn.alternateOutput
+  return turn?.output || ''
+}
+function selectVariant(turn, variant) {
+  if (!turn?.alternateOutput) return
+  turn.activeVariant = variant === 'original' ? 'original' : 'revised'
+  persist()
+}
 async function refreshOutput(turn) {
-  if (!turn.generationId || !getToken() || Date.now() - (turn.signedAt || 0) < 50 * 60 * 1000) return turn.output
-  const result = await get(`/ai/design/history/${turn.generationId}/image`)
-  if (result.code === 200 && result.data?.url) {
-    turn.output = result.data.url
+  if (!turn.generationId || !getToken() || Date.now() - (turn.signedAt || 0) < 50 * 60 * 1000) return activeOutput(turn)
+  const requests = [get(`/ai/design/history/${turn.generationId}/image`)]
+  if (turn.alternateOutput) requests.push(get(`/ai/design/history/${turn.generationId}/image`, { variant: 'original' }))
+  const [primary, original] = await Promise.all(requests)
+  if (primary?.code === 200 && primary.data?.url) {
+    turn.output = primary.data.url
     turn.signedAt = Date.now()
   }
-  return turn.output
+  if (original?.code === 200 && original.data?.url) {
+    turn.alternateOutput = original.data.url
+  }
+  return activeOutput(turn)
 }
 async function previewOutput(turn) {
   preview.value = await refreshOutput(turn)
@@ -255,7 +289,7 @@ async function openMockup(turn, customTitle) {
   const element = culturalElementLibrary.find(item => item.atlasItemId === source?.itemId)
   mockupState.value = {
     open: true, src, title: customTitle || title, city: source?.cityName, elementId: source?.itemId, prompt: turn.prompt,
-    carrier: element?.recommendedCarrier || (source ? 'postcard' : 'fan'),
+    carrier: turn.plan?.carrier || turn.carrier || element?.recommendedCarrier || (source ? 'postcard' : 'fan'),
   }
 }
 async function openPublishDialog(turn) {
@@ -273,7 +307,7 @@ async function openPublishDialog(turn) {
   publishDialog.value = {
     open: true,
     turn,
-    previewSrc: src || turn.output || '',
+    previewSrc: src || activeOutput(turn) || '',
     title: defaultTitle,
     description: promptText.slice(0, 200),
     city: matchedCity,
@@ -322,6 +356,7 @@ async function submitPublish() {
     if (form.turn.generationId) {
       const result = await post('/works/from-generation', {
         generationId: form.turn.generationId,
+        variant: form.turn.activeVariant === 'original' && form.turn.alternateOutput ? 'original' : undefined,
         title,
         description: form.description.trim(),
         category: form.category || 'art',
@@ -333,7 +368,7 @@ async function submitPublish() {
       if (result.code !== 200) throw new Error(result.message || '作品发布失败')
       form.publishedId = result.data?.id ?? true
     } else {
-      const file = await fetchImageAsFile(form.previewSrc || form.turn.output, title)
+      const file = await fetchImageAsFile(form.previewSrc || activeOutput(form.turn), title)
       const uploaded = await upload('/works/upload', file)
       if (uploaded.code !== 200 || !uploaded.data?.path) {
         throw new Error(uploaded.message || '图片上传失败')
@@ -369,6 +404,8 @@ async function generate(turn) {
   turn.status = 'loading'
   turn.error = ''
   turn.plan = null
+  turn.alternateOutput = ''
+  turn.activeVariant = 'revised'
   persist()
   scrollBottom()
   try {
@@ -387,7 +424,9 @@ async function generate(turn) {
     generationController = new AbortController()
     const result = await postStream('/ai/image/generate', {
       prompt: turn.prompt,
+      elementId: turn.atlasItemId || undefined,
       atlasItemId: turn.atlasItemId,
+      carrier: turn.carrier || undefined,
       image: turn.source || undefined,
       editRegion: turn.editRegion || undefined,
       referenceSize: turn.referenceSize || (sourceTurn?.plan?.size ?? (sourceTurn && !sourceTurn.agent ? '2048x2048' : undefined)),
@@ -407,7 +446,11 @@ async function generate(turn) {
     }
     if (result.code !== 200 || !result.data?.url) throw new Error(result.message || '图片生成失败')
     turn.output = result.data.url
+    turn.alternateOutput = result.data.alternateUrl || ''
+    turn.activeVariant = 'revised'
     turn.plan = result.data.plan
+    turn.usage = result.data.usage || null
+    turn.aiGenerated = true
     turn.generationId = result.data.id
     turn.signedAt = Date.now()
     turn.status = 'done'
@@ -450,13 +493,30 @@ function elapsedLabel(turn) {
   const seconds = Math.max(0, Math.round((now.value - (turn.startedAt || now.value)) / 1000))
   return seconds < 60 ? `${seconds} 秒` : `${Math.floor(seconds / 60)} 分 ${seconds % 60} 秒`
 }
+function usageSummary(usage) {
+  if (!usage) return ''
+  const parts = [`出图 ${usage.renderCalls || 1} 次`]
+  if (usage.plannerCalls) parts.push(`规划 ${usage.plannerCalls} 次`)
+  if (usage.reviewCalls) parts.push(`自检 ${usage.reviewCalls} 次`)
+  if (usage.totalTokens) parts.push(`${usage.totalTokens} tokens`)
+  if (usage.estimatedCostCny != null) parts.push(`估算约 ¥${Number(usage.estimatedCostCny).toFixed(4)}`)
+  return parts.join(' · ')
+}
+function reviewPassed(review) {
+  return Boolean(review?.passed || review?.recheck?.passed)
+}
 function reviewNote(review) {
-  if (review.passed) return '自检通过：画面符合你提出的明确要求。'
-  if (review.revised) return `自检发现问题并已重绘：${review.issues}`
+  if (review.passed) return '自检通过：画面符合你提出的明确要求与工艺要点。'
+  if (review.revised) {
+    if (review.recheck?.passed) return `初版发现问题（${review.issues}），已重绘并复审通过。`
+    if (review.recheck && !review.recheck.passed) return `初版发现问题（${review.issues}），已重绘；复审提示：${review.recheck.issues || '仍有局部偏差'}（可切换对比两版）`
+    return `自检发现问题并已重绘：${review.issues}（可切换对比两版）`
+  }
   return `自检提示：${review.issues}（重绘未成功，保留首版）`
 }
 function memorySummary(memory) {
   const filled = memoryFields.filter(({ key }) => memory[key]).map(({ label }) => label)
+  if (memory.elementIds?.length) filled.push(`${memory.elementIds.length} 项文化参考`)
   return filled.length ? `已记住 ${filled.join('、')}` : '暂未记录'
 }
 function saveMemory(turn, event) {
@@ -466,6 +526,7 @@ function saveMemory(turn, event) {
     const value = String(form.get(key) || '').trim().slice(0, max)
     if (value) memory[key] = value
   }
+  if (turn.plan.memory?.elementIds?.length) memory.elementIds = [...turn.plan.memory.elementIds]
   turn.plan.memory = memory
   savedMemoryTurn.value = turn.id
   persist()
@@ -474,9 +535,10 @@ function send() {
   if (!canSend.value) return
   const draft = {
     prompt: prompt.value.trim(),
-    source: attachment.value || (continuesLatest.value ? latestArtwork.value.output : ''),
+    source: attachment.value || (continuesLatest.value ? activeOutput(latestArtwork.value) : ''),
     sourceTurnId: attachment.value ? attachmentTurnId.value : (continuesLatest.value ? latestArtwork.value.id : undefined),
     sourceName: attachmentName.value,
+    carrier: useImageAgent.value ? selectedCarrier.value : '',
     agent: useImageAgent.value,
   }
   prompt.value = ''
@@ -625,6 +687,9 @@ function continueFromHistory(item) {
     prompt: item.prompt || '',
     source: '',
     output: item.url,
+    alternateOutput: item.alternateUrl || '',
+    activeVariant: 'revised',
+    carrier: item.plan?.carrier || '',
     generationId: item.id,
     atlasItemId: item.atlasItemId,
     cityId: session.cityId,
@@ -632,6 +697,7 @@ function continueFromHistory(item) {
     // Records saved before plans were stored carry no memory; their prompt still guides the next edit.
     agent: Boolean(item.plan),
     plan: item.plan?.size ? item.plan : null,
+    usage: item.usage || null,
     status: 'done',
     error: '',
     createdAt: Date.parse(item.createTime) || Date.now(),
@@ -791,9 +857,24 @@ onBeforeUnmount(() => {
                 <button v-else type="button" @click="router.push('/login?redirect=/design')">前往登录 ↗</button>
               </div>
               <div v-else class="artwork-card">
-                <button type="button" class="artwork-image" @click="previewOutput(turn)"><img v-media-guard loading="lazy" :src="turn.output" :alt="'第' + (index + 1) + '轮生成作品'"><span>查看大图 ↗</span></button>
+                <button type="button" class="artwork-image" @click="previewOutput(turn)"><img v-media-guard loading="lazy" :src="activeOutput(turn)" :alt="'第' + (index + 1) + '轮生成作品'"><span>查看大图 ↗</span></button>
+                <div v-if="turn.alternateOutput" class="artwork-variants" role="group" aria-label="切换版本对比">
+                  <span>共保留两版可切换对比：</span>
+                  <button type="button" :aria-pressed="turn.activeVariant !== 'original'" @click="selectVariant(turn, 'revised')">
+                    重绘版{{ turn.plan?.review?.recheck?.passed ? '（复审通过）' : '' }}
+                  </button>
+                  <button type="button" :aria-pressed="turn.activeVariant === 'original'" @click="selectVariant(turn, 'original')">初版</button>
+                </div>
+                <p v-if="turn.plan?.autoElement" class="artwork-auto-note">
+                  助手选用了「{{ turn.plan.autoElement.name }}」作为本轮文化视觉参考，并已记入画稿记忆。
+                </p>
                 <div class="artwork-footer">
-                  <div><span class="artwork-number">作品 {{ String(index + 1).padStart(2, '0') }}</span><strong>画意已成</strong></div>
+                  <div>
+                    <span class="artwork-number">作品 {{ String(index + 1).padStart(2, '0') }}</span>
+                    <strong>画意已成</strong>
+                    <span v-if="turn.plan?.carrier && carrierLabelMap[turn.plan.carrier]" class="ui-source-tag">{{ carrierLabelMap[turn.plan.carrier] }}</span>
+                    <span class="ui-source-tag ui-source-tag--ai">AI 生成 · 含模型水印</span>
+                  </div>
                   <div class="artwork-actions">
                     <button type="button" @click="previewOutput(turn)">查看大图</button>
                     <button type="button" @click="openMockup(turn)">文创样机</button>
@@ -803,12 +884,14 @@ onBeforeUnmount(() => {
                     <button type="button" class="continue-button" :disabled="busy || openingEditor" @click="openArtworkEditor(turn)">编辑画板 ↗</button>
                   </div>
                 </div>
+                <p class="artwork-ai-note">由 AI 模型生成并附水印标识，仅供创意与文化参考，请勿冒充历史实物或实景照片。</p>
               </div>
-              <details v-if="turn.status === 'done' && turn.plan" class="artwork-plan">
-                <summary>查看生图指令 <span>{{ turn.plan.size.replace('x', ' × ') }}</span></summary>
-                <p>{{ turn.plan.prompt }}</p>
-                <p v-if="turn.plan.fallback" class="artwork-review is-flagged">{{ fallbackNote(turn.plan.fallback) }}</p>
-                <p v-if="turn.plan.review" class="artwork-review" :class="{ 'is-flagged': !turn.plan.review.passed }">{{ reviewNote(turn.plan.review) }}</p>
+              <details v-if="turn.status === 'done' && (turn.plan || turn.usage)" class="artwork-plan">
+                <summary>{{ turn.plan ? '查看生图指令与调用统计' : '查看模型调用统计' }} <span>{{ turn.plan?.size ? turn.plan.size.replace('x', ' × ') : (turn.usage ? usageSummary(turn.usage) : '') }}</span></summary>
+                <p v-if="turn.plan?.prompt">{{ turn.plan.prompt }}</p>
+                <p v-if="turn.usage" class="artwork-usage">调用统计：{{ usageSummary(turn.usage) }}（模型：{{ turn.usage.imageModel }}{{ turn.usage.agentModel ? ` / ${turn.usage.agentModel}` : '' }}，含生成水印）</p>
+                <p v-if="turn.plan?.fallback" class="artwork-review is-flagged">{{ fallbackNote(turn.plan.fallback) }}</p>
+                <p v-if="turn.plan?.review" class="artwork-review" :class="{ 'is-flagged': !reviewPassed(turn.plan.review) }">{{ reviewNote(turn.plan.review) }}</p>
               </details>
               <details v-if="turn.status === 'done' && turn.plan?.memory" class="artwork-plan artwork-memory">
                 <summary>画稿记忆 <span>{{ memorySummary(turn.plan.memory) }}</span></summary>
@@ -846,6 +929,15 @@ onBeforeUnmount(() => {
               <button type="button" class="upload-button" :disabled="busy" @click="fileInput?.click()"><span>＋</span> 上传原图</button>
               <button type="button" class="agent-toggle" :aria-pressed="useImageAgent" :disabled="busy" @click="useImageAgent = !useImageAgent">生图助手</button>
               <button v-if="latestArtwork && !attachment" type="button" class="agent-toggle" :aria-pressed="continueLatest" :disabled="busy" title="开启时基于上一张作品修改，关闭时重新创作" @click="continueLatest = !continueLatest">接着改上一张</button>
+              <select v-if="useImageAgent" v-model="selectedElementId" class="composer-select" aria-label="文化元素参考" :disabled="busy">
+                <option value="">文化参考：自动匹配</option>
+                <option v-if="hasCustomElement" :value="selectedElementId">{{ inspiration?.label || selectedElementId }}</option>
+                <option v-for="el in culturalElementLibrary" :key="el.id" :value="el.atlasItemId">{{ el.name }}（{{ el.city }}）</option>
+              </select>
+              <select v-if="useImageAgent" v-model="selectedCarrier" class="composer-select" aria-label="文创载体" :disabled="busy">
+                <option value="">文创载体：不限</option>
+                <option v-for="c in carrierOptions" :key="c.id" :value="c.id">{{ c.label }}</option>
+              </select>
             </div>
             <BrandButton class="send-button" :disabled="!canSend" :loading="busy" @click="send">{{ busy ? '创作中' : '开始创作' }}</BrandButton>
           </div>
@@ -953,6 +1045,10 @@ onBeforeUnmount(() => {
           <input v-model="publishDialog.isPublic" type="checkbox" />
           <span>公开展示在江苏图库（取消勾选则仅保存在「我的作品」）</span>
         </label>
+
+        <p class="ui-privacy-notice" role="note">
+          {{ publishDialog.isPublic ? '公开作品将在图库展示并附带「AI 生成」标识，请勿上传或发布包含个人隐私、证件或侵权内容的图片。' : '私密作品仅本人可见；下载或对外传播时请保留 AI 生成标识并注意合规使用。' }}
+        </p>
 
         <p v-if="publishDialog.error" class="dialog-state dialog-state--error" role="alert">{{ publishDialog.error }}</p>
 
@@ -1147,6 +1243,42 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   flex-direction: column;
   background: var(--surface-paper-warm);
 }
+.artwork-footer > div:first-child { display: flex; flex-wrap: wrap; align-items: center; gap: var(--sp-2); }
+.artwork-variants {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--sp-2);
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-overlay);
+  font-size: 12px;
+  color: var(--ink-secondary);
+}
+.artwork-variants button {
+  min-height: 28px;
+  padding: 0 var(--sp-3);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  color: var(--ink-secondary);
+  font-size: 12px;
+}
+.artwork-variants button[aria-pressed="true"] {
+  color: var(--brand-red);
+  background: var(--brand-jade);
+  border-color: var(--brand-red);
+}
+.artwork-auto-note {
+  margin: 0;
+  padding: var(--sp-2) var(--sp-4);
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-inset);
+  font-size: 12px;
+  color: var(--brand-deep-green);
+}
+.artwork-ai-note { margin: 0; padding: var(--sp-2) var(--sp-4) var(--sp-3); border-top: 1px dashed var(--border-subtle); font-size: 12px; line-height: 1.5; color: var(--ink-muted); }
+.artwork-usage { margin: var(--sp-2) 0 0; font-size: 12px; color: var(--ink-secondary); }
 .studio-header {
   height: 64px;
   min-height: 64px;
@@ -1542,6 +1674,20 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   color: var(--brand-red);
   background: var(--brand-jade);
   border-color: var(--brand-red);
+}
+.composer-select {
+  min-height: 36px;
+  max-width: 170px;
+  padding: 0 var(--sp-2);
+  color: var(--ink-secondary);
+  background: var(--surface-card);
+  border: 1px solid var(--border-control);
+  border-radius: var(--radius-sm);
+  font-size: 13px;
+}
+.composer-select:focus-visible {
+  outline: 2px solid var(--brand-red);
+  outline-offset: 1px;
 }
 .send-button { height: 44px; min-width: 152px; padding: 0 var(--sp-4); }
 .composer-note {

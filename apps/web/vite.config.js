@@ -89,6 +89,23 @@ export default defineConfig({
     host: true,
     port: 3000,
   },
+  optimizeDeps: {
+    include: [
+      'element-plus',
+      'element-plus/es/components/avatar/style/css',
+      'element-plus/es/components/button/style/css',
+      'element-plus/es/components/dialog/style/css',
+      'element-plus/es/components/drawer/style/css',
+      'element-plus/es/components/dropdown/style/css',
+      'element-plus/es/components/form/style/css',
+      'element-plus/es/components/input/style/css',
+      'element-plus/es/components/message/style/css',
+      'element-plus/es/components/message-box/style/css',
+      'element-plus/es/components/select/style/css',
+      '@tiptap/vue-3',
+      '@tiptap/starter-kit',
+    ],
+  },
   build: {
     outDir: 'dist',
     assetsDir: 'assets',

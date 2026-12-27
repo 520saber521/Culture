@@ -48,11 +48,15 @@ export function getRedis(c) {
 }
 
 const localLimits = new Map()
-export async function rateLimit(c, scope, key, limit, seconds) {
+async function rateLimitKey(scope, key, seconds) {
   const bucket = Math.floor(Date.now() / (seconds * 1000))
   const hash = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(key))
   const identity = [...new Uint8Array(hash)].slice(0, 16).map((byte) => byte.toString(16).padStart(2, '0')).join('')
-  const name = `limit:${scope}:${identity}:${bucket}`
+  return `limit:${scope}:${identity}:${bucket}`
+}
+
+export async function rateLimit(c, scope, key, limit, seconds) {
+  const name = await rateLimitKey(scope, key, seconds)
   const redis = getRedis(c)
   let count
   if (redis) {
@@ -67,6 +71,21 @@ export async function rateLimit(c, scope, key, limit, seconds) {
     localLimits.set(name, count)
   }
   if (count > limit) throw new AppError(429, '请求过于频繁，请稍后重试')
+}
+
+// Refunds a rate-limit slot when a request stops before rendering (e.g. 422 clarification).
+export async function releaseRateLimit(c, scope, key, seconds) {
+  const name = await rateLimitKey(scope, key, seconds)
+  const redis = getRedis(c)
+  if (redis) {
+    try {
+      const next = await redis.decr(name)
+      if (next < 0) await redis.set(name, 0, { ex: seconds + 1 })
+      return
+    } catch (error) { console.warn('Rate limit release failed:', error.message) }
+  }
+  const current = localLimits.get(name) || 0
+  if (current > 0) localLimits.set(name, current - 1)
 }
 
 export function ok(c, data = null, message = '操作成功', status = 200) {

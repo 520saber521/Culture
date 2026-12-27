@@ -87,4 +87,22 @@ class WaterGeography(unittest.TestCase):
             if permanent is not None and seasonal is not None:
                 self.assertLess(permanent.intersection(seasonal).area,.002,city+' overlapping surface layers')
 
+    def test_grand_canal_is_carved_and_traverses_eight_cities(self):
+        canal=water.get('canal')
+        self.assertIsNotNone(canal)
+        self.assertTrue(canal.is_valid and not canal.is_empty)
+        self.assertGreater(canal.area, 300)
+        self.assertLess(canal.intersection(water['yangtze']).area, .002)
+        self.assertLess(canal.intersection(water['taihu']).area, .002)
+        original=json.loads((DATA/'jiangsu.geo.json').read_text(encoding='utf8'))
+        cities={builder.IDS[int(f['properties']['adcode'])//100-3201]:transform(builder.project,shape(f['geometry'])) for f in original['features']}
+        for city_id in ['xuzhou','suqian','huaian','yangzhou','zhenjiang','changzhou','wuxi','suzhou']:
+            self.assertGreater(canal.intersection(cities[city_id]).area, 5, f'canal missing in {city_id}')
+        canal_flow=data.get('canalFlow') or []
+        self.assertGreater(len(canal_flow), 0)
+        for line in canal_flow:
+            self.assertGreater(len(line), 1)
+            self.assertTrue(all(b[2]>=a[2] for a,b in zip(line,line[1:])))
+        self.assertGreater(max(p[2] for line in canal_flow for p in line), 500)
+
 if __name__=='__main__': unittest.main()

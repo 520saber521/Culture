@@ -42,6 +42,10 @@ const segments = data.flow.flatMap(line => line.slice(1).map((b,i) => {
   const a=line[i], dx=b[0]-a[0],dy=b[1]-a[1], length=Math.hypot(dx,dy)
   return { a,b,dx,dy,length, length2:length*length }
 })).filter(s => s.length > 0)
+const canalSegments = (data.canalFlow || []).flatMap(line => line.slice(1).map((b,i) => {
+  const a=line[i], dx=b[0]-a[0],dy=b[1]-a[1], length=Math.hypot(dx,dy)
+  return { a,b,dx,dy,length, length2:length*length }
+})).filter(s => s.length > 0)
 // Spatial bins keep province-wide flow sampling local (rather than scanning
 // every stream per vertex). Unknown flow stays calm; it never borrows Yangtze UVs.
 const flowGrid=new Map(), cell=8, radius=2
@@ -54,9 +58,11 @@ for(const line of data.networkFlow || []) for(let i=1;i<line.length;i++) {
       const key=`${x},${y}`;if(!flowGrid.has(key))flowGrid.set(key,[]);flowGrid.get(key).push(s)
     }
 }
-export function flowAt(x,y,network=false) {
-  let nearest=network?radius*radius:Infinity, result=network?[0,0,0,0]:[0,0,1,0]
-  const candidates=network?(flowGrid.get(`${Math.floor(x/cell)},${Math.floor(y/cell)}`)||[]):segments
+export function flowAt(x,y,mode=false) {
+  const isNetwork = mode === true || mode === 'network'
+  const isCanal = mode === 'canal'
+  let nearest=isNetwork?radius*radius:Infinity, result=isNetwork?[0,0,0,0]:[0,0,1,0]
+  const candidates=isNetwork?(flowGrid.get(`${Math.floor(x/cell)},${Math.floor(y/cell)}`)||[]):isCanal?canalSegments:segments
   for(const s of candidates) {
     const t=Math.max(0,Math.min(1,((x-s.a[0])*s.dx+(y-s.a[1])*s.dy)/s.length2))
     const dx=x-s.a[0]-t*s.dx,dy=y-s.a[1]-t*s.dy, distance=dx*dx+dy*dy
@@ -87,6 +93,7 @@ const fragmentShader = /* glsl */`
   uniform vec2 uPointer;
   uniform vec3 uColor;
   uniform vec3 uLight;
+  uniform vec3 uLightDir;
   varying vec2 vMap;
   varying vec4 vFlow;
   float hash(vec2 p) { return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453); }
@@ -122,7 +129,7 @@ const fragmentShader = /* glsl */`
       slope=tangent*slope.x+vec2(-tangent.y,tangent.x)*slope.y;
     }
     vec3 normal=normalize(vec3(-slope*1.6,1.0));
-    vec3 light=normalize(vec3(-240.0,120.0,400.0));
+    vec3 light=normalize(uLightDir);
     vec3 view=normalize(vec3(0.0,-225.0,750.0));
     float sheen=pow(max(dot(normal,normalize(light+view)),0.0),24.0);
     float diffuse=dot(normal,light);
@@ -138,11 +145,11 @@ const fragmentShader = /* glsl */`
 
 // Split long triangles without moving their boundary. This keeps the interpolated
 // flow frame local through river bends, including broad reaches and island channels.
-function refineRiver(T, geometry) {
+function refineRiver(T, geometry, maxEdge = 4) {
   const source=geometry.toNonIndexed(), p=source.getAttribute('position'), vertices=[]
   const split=(a,b,c,depth=0) => {
     const ab=Math.hypot(a[0]-b[0],a[1]-b[1]),bc=Math.hypot(b[0]-c[0],b[1]-c[1]),ca=Math.hypot(c[0]-a[0],c[1]-a[1])
-    if(Math.max(ab,bc,ca)<=4 || depth>=12) { vertices.push(...a,...b,...c); return }
+    if(Math.max(ab,bc,ca)<=maxEdge || depth>=12) { vertices.push(...a,...b,...c); return }
     if(bc>ab && bc>=ca) [a,b,c]=[b,c,a]
     else if(ca>ab && ca>bc) [a,b,c]=[c,a,b]
     const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2,0]
@@ -157,19 +164,23 @@ function refineRiver(T, geometry) {
 
 export function createWater(T, options={}) {
   const config={...waterStyle,...options}, group=new T.Group(), meshes=[], cityLayers=[], lineMaterials=[]
+  const scratchColor = new T.Color(), scratchLight = new T.Color(), scratchDir = new T.Vector3()
   for(const body of waterBodies) {
     let geometry=new T.ShapeGeometry(makeShapes(T,body.polygons))
-    if(body.kind==='river') geometry=refineRiver(T,geometry)
+    if(body.kind==='river') geometry=refineRiver(T,geometry,body.id==='canal'?2.5:4)
     const pos=geometry.getAttribute('position'), flow=new Float32Array(pos.count*4)
-    for(let i=0;i<pos.count;i++) flow.set(body.kind==='river' ? flowAt(pos.getX(i),pos.getY(i),body.network) : [0,0,1,0],i*4)
+    const flowMode = body.id === 'canal' ? 'canal' : body.network
+    for(let i=0;i<pos.count;i++) flow.set(body.kind==='river' ? flowAt(pos.getX(i),pos.getY(i),flowMode) : [0,0,1,0],i*4)
     geometry.setAttribute('flow',new T.BufferAttribute(flow,4))
+    const colorKey = body.seasonal ? 'seasonal' : body.detail ? 'detail' : body.kind
     const material=new T.ShaderMaterial({ vertexShader,fragmentShader,uniforms:{
       uTime:{value:0},uLake:{value:body.kind==='lake'?1:0},uSpeed:{value:config.speed},
-      uReflection:{value:body.seasonal?0:config.reflection},uColor:{value:new T.Color(config[body.seasonal?'seasonal':body.detail?'detail':body.kind])},
-      uLight:{value:new T.Color(config.light)},uHover:{value:0},uPointer:{value:new T.Vector2(-1000,-1000)},
+      uReflection:{value:body.seasonal?0:config.reflection},uColor:{value:new T.Color(config[colorKey])},
+      uLight:{value:new T.Color(config.light)},uLightDir:{value:new T.Vector3(...(config.lightDir || [-240,120,400]))},
+      uHover:{value:0},uPointer:{value:new T.Vector2(-1000,-1000)},
     } })
     const mesh=new T.Mesh(geometry,material);mesh.position.z=body.detail?7.025:config.level
-    mesh.userData.water=body.id;mesh.userData.seasonal=body.seasonal;group.add(mesh);meshes.push(mesh)
+    mesh.userData.water=body.id;mesh.userData.seasonal=body.seasonal;mesh.userData.colorKey=colorKey;group.add(mesh);meshes.push(mesh)
     if(body.city)cityLayers.push({city:body.city,object:mesh})
   }
   // Centreline-only records remain thin survey paths: no invented river width.
@@ -206,6 +217,31 @@ export function createWater(T, options={}) {
         const amount=!reduced && mesh===hovered ? 1 : 0
         u.uHover.value+=(amount-u.uHover.value)*(1-Math.exp(-dt*5))
       }
+    },
+    applyMood(moodWater, factor = 1) {
+      let moving = false
+      scratchLight.set(moodWater.light)
+      const [lx, ly, lz] = moodWater.lightDir || [-240, 120, 400]
+      scratchDir.set(lx, ly, lz)
+      for (const mesh of meshes) {
+        const u = mesh.material.uniforms
+        scratchColor.set(moodWater[mesh.userData.colorKey] || moodWater.river)
+        if (Math.abs(u.uColor.value.r - scratchColor.r) + Math.abs(u.uColor.value.g - scratchColor.g) + Math.abs(u.uColor.value.b - scratchColor.b) > .002) moving = true
+        u.uColor.value.lerp(scratchColor, factor)
+        if (Math.abs(u.uLight.value.r - scratchLight.r) + Math.abs(u.uLight.value.g - scratchLight.g) + Math.abs(u.uLight.value.b - scratchLight.b) > .002) moving = true
+        u.uLight.value.lerp(scratchLight, factor)
+        if (u.uLightDir.value.distanceTo(scratchDir) > .5) moving = true
+        u.uLightDir.value.lerp(scratchDir, factor)
+        const targetRef = mesh.userData.seasonal ? 0 : moodWater.reflection
+        if (Math.abs(u.uReflection.value - targetRef) > .001) moving = true
+        u.uReflection.value += (targetRef - u.uReflection.value) * factor
+      }
+      for (const { family, material } of lineMaterials) {
+        scratchColor.set(family === 'seasonal' ? moodWater.seasonal : moodWater.channel)
+        if (Math.abs(material.color.r - scratchColor.r) + Math.abs(material.color.g - scratchColor.g) + Math.abs(material.color.b - scratchColor.b) > .002) moving = true
+        material.color.lerp(scratchColor, factor)
+      }
+      return moving
     },
   }
 }

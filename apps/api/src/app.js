@@ -5,11 +5,11 @@ import { z } from 'zod'
 export { cleanContent } from './editorial.js'
 import { workUploadMaxAge } from '../supabase/functions/_shared/cleanup-work-images.js'
 import { generateImage, imageExtensions, imageRequest, validImageSignature } from './image-generation.js'
-import { imageReviewStats } from './image-review-stats.js'
+import { imageReviewStats, imageUsageStats } from './image-review-stats.js'
 import { generationResponse } from './generation-response.js'
 import {
   AppError, assertDb, atlasItemId, cached, camelize, env, fail, getAdmin, getSupabase,
-  jsonObject, ok, pageParams, pageResult, requireUser, safeSearch, snakeObject, usernameEmail, getRedis, rateLimit,
+  jsonObject, ok, pageParams, pageResult, requireUser, safeSearch, snakeObject, usernameEmail, getRedis, rateLimit, releaseRateLimit,
 } from './lib.js'
 
 const app = new Hono()
@@ -30,17 +30,62 @@ export function workImagePath(value) {
   return null
 }
 
+async function signStoragePaths(storage, paths, expiresIn = 3600) {
+  const unique = [...new Set(paths.filter(Boolean))]
+  const urls = new Map()
+  if (!unique.length) return urls
+  if (unique.length > 1 && typeof storage.createSignedUrls === 'function') {
+    try {
+      const batch = await storage.createSignedUrls(unique, expiresIn)
+      if (!batch.error && Array.isArray(batch.data)) {
+        for (const item of batch.data) {
+          if (item?.path && item?.signedUrl && !item.error) urls.set(item.path, item.signedUrl)
+        }
+      }
+    } catch { /* Fall back to individual signing below. */ }
+  }
+  const missing = unique.filter((path) => !urls.has(path))
+  if (missing.length) {
+    await Promise.all(missing.map(async (path) => {
+      const signed = await storage.createSignedUrl(path, expiresIn)
+      if (signed.error) console.warn('Storage image signing failed:', signed.error.statusCode || signed.error.name || 'error')
+      else if (signed.data?.signedUrl) urls.set(path, signed.data.signedUrl)
+    }))
+  }
+  return urls
+}
+
+async function presentWorks(c, works) {
+  if (!works.length) return []
+  const items = works.map((work) => {
+    const data = camelize(work)
+    data.aiGenerated = Boolean(data.prompt && String(data.prompt).trim())
+    return { work, data, path: workImagePath(work.image_url) }
+  })
+  const paths = items.map(({ path }) => path).filter(Boolean)
+  const urls = paths.length ? await signStoragePaths(getAdmin(c).storage.from(workBucket), paths, 3600) : new Map()
+  return items.map(({ work, data, path }) => {
+    if (path) data.imageUrl = urls.get(path) || null
+    else if (work.is_public !== 1) data.imageUrl = null
+    return data
+  })
+}
+
 async function presentWork(c, work) {
-  const data = camelize(work)
-  const path = workImagePath(work.image_url)
-  if (path) {
-    const signed = await getAdmin(c).storage.from(workBucket).createSignedUrl(path, 3600)
-    if (signed.error) {
-      console.warn('Work image signing failed:', signed.error.message)
-      data.imageUrl = null
-    } else data.imageUrl = signed.data.signedUrl
-  } else if (work.is_public !== 1) data.imageUrl = null
-  return data
+  const [presented] = await presentWorks(c, [work])
+  return presented
+}
+
+function authFailure(error, fallback) {
+  console.warn('Auth operation failed:', error?.code || error?.status || 'unknown')
+  const msg = String(error?.message || '').toLowerCase()
+  if (msg.includes('already') || msg.includes('registered') || error?.code === 'email_exists') {
+    return new AppError(409, '用户名已存在')
+  }
+  if (msg.includes('password') || error?.code === 'weak_password') {
+    return new AppError(400, '密码不符合安全要求，请至少设置 6 位有效密码')
+  }
+  return new AppError(400, fallback)
 }
 
 async function optionalUser(c) {
@@ -146,14 +191,17 @@ app.get('/api/ai/image/quota', async (c) => {
 
 app.post('/api/ai/image/generate', async (c) => {
   const { profile, admin } = await requireUser(c)
+  const body = await jsonObject(c)
+  const sourceId = atlasItemId(body.elementId || body.atlasItemId)
+  const request = imageRequest(c, body)
+  // Cap total hourly attempts (including clarifications) against abuse, while keeping the 5/hour render bucket fair.
+  await rateLimit(c, 'ai-attempt', String(profile.id), 20, 3600)
   // Count per account so refreshing the access token does not open a new bucket.
   await rateLimit(c, 'ai', String(profile.id), 5, 3600)
-  const body = await jsonObject(c)
-  const sourceId = atlasItemId(body.atlasItemId)
-  const request = imageRequest(c, body)
   const dailyLimit = aiDailyLimit(c)
   const reservation = await admin.rpc('reserve_ai_generation', { p_user_id: profile.id, p_daily_limit: dailyLimit })
   if (reservation.error) {
+    await releaseRateLimit(c, 'ai', String(profile.id), 3600)
     if (reservation.error.message.includes('daily image generation limit reached')) throw new AppError(429, '今日生图额度已用完')
     throw new AppError(500, '生图额度暂时无法确认')
   }
@@ -162,7 +210,7 @@ app.post('/api/ai/image/generate', async (c) => {
     const uploadedPaths = []
     try {
       assertDb(await admin.from('ai_generations').update({ prompt: request.prompt, atlas_item_id: sourceId }).eq('id', generationId).eq('user_id', profile.id))
-      const { bytes, format, alternate, plan } = await generateImage(request, onStage)
+      const { bytes, format, alternate, plan, usage, aiGenerated } = await generateImage(request, onStage)
       const path = `${profile.id}/${generationId}.${imageExtensions[format]}`
       const storage = admin.storage.from(generationBucket)
       const uploaded = await storage.upload(path, bytes, { contentType: format, upsert: false })
@@ -181,17 +229,20 @@ app.post('/api/ai/image/generate', async (c) => {
       const signed = await storage.createSignedUrl(path, 3600)
       if (signed.error) throw new AppError(502, '生成图片读取失败')
       const alternateSigned = alternatePath ? await storage.createSignedUrl(alternatePath, 3600) : null
-      const storedPlan = plan ? { ...plan, ...(alternatePath ? { alternatePath } : {}) } : null
+      const storedPlan = { ...(plan || {}), usage, ...(alternatePath ? { alternatePath } : {}) }
       assertDb(await admin.from('ai_generations').update({ status: 'succeeded', image_path: path, plan: storedPlan, updated_at: new Date().toISOString() }).eq('id', generationId))
       return {
         id: generationId,
         url: signed.data.signedUrl,
+        aiGenerated: Boolean(aiGenerated),
+        usage,
         ...(alternateSigned?.data?.signedUrl ? { alternateUrl: alternateSigned.data.signedUrl } : {}),
         ...(plan ? { plan } : {}),
       }
     } catch (error) {
       if (uploadedPaths.length) await admin.storage.from(generationBucket).remove(uploadedPaths)
       const needsClarification = error instanceof AppError && error.status === 422
+      if (needsClarification) await releaseRateLimit(c, 'ai', String(profile.id), 3600)
       await admin.from('ai_generations').update({
         status: 'failed',
         error_message: needsClarification ? null : '生成或保存失败',
@@ -209,18 +260,21 @@ app.get('/api/ai/design/history', async (c) => {
   const history = await admin.from('ai_generations').select('id,prompt,status,image_path,plan,created_at,atlas_item_id', { count: 'exact' })
     .eq('user_id', profile.id).not('prompt', 'is', null).order('id', { ascending: false }).range(from, to)
   assertDb(history)
-  const records = await Promise.all(history.data.map(async ({ image_path: path, plan, ...item }) => {
-    const storage = admin.storage.from(generationBucket)
-    const signed = path ? await storage.createSignedUrl(path, 3600) : null
-    const { alternatePath, ...visiblePlan } = plan || {}
-    const alternate = alternatePath ? await storage.createSignedUrl(alternatePath, 3600) : null
+  const storage = admin.storage.from(generationBucket)
+  const allPaths = history.data.flatMap(({ image_path: path, plan }) => [path, plan?.alternatePath].filter(Boolean))
+  const signedUrls = allPaths.length ? await signStoragePaths(storage, allPaths, 3600) : new Map()
+  const records = history.data.map(({ image_path: path, plan, ...item }) => {
+    const { alternatePath, usage, ...visiblePlan } = plan || {}
+    const hasVisiblePlan = Object.keys(visiblePlan).length > 0
     return {
       ...item,
-      plan: plan ? visiblePlan : null,
-      url: signed?.data?.signedUrl || null,
-      ...(alternate?.data?.signedUrl ? { alternateUrl: alternate.data.signedUrl } : {}),
+      aiGenerated: true,
+      usage: usage || null,
+      plan: hasVisiblePlan ? visiblePlan : null,
+      url: path ? (signedUrls.get(path) || null) : null,
+      ...(alternatePath && signedUrls.get(alternatePath) ? { alternateUrl: signedUrls.get(alternatePath) } : {}),
     }
-  }))
+  })
   c.header('Cache-Control', 'private, no-store')
   return ok(c, pageResult(records, history.count, pageNum, pageSize))
 })
@@ -462,7 +516,8 @@ app.get('/api/admin/metrics', async (c) => {
   const generations = assertDb(await admin.from('ai_generations').select('plan')
     .eq('status', 'succeeded').gte('created_at', since).not('plan', 'is', null).limit(5000), '统计暂时不可用')
   const reviews = imageReviewStats((generations || []).map(({ plan }) => ({ review: plan?.review, elementIds: plan?.elementIds })))
-  return ok(c, { counts: Object.fromEntries(counts), last7Days: { ...metrics, ...reviews } })
+  const aiUsage = imageUsageStats((generations || []).map(({ plan }) => ({ usage: plan?.usage })))
+  return ok(c, { counts: Object.fromEntries(counts), last7Days: { ...metrics, ...reviews, ...aiUsage } })
 })
 
 app.get('/api/admin/reports', async (c) => {
@@ -529,7 +584,7 @@ app.post('/api/auth/register', async (c) => {
     email_confirm: true,
     user_metadata: { username: body.username },
   })
-  if (authResult.error) throw new AppError(400, authResult.error.message)
+  if (authResult.error) throw authFailure(authResult.error, '注册失败，请检查账号信息后重试')
 
   const profile = await admin.from('profiles').insert({
     auth_user_id: authResult.data.user.id,
@@ -566,7 +621,7 @@ app.post('/api/auth/login', async (c) => {
 app.post('/api/auth/logout', async (c) => {
   const { token } = await requireUser(c)
   const result = await getAdmin(c).auth.admin.signOut(token, 'global')
-  if (result.error) throw new AppError(400, result.error.message)
+  if (result.error) throw authFailure(result.error, '退出登录失败，请稍后重试')
   return ok(c, null, '退出成功')
 })
 
@@ -591,7 +646,9 @@ app.put('/api/auth/info', async (c) => {
   const { profile, admin } = await requireUser(c)
   const body = await jsonObject(c)
   const values = snakeObject(body, ['nickname', 'email', 'phone', 'avatar', 'gender', 'bio'])
-  const updated = assertDb(await admin.from('profiles').update(values).eq('id', profile.id).select('*').single())
+  const result = await admin.from('profiles').update(values).eq('id', profile.id).select('*').single()
+  if (result.error?.code === '23505') throw new AppError(409, '邮箱或手机号已被其他账号使用')
+  const updated = assertDb(result, '资料更新失败')
   return ok(c, camelize(updated), '更新成功')
 })
 
@@ -602,7 +659,7 @@ app.put('/api/auth/password', async (c) => {
   const check = await getSupabase(c).auth.signInWithPassword({ email: await usernameEmail(profile.username), password: oldPassword })
   if (check.error) throw new AppError(400, '原密码错误')
   const result = await admin.auth.admin.updateUserById(authUser.id, { password: newPassword })
-  if (result.error) throw new AppError(400, result.error.message)
+  if (result.error) throw authFailure(result.error, '密码修改失败，请确认新密码符合要求')
   return ok(c, null, '密码修改成功，请重新登录')
 })
 
@@ -767,14 +824,18 @@ async function workQuery(c, mine = false) {
   if (c.req.query('culturalElement')) query = query.ilike('cultural_element', `%${safeSearch(c.req.query('culturalElement'))}%`)
   const result = await query.order('created_at', { ascending: false }).range(from, to)
   assertDb(result)
-  const records = await Promise.all(result.data.map(async (work) => ({
-    ...await presentWork(c, work),
-    userNickname: work.profiles?.nickname || work.profiles?.username,
-    userAvatar: work.profiles?.avatar,
-    profiles: undefined,
-    isPublic: work.is_public === 1,
-    isFeatured: work.is_featured === 1,
-  })))
+  const presented = await presentWorks(c, result.data)
+  const records = presented.map((item, index) => {
+    const work = result.data[index]
+    return {
+      ...item,
+      userNickname: work.profiles?.nickname || work.profiles?.username,
+      userAvatar: work.profiles?.avatar,
+      profiles: undefined,
+      isPublic: work.is_public === 1,
+      isFeatured: work.is_featured === 1,
+    }
+  })
   return pageResult(records, result.count || 0, pageNum, pageSize)
 }
 
@@ -812,7 +873,7 @@ app.get('/api/creators/:id', async (c) => {
   assertDb(works)
   assertDb(followers)
   assertDb(follow)
-  const records = await Promise.all(works.data.map((work) => presentWork(c, work)))
+  const records = await presentWorks(c, works.data)
   return ok(c, { ...creator, followerCount: followers.count, isFollowing: Boolean(follow.data), isSelf: viewer?.id === id,
     works: pageResult(records, works.count, pageNum, pageSize) })
 })
@@ -886,10 +947,11 @@ app.post('/api/works/from-generation', async (c) => {
   if (body.tags !== undefined && (!Array.isArray(body.tags) || body.tags.length > 5 || body.tags.some((tag) => typeof tag !== 'string' || tag.length > 30))) {
     throw new AppError(400, '标签最多 5 个，每个不超过 30 字')
   }
-  const gen = assertDb(await admin.from('ai_generations').select('id,prompt,image_path,status,atlas_item_id')
+  const gen = assertDb(await admin.from('ai_generations').select('id,prompt,image_path,plan,status,atlas_item_id')
     .eq('id', generationId).eq('user_id', profile.id).maybeSingle())
-  if (!gen || gen.status !== 'succeeded' || !gen.image_path) throw new AppError(404, '创作记录不存在或尚未生成完成')
-  const downloaded = await admin.storage.from(generationBucket).download(gen.image_path)
+  const sourcePath = body.variant === 'original' ? gen?.plan?.alternatePath : gen?.image_path
+  if (!gen || gen.status !== 'succeeded' || !sourcePath) throw new AppError(404, '创作记录不存在或尚未生成完成')
+  const downloaded = await admin.storage.from(generationBucket).download(sourcePath)
   if (downloaded.error || !downloaded.data) throw new AppError(502, '创作图片读取失败')
   const bytes = new Uint8Array(await downloaded.data.arrayBuffer())
   const mime = bytes[0] === 0x89 && bytes[1] === 0x50 ? 'image/png'
@@ -1034,7 +1096,7 @@ async function collectionList(c, type) {
     .eq('user_id', profile.id).eq('target_type', type)
     .order('created_at', { ascending: false }).order('id', { ascending: false }).range(from, to)
   const visible = assertDb(result).map(row => row.record)
-  const items = type === 'work' ? await Promise.all(visible.map(item => presentWork(c, item))) : visible.map(publicContent)
+  const items = type === 'work' ? await presentWorks(c, visible) : visible.map(publicContent)
   return pageResult(items, result.count || 0, pageNum, pageSize)
 }
 
@@ -1054,11 +1116,14 @@ app.get('/api/search', async (c) => {
     .or(`title.ilike.%${keyword}%,description.ilike.%${keyword}%`)
   if (type !== 'all') query = query.eq('type', type)
   const result = await query.order('view_count', { ascending: false }).order('type').order('id').range(from, to)
-  const records = await Promise.all(assertDb(result).map(async item => {
+  const rows = assertDb(result)
+  const workPaths = rows.filter(item => item.type === 'work').map(item => workImagePath(item.cover_image)).filter(Boolean)
+  const signedCovers = workPaths.length ? await signStoragePaths(admin.storage.from(workBucket), workPaths, 3600) : new Map()
+  const records = rows.map(item => {
     if (item.type !== 'work') return item
-    const work = await presentWork(c, { image_url: item.cover_image, is_public: 1 })
-    return { ...item, cover_image: work.imageUrl }
-  }))
+    const path = workImagePath(item.cover_image)
+    return { ...item, cover_image: path ? (signedCovers.get(path) || null) : item.cover_image }
+  })
   if (pageNum === 1) {
     await admin.from('search_history').insert({ user_id: profile?.id || null, keyword, search_type: type })
     await recordMetric(admin, 'search', result.count > 0)

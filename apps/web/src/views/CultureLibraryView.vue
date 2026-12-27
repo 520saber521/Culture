@@ -71,6 +71,11 @@
             <img v-media-guard loading="lazy" :src="cityCover.src" :alt="cityCover.alt" :style="{ objectPosition: cityCover.position }">
           </header>
 
+          <p v-if="loadError && !loading && visibleGroups.length" class="ui-sync-notice" role="status">
+            <span>在线城市风物资料暂不可用，当前展示站内静态编研目录。</span>
+            <button type="button" class="ui-btn-text" @click="loadFeatures">重新加载</button>
+          </p>
+
           <div v-if="loading && !visibleGroups.length" class="city-state" role="status">正在加载城市资料…</div>
           <div v-else-if="loadError && !visibleGroups.length" class="city-state" role="status">
             <p>暂时无法获取最新城市资料。</p>
@@ -97,7 +102,12 @@
                   <CultureMedia :item="item" />
                 </div>
                 <div class="feature-copy">
-                  <span v-if="item.level" class="feature-meta">{{ item.level }}</span>
+                  <span class="feature-meta">
+                    <span class="ui-source-tag" :class="item.isLive ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+                      {{ item.isLive ? '平台已审发布' : '静态编研目录' }}
+                    </span>
+                    <template v-if="item.level"> · {{ item.level }}</template>
+                  </span>
                   <h4>{{ item.name }}</h4>
                   <p v-if="item.description || item.history">{{ item.description || item.history }}</p>
                   <span v-if="item.season || item.crowd || item.taste" class="feature-meta">
@@ -122,6 +132,11 @@
       destroy-on-close
     >
       <article v-if="selectedItem" class="detail-body">
+        <p class="detail-source-row">
+          <span class="ui-source-tag" :class="selectedItem.isLive ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+            {{ selectedItem.isLive ? '平台已审发布' : '静态编研目录' }}
+          </span>
+        </p>
         <div v-if="detailGallery.length" class="detail-gallery-strip" :class="{ 'is-multi': detailGallery.length > 1 }">
           <figure v-for="img in detailGallery" :key="img.src" class="detail-gallery-item">
             <img v-media-guard loading="lazy" :src="img.src" :alt="img.alt || selectedItem.name" />
@@ -265,8 +280,12 @@ const cityRecords = computed(() => (
 const visibleGroups = computed(() => {
   const guide = cityGuideFor(selectedCity.value.id)
   return groups.map(group => {
-    const liveItems = cityRecords.value.filter(item => item.featureType === group.key)
-    const guideItems = guide.filter(item => item.featureType === group.key)
+    const liveItems = cityRecords.value
+      .filter(item => item.featureType === group.key)
+      .map(item => ({ ...item, isLive: true }))
+    const guideItems = guide
+      .filter(item => item.featureType === group.key)
+      .map(item => ({ ...item, isLive: false }))
     if (liveItems.length) {
       const seenNames = new Set(liveItems.map(item => item.name))
       const extras = guideItems.filter(item => !seenNames.has(item.name))
@@ -303,11 +322,13 @@ async function loadFeatures() {
       if (pageNum >= (Number(result.data.pages) || 1)) break
     }
     records.value = items.map(item => {
-      const cityKey = cities.find(c => c.name === item.city?.replace(/市$/, ''))?.id
+      const normalizedCity = item.city?.replace(/市$/, '') || ''
+      const cityKey = cities.find(c => c.name === normalizedCity)?.id
       const guideList = cityKey ? cityGuideFor(cityKey) : suzhouGuide
-      const curated = guideList.find(entry => entry.city === item.city && entry.featureType === item.featureType && entry.name === item.name)
+      const curated = guideList.find(entry => entry.city === normalizedCity && entry.featureType === item.featureType && entry.name === item.name)
       return {
         ...item,
+        city: normalizedCity || item.city,
         mediaId: curated?.id,
         atlasId: curated?.atlasId,
         sources: item.sourceUrl ? [{ title: '资料来源', url: item.sourceUrl }] : (curated?.sources || []),

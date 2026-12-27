@@ -6,7 +6,7 @@
 - Supabase PostgreSQL + Auth：数据库和用户认证
 - Upstash Redis：可选缓存；未配置时接口仍可运行
 
-正式环境升级前请按顺序应用全部未执行的迁移，直至[管理后台事务函数](supabase/migrations/20261218000000_admin_actions.sql)。2026-12-15 新增 [文化护照迁移](supabase/migrations/20261215000000_culture_passport.sql)，创建私有记录表 `passport_marks` 与服务端合并函数 `merge_passport`。前一轮功能依赖 `search_catalog`、`visible_collections` 和画稿及作品表的 `atlas_item_id` 字段。详见[首轮联调与发布检查](../../docs/technical/首轮联调与发布检查.md)。
+正式环境升级前请按顺序应用全部未执行的迁移，直至[检索 trigram 索引](supabase/migrations/20261227000000_search_trgm_indexes.sql)（含[管理后台事务函数](supabase/migrations/20261218000000_admin_actions.sql)与[文化专题扩充](supabase/migrations/20261221000000_enrich_cultural_articles.sql)）。2026-12-15 新增 [文化护照迁移](supabase/migrations/20261215000000_culture_passport.sql)，创建私有记录表 `passport_marks` 与服务端合并函数 `merge_passport`。前一轮功能依赖 `search_catalog`、`visible_collections` 和画稿及作品表的 `atlas_item_id` 字段。详见[首轮联调与发布检查](../../docs/technical/首轮联调与发布检查.md)。
 
 ## 本地启动
 
@@ -36,23 +36,33 @@ Secret Key 只能放在服务端环境变量中，绝不能使用 `VITE_` 前缀
 
 ### 生图助手
 
-在 `apps/api/.env` 设置有方舟模型调用权限的 `VOLCENGINE_API_KEY`，启动项目并登录，在 `/design` 输入创作指令。画室默认开启生图助手，会用 `VOLCENGINE_AGENT_MODEL` 整理指令并选择构图，再调用 `VOLCENGINE_MODEL` 生成一张图。关掉助手可按原描述直接生成方图，生成后可查看实际使用的指令与请求尺寸。
+画室支持两套服务端模型提供方，可通过 `AI_IMAGE_PROVIDER`（`dashscope` 或 `volcengine`）切换；未显式指定时按已配置的密钥自动识别（均**禁止**暴露到 `VITE_` 变量）：
 
-有参考图时，规划模型默认读取图片，在方案中明确改动的对象和位置、要做的改动以及要保留的元素。目标无法定位时，助手会先给出一个澄清问题，并在画室保留原指令和参考图。配置 `VOLCENGINE_AGENT_REFERENCE_INPUT=text` 可恢复文字规划，此时参考图只交给出图模型。
+- **千问 AI 平台 / 阿里云百炼（DashScope）**：在 `apps/api/.env` 配置 `DASHSCOPE_API_KEY`（北京区默认 `https://dashscope.aliyuncs.com`，支持 `DASHSCOPE_BASE_URL` 与 `DASHSCOPE_WORKSPACE_ID`）。默认使用 `qwen-image-2.0-pro`（推荐开通后配置 `qwen-image-3.0-pro`）同时承接文生图与图生图/改图（也可通过 `DASHSCOPE_IMAGE_MODEL` / `DASHSCOPE_EDIT_MODEL` 分别指定），规划与审图走 OpenAI 兼容模式，默认 `DASHSCOPE_AGENT_MODEL=qwen3-vl-plus`（推荐配置 `DASHSCOPE_REVIEW_MODEL=qwen3.6-plus`）。
+- **火山方舟（Volcengine Ark）**：配置 `VOLCENGINE_API_KEY`，默认 `VOLCENGINE_AGENT_MODEL` 整理指令、`VOLCENGINE_MODEL` 文生图、`VOLCENGINE_EDIT_MODEL` 局部框选编辑、`VOLCENGINE_REVIEW_MODEL` 自检。
 
-出图后，助手默认用视觉模型检查画面是否满足明确要求（主体与数量、指定文字是否逐字正确、局部编辑是否改对、保留项是否保留），不符合时按问题自动重绘一次，重绘失败则保留首版；自检不可用时直接交付。看图规划超时或上游异常时，服务端自动先降级为文字规划，再不可用则降级为直接生成并保留原图尺寸、选区与画稿记忆。客户端声明 `Accept: application/x-ndjson` 时，接口以 NDJSON 流返回「整理指令 → 降级（如有）→ 生成 → 自检 → 修正」阶段与最终结果；配置 `VOLCENGINE_AGENT_REVIEW=off` 可关闭自检。
+启动项目并登录，在 `/design` 输入创作指令。画室默认开启生图助手，关掉助手可按原描述直接生成方图，生成后可查看实际使用的指令与请求尺寸。
+
+有参考图时，规划模型默认读取图片，在方案中明确改动的对象和位置、要做的改动以及要保留的元素。目标无法定位时，助手会先给出一个澄清问题，并在画室保留原指令和参考图。配置 `AI_AGENT_REFERENCE_INPUT=text`（或 `VOLCENGINE_AGENT_REFERENCE_INPUT=text`）可恢复文字规划，此时参考图只交给出图模型。
+
+出图后，助手默认用独立审图模型（`DASHSCOPE_REVIEW_MODEL` / `VOLCENGINE_REVIEW_MODEL`，未配置时回退到规划模型）检查画面是否满足明确要求（主体与数量、指定文字是否逐字正确、局部编辑是否改对、保留项是否保留，以及命中文化条目的可见工艺禁忌）。不符合时按问题自动重绘一次并复审，两版均保留供画室切换对比，仍只扣 1 次额度；重绘失败则保留首版，自检不可用时直接交付。看图规划超时或上游异常时，服务端自动先降级为文字规划，再不可用则降级为直接生成并保留原图尺寸、选区与画稿记忆。触发澄清追问（422）会同时释放每日额度预约与小时限流计数。客户端声明 `Accept: application/x-ndjson` 时，接口以 NDJSON 流返回「整理指令 → 降级（如有）→ 生成 → 自检 → 修正 → 复审」阶段与最终结果；配置 `AI_AGENT_REVIEW=off`（或 `VOLCENGINE_AGENT_REVIEW=off`）可关闭自检。
 
 生成的作品和上传的参考图都可以打开「编辑画板」。拖动框选后，后端将该选区作为坐标标记传给支持交互编辑的 `VOLCENGINE_EDIT_MODEL`，默认是 Seedream 5.0 Pro。留空选区可继续按整图编辑。每次生成会保存为新的画稿版本。用于局部编辑的模型需要在对应方舟项目中开通。
 
-识别到江苏十三市代表性非遗与传统工艺题材（共 21 项，含云锦、苏绣、紫砂、惠山泥人、留青竹刻、乱针绣、蓝印花布、板鹞风筝、剪纸、扬州漆器、东台发绣、溱潼会船、云渡桃雕等）或传入对应图鉴 `atlasItemId` 时，助手会注入工艺视觉参考。续改画稿会把原稿尺寸交给助手，并在送出的指令里要求保留未指定修改的内容。海报可用「标题是『锦上金陵』」这类写法标明需要原样呈现的文字。
+后端维护统一的江苏文化视觉知识库（[cultural-knowledge.js](src/cultural-knowledge.js)，覆盖十三市工艺与古建/园林共 35 条，含工艺指南、参考/严格色板、题材与可见自检禁忌）以及文创载体版式规则（[carrier-layouts.js](src/carrier-layouts.js)）。支持通过 `elementId` / `atlasItemId` 指定文化参考、通过 `carrier` 指定文创载体，也可按提示词别名自动匹配（最多 3 条）并写入画稿记忆，后续改图轮次继续生效；新稿需求笼统且未命中条目时，助手会从目录自动挑选一条贴切的文化参考并注明。南通蓝印花布等限色工艺默认施加严格色板与自检约束，用户显式指定配色时以用户为准。
 
-助手为每张成功生成的作品返回一份创作记忆，记录用户明确给出的主体、风格、主标题和保留项。选中作品继续修改时，画室传入该版本的记忆，模型提出字段更新，后端合并后整理生图指令。新稿从空记忆开始，旧作品可从那一轮指令补录。记忆随本地画稿保存在浏览器中，生成失败时不会产出新版本。
+助手为每张成功生成的作品返回一份创作记忆，记录用户明确给出的主体、风格、主标题、保留项与命中的文化条目。选中作品继续修改时，画室传入该版本的记忆，模型提出字段更新，后端合并后整理生图指令。新稿从空记忆开始，旧作品可从那一轮指令补录。记忆随本地画稿保存在浏览器中，生成失败时不会产出新版本。
 
 使用 `LOCAL_API_MODE=1` 可通过本地账号体验，作品保存在浏览器的创作档案中。此模式仍调用火山方舟。使用 Supabase 的部署继续保存账号的云端生图记录。
 
-在 `apps/api` 运行以下命令可对比文字规划和看图规划。两组使用同一参考图、改图要求和出图模型，各自最多生成一张图。命令会输出结果文件夹，`comparison.json` 记录实际指令、输出尺寸、编辑范围和耗时。可在最后添加画稿记忆 JSON 文件，两组会继承相同约定。
+在 `apps/api` 可运行两类评测脚本：
 
 ```bash
+# 24 条固定评测集（覆盖工艺、古建园林、载体、模糊需求与多轮改图）
+npm run eval:image-agent -- --dry-run
+npm run eval:image-agent
+
+# 对比单张参考图的文字规划与看图规划
 npm run eval:image-edit -- "C:/path/yunjin-poster.png" "只把背景改成宣纸白" 1600x2560
 ```
 
@@ -93,7 +103,7 @@ Cloudflare Workers Free 不是“无限请求”，当前上限是每天 100,000
 - `GET /api/ai/design/history` 返回当前账号的云端生图记录。`GET /api/ai/design/history/:id/image` 可为自己的历史图片刷新签名链接。生图依赖 `VOLCENGINE_API_KEY`。
 - 非遗、传统艺术、名人、新闻和城市风物发布前必须填写 `sourceUrl`（HTTP/HTTPS）和 `licenseNote`；已发布内容不能清空这两项。
 - `PUT /api/admin/news/:id`：兼容旧新闻编辑接口；仅 `profiles.role = 'admin'` 可编辑。管理员角色需在可信任的管理端分配。
-- `GET /api/admin/metrics`：管理员查看各类内容当前数量和最近 7 天搜索有结果率、作品记录保存成功率的原始计数。搜索率按返回至少一条结果计算；作品保存率按图片验证通过后的数据库写入尝试计算。
+- `GET /api/admin/metrics`：管理员查看各类内容当前数量、最近 7 天搜索有结果率、作品记录保存成功率，以及 AI 画室的创作次数、出图次数、Token 消耗与估算成本（单位参考价可通过 `AI_COST_PER_IMAGE_CNY`、`AI_COST_PER_1K_INPUT_TOKENS_CNY`、`AI_COST_PER_1K_OUTPUT_TOKENS_CNY` 覆盖）。搜索率按返回至少一条结果计算；作品保存率按图片验证通过后的数据库写入尝试计算。
 - `GET /api/city-features/list`：已发布的城市景点、活动与美食资料；管理员通过 `cityFeatures` 内容类型维护。
 - 登录用户通过 `POST /api/reports` 举报公开作品或评论。审核员和管理员从 `GET /api/admin/reports` 读取待处理项，使用 `GET /api/admin/reports/:id/target` 查看仍公开的原内容，通过 `POST /api/admin/reports/:id/review` 提交 `hide` 或 `dismiss`。正式环境调用 `review_content_report` 事务函数。
 - 管理员通过 `GET /api/admin/users` 分页查看账号，可用 `username` 精确查找。使用 `PUT /api/admin/users/:id/role` 提交 `expectedRole` 与 `role`，仅接受 `user`、`editor`、`reviewer`。正式环境调用 `change_staff_role` 事务函数。角色冲突时刷新后重新核实。

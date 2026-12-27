@@ -6,6 +6,8 @@ import { getMedia } from './atlas/visuals.js'
 import { catalogueMedia, catalogueFigures, celebrityGallery } from './assets.config.js'
 import { heritageCatalogGuide, artsCatalogGuide, celebritiesCatalogGuide } from './cultureCatalogGuides.js'
 import { cityGuidesById } from './cultureCityGuide.js'
+import { cultureMedia, cultureMediaKey } from './cultureMedia.js'
+import cultureMediaAssets from './cultureMediaAssets.json' with { type: 'json' }
 import { curatedNewsArticles } from './newsArticles.js'
 import { verifiedCulturalReferences } from './newsReferences.js'
 import { catalogueFor } from './atlas/pavilionCatalogue.js'
@@ -30,13 +32,21 @@ test('all 104 atlas articles have multi-paragraph depth and at least 2 verified 
   }
 })
 
-test('all 13 city guides carry multi-paragraph essays, tips, and verified images', () => {
+test('all 13 city guides carry multi-paragraph essays, tips, and explicit cover & detail media assets', () => {
   const allGuides = Object.values(cityGuidesById).flat()
   assert.equal(allGuides.length, 105)
+  assert.ok(cultureMediaAssets['culture:hero']?.src)
+  assertLocalAsset(cultureMediaAssets['culture:hero'].src, 'culture:hero')
   for (const entry of allGuides) {
     assert.ok(entry.paragraphs?.length >= 4, `${entry.id}: expected >=4 paragraphs`)
     assert.ok(entry.highlights?.length >= 3, `${entry.id}: expected >=3 highlights`)
     assert.ok(entry.season && entry.tips, `${entry.id}: missing season or tips`)
+    for (const role of ['cover', 'detail']) {
+      const key = cultureMediaKey(entry, role)
+      assert.ok(cultureMediaAssets[key]?.src, `${entry.city}/${entry.id}:${role} missing in cultureMediaAssets.json`)
+      const resolved = cultureMedia(entry, role)
+      assertLocalAsset(resolved.src, `${entry.city}/${entry.id}:${role}`)
+    }
   }
 })
 

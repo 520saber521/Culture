@@ -1,5 +1,5 @@
 <template>
-  <div ref="field" class="atlas-clouds" :class="{ 'clouds-visible': active, 'clouds-static': reduced }" aria-hidden="true">
+  <div ref="field" class="atlas-clouds" :class="[{ 'clouds-visible': active, 'clouds-static': reduced }, `clouds-${mood}`]" aria-hidden="true">
     <div v-for="(cloud, index) in clouds" :key="index" class="cloud-position" :style="{
       left: `${cloud.x}%`, top: `${cloud.y}%`, '--span': cloud.width, opacity: cloud.opacity,
       '--tilt': `${cloud.tilt}deg`, '--period': `${14 + index % 5 * 3}s`, '--delay': `${-index * 5.7}s`,
@@ -12,7 +12,7 @@
 <script setup>
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
 
-const props = defineProps({ active: Boolean, reduced: Boolean })
+const props = defineProps({ active: Boolean, reduced: Boolean, mood: { type: String, default: 'noon' } })
 const field = ref(null)
 const narrow = window.matchMedia('(max-width: 720px)')
 const compact = ref(narrow.matches)
@@ -103,6 +103,9 @@ defineExpose({ scatter, settle })
   transition: opacity .38s ease;
 }
 .clouds-visible { opacity: 1; }
+.clouds-visible.clouds-dawn { opacity: 1; filter: brightness(1.03) saturate(.92); }
+.clouds-visible.clouds-dusk { opacity: .88; filter: sepia(.32) hue-rotate(-14deg) saturate(1.12) brightness(.97); }
+.clouds-visible.clouds-night { opacity: .36; filter: brightness(.38) saturate(.6) hue-rotate(18deg); }
 .cloud-position {
   position: absolute;
   width: calc(var(--span) * 1%);

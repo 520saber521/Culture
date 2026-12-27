@@ -21,6 +21,8 @@ export function cultureMedia(item, role = 'cover') {
       sourceUrl: configured.sourceUrl || '',
       license: configured.license || '',
       licenseUrl: configured.licenseUrl || '',
+      fit: configured.fit || 'cover',
+      position: configured.position || '50% 50%',
     }
   }
   const atlasSlot = item?.atlasId || item?.mediaId

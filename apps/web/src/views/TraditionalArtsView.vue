@@ -29,6 +29,10 @@
           <h3 class="section-title">传统艺术形式</h3>
           <span v-if="!pageLoading && filteredArts.length" class="result-count">共 {{ filteredArts.length }} 项</span>
         </div>
+        <p v-if="liveSyncError && !pageLoading" class="ui-sync-notice" role="status">
+          <span>{{ liveSyncError }}</span>
+          <button type="button" class="ui-btn-text" @click="loadPage">重新加载</button>
+        </p>
         <CulturePageState :loading="pageLoading" :error="loadError" :empty="!filteredArts.length" :filtered="Boolean(filter.type)" unpublished="艺术资料尚未发布" @retry="loadPage" @reset="resetFilter" />
         <div class="arts-grid">
           <div 
@@ -42,7 +46,10 @@
             </div>
             <div class="card-content">
               <div class="art-title-block">
-                <div v-if="art.type || art.level || art.region" class="art-info">
+                <div class="art-info">
+                  <span class="ui-source-tag" :class="art.isLive ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+                    {{ art.isLive ? '平台已审发布' : '静态编研目录' }}
+                  </span>
                   <span v-if="art.type" class="info-item">{{ art.type }}</span>
                   <span v-if="art.level" class="info-item">{{ art.level }}</span>
                   <span v-if="art.region" class="info-item">{{ art.region }}</span>
@@ -70,6 +77,11 @@
               <img v-media-guard loading="lazy" :src="selectedArt.imageUrl" :alt="selectedArt.media?.alt || selectedArt.name">
             </div>
             <div class="detail-info">
+              <p>
+                <span class="ui-source-tag" :class="selectedArt.isLive ? 'ui-source-tag--live' : 'ui-source-tag--static'">
+                  {{ selectedArt.isLive ? '平台已审发布' : '静态编研目录' }}
+                </span>
+              </p>
               <h3>{{ selectedArt.name }}</h3>
               <p class="detail-type">{{ selectedArt.type }}</p>
               <p class="detail-level">{{ selectedArt.level }}</p>
@@ -143,6 +155,7 @@ const selectedArt = ref(null)
 // 江苏传统艺术数据（先呈现已核验馆藏，再异步合并后端数据）
 const arts = ref([])
 const loadError = ref('')
+const liveSyncError = ref('')
 const pageLoading = ref(false)
 
 function mapArtItem(item) {
@@ -164,21 +177,26 @@ function mapArtItem(item) {
   }
 }
 
-arts.value = artsCatalogGuide.map(mapArtItem)
+arts.value = artsCatalogGuide.map(item => ({ ...mapArtItem(item), isLive: false }))
 
 async function loadPage() {
   loadError.value = ''
+  liveSyncError.value = ''
   let liveRecords = []
   try {
     const result = await get('/arts/list', { pageSize: 100 })
     if (result.code === 200 && Array.isArray(result.data?.records)) {
-      liveRecords = result.data.records.map(mapArtItem)
+      liveRecords = result.data.records.map(item => ({ ...mapArtItem(item), isLive: true }))
+    } else {
+      liveSyncError.value = result.message || '在线传统艺术资料暂不可用，当前展示站内静态编研目录。'
     }
-  } catch { /* keep curated Jiangsu catalog */ }
+  } catch {
+    liveSyncError.value = '在线传统艺术资料暂不可用，当前展示站内静态编研目录。'
+  }
   const seenNames = new Set(liveRecords.map(item => item.name))
   const guideExtras = artsCatalogGuide
     .filter(item => !seenNames.has(item.name))
-    .map(mapArtItem)
+    .map(item => ({ ...mapArtItem(item), isLive: false }))
   arts.value = [...liveRecords, ...guideExtras]
 }
 onMounted(loadPage)

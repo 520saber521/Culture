@@ -185,7 +185,10 @@
                   <div class="work-category" v-if="work.category">{{ getCategoryLabel(work.category) }}</div>
                 </div>
                 <div class="work-info">
-                  <h4 class="work-title">{{ work.title }}</h4>
+                  <h4 class="work-title">
+                    {{ work.title }}
+                    <span v-if="isAiWork(work)" class="ui-source-tag ui-source-tag--ai">AI 生成</span>
+                  </h4>
                   <p class="work-desc" v-if="work.description">{{ work.description }}</p>
                   <div class="work-tags" v-if="work.tags && work.tags.length > 0">
                     <span class="work-tag" v-for="tag in work.tags.slice(0, 3)" :key="tag">{{ tag }}</span>
@@ -258,7 +261,7 @@
           <input 
             type="file" 
             ref="fileInput" 
-            accept=".jpg,.jpeg,.png" 
+            accept="image/jpeg,image/png,image/webp,.jpg,.jpeg,.png,.webp" 
             multiple
             hidden 
             @change="handleFileSelect"
@@ -272,7 +275,7 @@
               </svg>
             </div>
             <p class="upload-title">点击或拖拽图片到此处上传</p>
-            <p class="upload-hint">支持 JPG、JPEG、PNG 格式，单张不超过 5MB</p>
+            <p class="upload-hint">支持 JPG、PNG、WebP 格式，单张不超过 5 MB</p>
             <p class="upload-hint">可同时上传多张图片</p>
           </div>
           <div v-else class="preview-grid">
@@ -390,6 +393,9 @@
             <span>公开显示（其他用户可见）</span>
           </label>
         </div>
+        <p class="ui-privacy-notice" role="note">
+          {{ uploadForm.isPublic ? '公开作品对所有访客可见，请勿上传包含个人私密信息、证件或未获授权的图片。' : '取消公开后作品仅本人可见；仍请妥善保护个人隐私并确认图片权利。' }}
+        </p>
       </div>
 
       <template #footer>
@@ -401,7 +407,7 @@
             <path d="M12 3V15" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
           </svg>
           <div v-else class="btn-loading"></div>
-          {{ isUploading ? '上传中...' : '发布作品' }}
+          {{ isUploading ? '上传中...' : hasFailedUploads ? '重试失败文件' : '发布作品' }}
         </button>
       </template>
     </el-dialog>
@@ -434,6 +440,9 @@
             </button>
           </div>
           <router-link v-if="inspiration" class="ui-btn-text" :to="inspiration.to">图鉴来源 · {{ inspiration.label }} ↗</router-link>
+          <p v-if="isAiWork(selectedWork)" class="ui-privacy-notice" role="note">
+            <span><strong class="ui-source-tag ui-source-tag--ai">AI 生成</strong> 本作品由 AI 模型生成并附生成标识，仅作文化创意展示，不作为历史实物或实景依据。</span>
+          </p>
           <p class="detail-desc">{{ selectedWork.description || '暂无描述' }}</p>
           <div class="detail-tags" v-if="selectedWork.tags && selectedWork.tags.length > 0">
             <span class="detail-tag" v-for="tag in selectedWork.tags" :key="tag">{{ tag }}</span>
@@ -778,9 +787,16 @@ const works = ref([])
 const pageLoading = ref(true)
 const loadError = ref('')
 
+function isAiWork(work) {
+  if (!work) return false
+  if (work.aiGenerated || (work.prompt && String(work.prompt).trim())) return true
+  return Boolean(work.isAsset && /AI\s*绘制|示意插画/.test(`${work.author || ''} ${work.license || ''}`))
+}
+
 function mapWork(work) {
   return {
     ...work,
+    aiGenerated: Boolean(work.aiGenerated || (work.prompt && String(work.prompt).trim())),
     author: work.userNickname || '用户',
     authorAvatar: work.userAvatar || defaultAvatar,
     likes: work.likeCount || 0,
@@ -848,11 +864,13 @@ const displayedWorks = computed(() => {
 
 const hasMore = computed(() => displayCount.value < filteredWorks.value.length)
 
+const hasFailedUploads = computed(() => uploadFiles.value.some(f => f.status === 'error'))
+
 const canSubmit = computed(() => {
-  return uploadForm.value.title && 
-         uploadForm.value.category && 
+  return uploadForm.value.title &&
+         uploadForm.value.category &&
          uploadFiles.value.length > 0 &&
-         uploadFiles.value.every(f => f.status !== 'error')
+         uploadFiles.value.some(f => f.status !== 'success')
 })
 
 function getCategoryLabel(value) {
@@ -1113,12 +1131,12 @@ function handleFileSelect(event) {
 }
 
 function processFiles(files) {
-  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png']
+  const allowedTypes = ['image/jpeg', 'image/jpg', 'image/png', 'image/webp']
   const maxSize = 5 * 1024 * 1024
   
   for (const file of files) {
     if (!allowedTypes.includes(file.type)) {
-      ElMessage.error(`${file.name} 格式不支持，仅支持 JPG、JPEG、PNG 格式`)
+      ElMessage.error(`${file.name} 格式不支持，仅支持 JPG、PNG、WebP 格式`)
       continue
     }
     
@@ -1189,8 +1207,10 @@ async function submitWorks() {
   if (!canSubmit.value || isUploading.value) return
   isUploading.value = true
   let succeeded = 0
+  let failed = 0
   try {
     for (const file of uploadFiles.value) {
+      if (file.status === 'success') continue
       let path = ''
       try {
         file.status = 'uploading'
@@ -1212,17 +1232,23 @@ async function submitWorks() {
         succeeded++
       } catch (error) {
         file.status = 'error'
-        if (path) await del(`/works/upload?path=${encodeURIComponent(path)}`)
+        failed++
+        if (path) await del(`/works/upload?path=${encodeURIComponent(path)}`).catch(() => {})
         ElMessage.error(`${file.name}：${error.message}`)
       }
     }
-    if (succeeded) {
-      await loadWorks()
+    if (succeeded) await loadWorks()
+    if (failed === 0 && succeeded > 0) {
       showUploadDialog.value = false
       resetUploadDialog()
       showSuccessAnimation.value = true
       setTimeout(() => { showSuccessAnimation.value = false }, 2000)
       ElMessage.success(`成功发布 ${succeeded} 个作品`)
+    } else if (failed > 0) {
+      uploadFiles.value = uploadFiles.value.filter(f => f.status !== 'success')
+      ElMessage.warning(succeeded
+        ? `已发布 ${succeeded} 个作品，仍有 ${failed} 个失败，已保留失败文件可直接重试`
+        : `${failed} 个作品发布失败，未关联图片已清理，请检查后点击重试`)
     }
   } finally { isUploading.value = false }
 }

@@ -22,6 +22,13 @@
 .admin-page .ratios { grid-template-columns: 1fr 1fr; margin-top: 20px; }
 .admin-page .ratios strong { float: right; font: 600 20px/1 var(--brand-serif); color: var(--brand-red); }
 .admin-page progress { display: block; width: 100%; height: 10px; margin: 20px 0 12px; accent-color: var(--brand-deep-green); }
+.admin-page .review-elements { margin: -16px 0 36px; background: var(--brand-overlay); border: 1px solid var(--border-subtle); padding: 20px 24px; }
+.admin-page .review-elements h3 { margin: 0 0 14px; font: 500 16px/1.4 var(--brand-serif); color: var(--brand-ink); }
+.admin-page .review-elements ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 12px; }
+.admin-page .review-elements li { display: grid; grid-template-columns: minmax(110px, 180px) minmax(0, 1fr) 72px 84px; align-items: center; gap: 14px; font-size: 14px; color: var(--ink-secondary); }
+.admin-page .review-elements li progress { margin: 0; height: 8px; }
+.admin-page .review-elements li strong { text-align: right; font: 600 15px/1 var(--brand-serif); color: var(--brand-red); }
+.admin-page .review-elements li small { text-align: right; font-size: 13px; color: var(--ink-secondary); }
 .admin-page .register { margin: 0; padding: 0; border-top: 1px solid var(--border-control); }
 .admin-page .register li { display: grid; align-items: center; gap: 16px; grid-template-columns: minmax(0, 1fr) 120px 192px 116px; padding: 16px; border-bottom: 1px solid var(--border-subtle); font-size: 14px; color: var(--ink-secondary); overflow-wrap: anywhere; line-height: 1.6; }
 .admin-page .register li:hover { background: var(--brand-overlay); }
@@ -54,6 +61,9 @@
   .admin-page .figures { grid-template-columns: repeat(2,minmax(0,1fr)); }
   .admin-page .figures div, .admin-page .ratios div { padding: 18px 14px; }
   .admin-page .ratios, .admin-dialog .editor-grid { grid-template-columns: 1fr; }
+  .admin-page .review-elements { padding: 16px 14px; }
+  .admin-page .review-elements li { grid-template-columns: minmax(90px, 1fr) 64px 72px; }
+  .admin-page .review-elements li progress { grid-column: 1 / -1; order: 4; }
   .admin-dialog.el-dialog { padding: 16px; }
   .admin-page form input { max-width: 58vw; }
 }

@@ -11,7 +11,7 @@
     "dev": "node --watch src/local-index.js",
     "start": "node src/index.js",
     "test": "node --test",
-    "check": "node --check src/app.js && node --check src/index.js && node --check src/local-index.js && node --check src/local-app.js && node --check src/cleanup-local-images.js && node --check api/index.js && node --check scripts/set-role.mjs && node --check scripts/create-local-admin.mjs && node --check scripts/reset-local-password.mjs && node --check scripts/reset-password.mjs && node --check scripts/cleanup-local-images.mjs && node --check scripts/cleanup-work-images.mjs && node --check scripts/publish-gallery-exhibit.mjs && node --check scripts/smoke-formal.mjs",
+    "check": "node --check src/app.js && node --check src/index.js && node --check src/local-index.js && node --check src/local-app.js && node --check src/cultural-knowledge.js && node --check src/carrier-layouts.js && node --check src/image-generation.js && node --check src/image-review-stats.js && node --check src/cleanup-local-images.js && node --check api/index.js && node --check scripts/set-role.mjs && node --check scripts/create-local-admin.mjs && node --check scripts/reset-local-password.mjs && node --check scripts/reset-password.mjs && node --check scripts/cleanup-local-images.mjs && node --check scripts/cleanup-work-images.mjs && node --check scripts/publish-gallery-exhibit.mjs && node --check scripts/eval-image-agent.mjs && node --check scripts/smoke-formal.mjs",
     "set-role": "node scripts/set-role.mjs",
     "create-local-admin": "node scripts/create-local-admin.mjs",
     "reset-local-password": "node scripts/reset-local-password.mjs",
@@ -20,6 +20,7 @@
     "cleanup-work-images": "node scripts/cleanup-work-images.mjs",
     "publish-gallery-exhibit": "node scripts/publish-gallery-exhibit.mjs",
     "eval:image-edit": "node --env-file-if-exists=.env scripts/compare-image-edits.mjs",
+    "eval:image-agent": "node --env-file-if-exists=.env scripts/eval-image-agent.mjs",
     "smoke:formal": "node scripts/smoke-formal.mjs"
   },
   "dependencies": {

@@ -172,6 +172,43 @@ function updateRole() {
                 {{ data.last7Days[success] }} / {{ data.last7Days[total] }} 次
               </div>
             </div>
+            <template v-if="data.last7Days.aiGenerations != null">
+              <h2>近七日 AI 画室调用与成本估算</h2>
+              <dl class="figures">
+                <div><dt>创作成功</dt><dd>{{ data.last7Days.aiGenerations }}</dd></div>
+                <div><dt>模型出图</dt><dd>{{ data.last7Days.aiRenderCalls }}</dd></div>
+                <div><dt>规划/自检 Tokens</dt><dd>{{ data.last7Days.aiTotalTokens }}</dd></div>
+                <div><dt>估算成本（元）</dt><dd>¥{{ Number(data.last7Days.aiEstimatedCostCny || 0).toFixed(4) }}</dd></div>
+              </dl>
+            </template>
+            <template v-if="data.last7Days.imageReviewed != null">
+              <h2>近七日 AI 画面自检通过率</h2>
+              <div class="ratios">
+                <div>
+                  <span>首版自检通过</span>
+                  <strong>{{ data.last7Days.imageReviewed ? (100 * data.last7Days.imageReviewPassed / data.last7Days.imageReviewed).toFixed(1) + '%' : '暂无数据' }}</strong>
+                  <progress :value="data.last7Days.imageReviewPassed" :max="data.last7Days.imageReviewed || 1" aria-label="首版自检通过"></progress>
+                  {{ data.last7Days.imageReviewPassed }} / {{ data.last7Days.imageReviewed }} 次
+                </div>
+                <div>
+                  <span>最终通过（含重绘复审）</span>
+                  <strong>{{ data.last7Days.imageReviewed ? (100 * (data.last7Days.imageReviewPassed + (data.last7Days.imageRecheckPassed || 0)) / data.last7Days.imageReviewed).toFixed(1) + '%' : '暂无数据' }}</strong>
+                  <progress :value="data.last7Days.imageReviewPassed + (data.last7Days.imageRecheckPassed || 0)" :max="data.last7Days.imageReviewed || 1" aria-label="最终自检通过"></progress>
+                  {{ data.last7Days.imageReviewPassed + (data.last7Days.imageRecheckPassed || 0) }} / {{ data.last7Days.imageReviewed }} 次（重绘 {{ data.last7Days.imageRevised || 0 }} 次，复审通过 {{ data.last7Days.imageRecheckPassed || 0 }} 次）
+                </div>
+              </div>
+              <div v-if="data.last7Days.imageReviewByElement?.length" class="review-elements">
+                <h3>按文化条目统计</h3>
+                <ul>
+                  <li v-for="item in data.last7Days.imageReviewByElement" :key="item.id">
+                    <span>{{ item.name }}</span>
+                    <progress :value="item.passed" :max="item.reviewed || 1" :aria-label="item.name + '自检通过率'"></progress>
+                    <strong>{{ item.reviewed ? (100 * item.passed / item.reviewed).toFixed(1) + '%' : '—' }}</strong>
+                    <small>{{ item.passed }} / {{ item.reviewed }} 次</small>
+                  </li>
+                </ul>
+              </div>
+            </template>
           </template>
           <p v-else-if="!rows.length" class="empty">暂无{{ tab === 'reports' ? '待处理举报' : '符合条件的记录' }}</p>
           <template v-else>

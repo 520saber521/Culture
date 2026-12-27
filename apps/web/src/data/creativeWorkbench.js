@@ -89,9 +89,7 @@ export const culturalElementLibrary = [
     recommendedCarrier: 'tote',
     palette: [
       { name: '板蓝靛', hex: '#28456A' },
-      { name: '月白灰', hex: '#7A96B0' },
       { name: '棉麻白', hex: '#F4F1E8' },
-      { name: '深靛青', hex: '#1B2F4A' },
     ],
     motifs: ['镂空花版', '冰裂防染', '梅兰竹菊', '连年有余'],
     accuracyNote: '南通蓝印花布使用石灰豆浆防染与天然蓝靛浸染，仅用蓝白二色及冰纹肌理，不混杂多色渐变。',

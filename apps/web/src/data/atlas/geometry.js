@@ -1,4 +1,4 @@
-import geo from './jiangsu.geo.json'
+import geo from './jiangsu.geo.json' with { type: 'json' }
 
 export const cityIds = { 320100: 'nanjing', 320200: 'wuxi', 320300: 'xuzhou', 320400: 'changzhou', 320500: 'suzhou', 320600: 'nantong', 320700: 'lianyungang', 320800: 'huaian', 320900: 'yancheng', 321000: 'yangzhou', 321100: 'zhenjiang', 321200: 'taizhou', 321300: 'suqian' }
 // Local equirectangular projection, longitude corrected at the province's mid-latitude.

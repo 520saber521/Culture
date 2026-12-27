@@ -40,6 +40,9 @@ const fragmentShader = /* glsl */`
   uniform vec3 uShallow;
   uniform vec3 uDeep;
   uniform vec3 uPaper;
+  uniform vec3 uSkyTint;
+  uniform vec3 uSheenTint;
+  uniform vec3 uGlintTint;
   uniform vec3 uView;
   uniform vec4 uDisturbances[${wakeCount}];
   uniform vec2 uDirections[${wakeCount}];
@@ -114,13 +117,13 @@ const fragmentShader = /* glsl */`
     vec3 reflected = reflect(-uView, normal);
     float facing = clamp(dot(uView, normal), 0.0, 1.0);
     float fresnel = .025 + .975 * pow(1.0 - facing, 5.0);
-    vec3 sky = vec3(.45, .63, .68);
+    vec3 sky = uSkyTint;
     if (uHasSky > 0.5) {
       vec3 skyRay = vec3(reflected.x, reflected.z, -reflected.y);
       vec2 skyUv = vec2(atan(skyRay.z, skyRay.x) * 0.15915494 + 0.5,
                         asin(clamp(skyRay.y, -1.0, 1.0)) * 0.31830989 + 0.5);
       vec3 hdr = texture2D(uSky, skyUv).rgb;
-      sky = mix(sky, hdr / (1.0 + hdr), 0.50);
+      sky = mix(sky, hdr / (1.0 + hdr), 0.35);
     }
     vec3 sun = normalize(vec3(-0.22, -0.04, 1.0));
     float glint = pow(max(dot(normal, normalize(sun + uView)), 0.0), 155.0);
@@ -128,11 +131,12 @@ const fragmentShader = /* glsl */`
     float currents = noise(p * vec2(.012, .034) - vec2(uTime * .023, .0)) - .5;
     vec3 color = mix(uShallow, uDeep, depth) * (1.0 + currents * .22 + surface.x * .17);
     color = mix(color, sky, (0.085 + fresnel * 2.5) * clamp(uReflection, 0.0, 1.5));
-    color += vec3(.64, .78, .76) * (sheen * .067 + glint * .18) * uReflection;
-    color += vec3(.88, .96, 1.0) * pow(glint, 8.0) * .70 * uReflection;
+    color += uSheenTint * (sheen * .067 + glint * .18) * uReflection;
+    color += uGlintTint * pow(glint, 8.0) * .70 * uReflection;
     float shore = smoothstep(.7, 2.5, distance) * (1.0 - smoothstep(3.0, 12.0, distance));
     float foam = smoothstep(.46, .95, sin(distance * .76 - uTime * 1.45 + bend * 1.5));
-    color += vec3(.31, .38, .32) * shore * foam * .35;
+    vec3 foamColor = mix(uShallow, uSheenTint, 0.35) * 0.52;
+    color += foamColor * shore * foam * .35;
     float paperFade = smoothstep(-1.0, -.68, vVertical) * (1.0 - smoothstep(.67, 1.0, vVertical));
     // Feather into the atlas background in linear color before the HDR pass.
     color = mix(uPaper, color, paperFade * uOpacity);
@@ -158,8 +162,12 @@ export function createOcean(requestDraw) {
     uDistanceBounds: { value: new THREE.Vector4(left, bottom, right - left, top - bottom) },
     uShallow: { value: new THREE.Color('#8eb2ae') }, uDeep: { value: new THREE.Color('#467c88') },
     uPaper: { value: new THREE.Color('#e8ede5') },
+    uSkyTint: { value: new THREE.Color('#73a1ad') },
+    uSheenTint: { value: new THREE.Color('#a3c7c2') },
+    uGlintTint: { value: new THREE.Color('#e0f5ff') },
     uDisturbances: { value: disturbances }, uDirections: { value: directions },
   }
+  const scratchColor = new THREE.Color()
   const geometry = new THREE.ShapeGeometry(makeShapes(THREE, geography.polygons))
   const material = new THREE.ShaderMaterial({
     uniforms, vertexShader, fragmentShader, depthWrite: false, toneMapped: false,
@@ -235,6 +243,28 @@ export function createOcean(requestDraw) {
       const sky = environment?.mapping === THREE.EquirectangularReflectionMapping ? environment : null
       uniforms.uSky.value = sky || fallbackMap
       uniforms.uHasSky.value = sky ? 1 : 0
+    },
+    applyMood(moodOcean, factor = 1) {
+      let moving = false
+      const pairs = [
+        ['uShallow', moodOcean.shallow],
+        ['uDeep', moodOcean.deep],
+        ['uPaper', moodOcean.paper],
+        ['uSkyTint', moodOcean.skyTint],
+        ['uSheenTint', moodOcean.sheenTint],
+        ['uGlintTint', moodOcean.glintTint],
+      ]
+      for (const [key, hex] of pairs) {
+        scratchColor.set(hex)
+        const cur = uniforms[key].value
+        if (Math.abs(cur.r - scratchColor.r) + Math.abs(cur.g - scratchColor.g) + Math.abs(cur.b - scratchColor.b) > .002) moving = true
+        cur.lerp(scratchColor, factor)
+      }
+      if (Math.abs(settings.reflection - moodOcean.reflection) > .002) moving = true
+      settings.reflection += (moodOcean.reflection - settings.reflection) * factor
+      if (Math.abs(settings.bloom - moodOcean.bloom) > .002) moving = true
+      settings.bloom += (moodOcean.bloom - settings.bloom) * factor
+      return moving
     },
     dispose() {
       disposed = true

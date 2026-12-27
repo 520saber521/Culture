@@ -66,6 +66,11 @@
             </div>
           </div>
 
+          <p v-if="liveSyncError && !pageLoading" class="ui-sync-notice" role="status">
+            <span>{{ liveSyncError }}</span>
+            <button type="button" class="ui-btn-text" @click="loadPage">重新加载</button>
+          </p>
+
           <TransitionGroup 
             :name="viewMode === 'grid' ? 'grid-fade' : 'list-fade'" 
             tag="div" 
@@ -81,7 +86,12 @@
                 <img v-media-guard :src="coverFor(item).src" :alt="coverFor(item).alt" loading="lazy" @error="markUnavailable($event)">
               </div>
               <div class="card-content">
-                <p class="print-meta">{{ [item.category, item.level].filter(Boolean).join(' · ') }}</p>
+                <p class="print-meta">
+                  <span>{{ [item.category, item.level].filter(Boolean).join(' · ') }}</span>
+                  <span class="ui-source-tag" :class="item.curated ? 'ui-source-tag--static' : 'ui-source-tag--live'">
+                    {{ item.curated ? '静态编研目录' : '平台已审发布' }}
+                  </span>
+                </p>
                 <h4 class="project-title"><button type="button" class="project-open" @click.stop="goToDetail(item)">{{ item.name }}</button></h4>
                 <div class="project-meta">
                   <span class="meta-item">
@@ -155,6 +165,9 @@
               <a v-if="coverFor(selectedItem).licenseUrl" :href="coverFor(selectedItem).licenseUrl" target="_blank" rel="noopener noreferrer">{{ coverFor(selectedItem).license }}</a>
             </p>
             <div class="detail-meta">
+              <span class="ui-source-tag" :class="selectedItem.curated ? 'ui-source-tag--static' : 'ui-source-tag--live'">
+                {{ selectedItem.curated ? '静态编研目录' : '平台已审发布' }}
+              </span>
               <span v-if="selectedItem.level" class="meta-tag">{{ selectedItem.level }}</span>
               <span class="meta-tag">
                 <svg width="14" height="14" viewBox="0 0 24 24" fill="none">
@@ -421,6 +434,7 @@ function detailParagraphs(item) {
 function mapGuideItem(item) {
   return {
     ...item,
+    curated: true,
     imageUrl: '',
     figures: catalogueFigures(item),
     isFavorite: false,
@@ -447,8 +461,11 @@ function mapLiveItem(item) {
   }
 }
 
+const liveSyncError = ref('')
+
 async function loadPage() {
   loadError.value = ''
+  liveSyncError.value = ''
   const all = []
   try {
     for (let pageNum = 1; ; pageNum++) {
@@ -461,6 +478,7 @@ async function loadPage() {
     }
   } catch (err) {
     loadError.value = all.length ? '' : (err?.message || '')
+    liveSyncError.value = '在线非遗资料暂不可用，当前展示站内静态编研目录。'
   }
   const liveItems = all.map(mapLiveItem)
   const seenNames = new Set(liveItems.map(item => item.name))

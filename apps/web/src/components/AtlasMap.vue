@@ -1,17 +1,31 @@
 <template>
-  <div ref="host" class="atlas-map" tabindex="-1" aria-label="江苏文化地图" :class="{ 'map-ready': ready, 'map-fallback': fallback }">
+  <div ref="host" class="atlas-map" tabindex="-1" aria-label="江苏文化地图" :class="{ 'map-ready': ready, 'map-fallback': fallback, 'map-night': activeMood.isDark, [`map-mood-${activeMood.id}`]: true }">
     <canvas v-if="!fallback" ref="canvas" aria-hidden="true" @pointermove="pick" @pointerleave="clearHover" @pointercancel="clearHover" @click="pick($event, true)" />
     <svg v-if="fallback" ref="flatMap" class="flat-map" :viewBox="flatViewBox" aria-label="江苏十三市地图">
-      <path v-if="!waterFocus" :d="oceanPath" class="flat-ocean" fill-rule="evenodd" />
-      <path v-for="body in waterBodies.filter(b=>!b.detail)" :key="body.id" :d="waterPath(body.polygons)" class="flat-water" :style="{fill:waterStyle[body.seasonal?'seasonal':body.detail?'detail':body.kind]}" fill-rule="evenodd" />
-      <path :d="waterPath(lakeIslands)" class="flat-islands" fill-rule="evenodd" />
+      <defs>
+        <radialGradient id="flat-lantern-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0%" stop-color="#ffe7a6" stop-opacity="0.95" />
+          <stop offset="45%" stop-color="#f3a241" stop-opacity="0.48" />
+          <stop offset="100%" stop-color="#f3a241" stop-opacity="0" />
+        </radialGradient>
+      </defs>
+      <path v-if="!waterFocus" :d="oceanPath" class="flat-ocean" :style="{ fill: activeMood.flat.ocean }" fill-rule="evenodd" />
+      <path v-for="body in waterBodies.filter(b=>!b.detail)" :key="body.id" :d="waterPath(body.polygons)" class="flat-water" :style="{fill:activeMood.water[body.seasonal?'seasonal':body.detail?'detail':body.kind]}" fill-rule="evenodd" />
+      <path :d="waterPath(lakeIslands)" class="flat-islands" :style="{ fill: activeMood.flat.land, stroke: activeMood.flat.landStroke }" fill-rule="evenodd" />
       <path v-for="region in regions" :key="region.id" :d="waterPath(dryLand[region.id])" fill-rule="evenodd"
         class="flat-land"
         :class="{ highlighted: hover === region.id || selected === region.id, muted: counts && !counts[region.id] }"
+        :style="{ fill: hover === region.id || selected === region.id ? activeMood.flat.landHighlight : counts && !counts[region.id] ? activeMood.flat.landMuted : activeMood.flat.land }"
         @pointerenter="emit('hover', region.id)" @pointerleave="emit('hover', null)" @click="choose(region.id,$event)" />
-      <path v-for="body in waterBodies.filter(b=>b.detail)" :key="body.id" :d="waterPath(body.polygons)" class="flat-water" :style="{fill:waterStyle[body.seasonal?'seasonal':body.detail?'detail':body.kind]}" fill-rule="evenodd" />
-      <g v-for="(families,city) in waterLines" :key="city" class="flat-channels"><path v-for="(lines,family) in families" :key="family" :d="linePath(lines)" :class="family" :style="{stroke:waterStyle[family==='seasonal'?'seasonal':'channel']}" /></g>
-      <path v-for="(lines,city) in landEdges" :key="`boundary-${city}`" :d="linePath(lines)" class="flat-boundary" />
+      <path v-for="body in waterBodies.filter(b=>b.detail)" :key="body.id" :d="waterPath(body.polygons)" class="flat-water" :style="{fill:activeMood.water[body.seasonal?'seasonal':body.detail?'detail':body.kind]}" fill-rule="evenodd" />
+      <g v-for="(families,city) in waterLines" :key="city" class="flat-channels"><path v-for="(lines,family) in families" :key="family" :d="linePath(lines)" :class="family" :style="{stroke:activeMood.water[family==='seasonal'?'seasonal':'channel']}" /></g>
+      <path v-for="(lines,city) in landEdges" :key="`boundary-${city}`" :d="linePath(lines)" class="flat-boundary" :style="{ stroke: activeMood.flat.landStroke }" />
+      <g v-if="activeMood.lantern.intensity > 0 && !waterFocus" class="flat-lanterns" aria-hidden="true">
+        <g v-for="region in regions" :key="`lantern-${region.id}`" v-show="!counts || counts[region.id]">
+          <circle :cx="landmarks[region.id].point[0]" :cy="-landmarks[region.id].point[1]" :r="7.5 * activeMood.lantern.intensity + 4" fill="url(#flat-lantern-glow)" :opacity="activeMood.lantern.intensity * 0.85" />
+          <circle :cx="landmarks[region.id].point[0]" :cy="-landmarks[region.id].point[1]" r="1.4" fill="#fff2c2" :opacity="activeMood.lantern.intensity" />
+        </g>
+      </g>
       <path v-for="region in regions" :key="`hit-${region.id}`" :d="region.path" class="flat-hit" @pointerenter="emit('hover',region.id)" @pointerleave="emit('hover',null)" @click="choose(region.id,$event)" />
       <path v-for="body in waterBodies.filter(b=>waterStories[b.id])" :key="`water-hit-${body.id}`" :d="waterPath(body.polygons)" class="flat-water-hit" fill-rule="evenodd" @pointermove="showWaterTip(body.id,$event)" @pointerleave="clearHover" @click.stop="emit('water-select',body.id)" />
     </svg>
@@ -44,10 +58,12 @@ import { regions, bounds, mapViewBox } from '@/data/atlas/geometry'
 import { landmarks } from '@/data/atlas/landmarks'
 import { layoutCityLabels } from '@/data/atlas/city-label-layout'
 import { createWater, makeShapes, waterBodies, dryLand, lakeIslands, waterPath, waterStyle, waterLines, linePath, landEdges, hasRelief } from '@/data/atlas/water'
+import { resolveMood, WATERFRONT_LANTERN_CITIES } from '@/data/atlas/lighting'
 import oceanGeography from '@/data/atlas/ocean-geometry.json'
 import { landmarkModels } from './atlas/landmark-models'
-const props = defineProps({ active: Boolean, selected: String, hover: String, phase: String, counts: Object, recent: String, reduced: Boolean, waterFocus: String })
+const props = defineProps({ active: Boolean, selected: String, hover: String, phase: String, counts: Object, recent: String, reduced: Boolean, waterFocus: String, mood: { type: String, default: 'noon' } })
 const emit = defineEmits(['select', 'hover', 'ready', 'water-select'])
+const activeMood = computed(() => resolveMood(props.mood))
 const waterTip=ref(null),tipPosition=ref({x:0,y:0})
 const oceanPath = waterPath(oceanGeography.polygons)
 const flatViewBox=computed(()=>{const f=waterStories[props.waterFocus];return f ? `${f.center[0]-f.span[0]/2} ${-f.center[1]-f.span[1]/2} ${f.span[0]} ${f.span[1]}` : mapViewBox})
@@ -63,8 +79,10 @@ const labelsVisible = computed(() => ready.value && props.active && props.phase 
 const debugOcean = import.meta.env.DEV && new URLSearchParams(window.location.search).get('waterDebug') === '1'
 const oceanPanel = ref(null)
 let T, renderer, scene, camera, observer, frame = 0, disposed = false, previous = 0, meshes = [], raycaster, pointer, target, started = false
-let grainTexture = null
-let water = null, elapsed = 0, lastDraw = 0, pickMeshes = [], landMeshes = [], scratchColor
+let grainTexture = null, lanternTexture = null, lanternBeadGeometry = null
+let skyLight = null, sunLight = null, islandsMesh = null, baseMeshes = []
+let lanternLevel = 0, bloomBoost = 0, moodSnapped = false
+let water = null, elapsed = 0, lastDraw = 0, pickMeshes = [], landMeshes = [], scratchColor, scratchVec
 let ocean, stage, miniatures = [], unmountOceanControls, oceanOpacity = 1
 let width = 1, height = 1, homeX = 0, homeY = 0, viewHeight = 500, zoom = 1
 let cameraSouth = 225
@@ -89,7 +107,7 @@ function clearLabel(id) {
 }
 function placeLabels(projectPoint, landmarkBounds = []) {
   const rect = host.value.getBoundingClientRect()
-  const obstacles = [...host.value.parentElement.querySelectorAll('.atlas-heading, .discovery-card, .theme-stories, .atlas-bottom, .roam-entry, .water-entries, .city-index-panel')]
+  const obstacles = [...host.value.parentElement.querySelectorAll('.atlas-heading, .discovery-card, .theme-stories, .atlas-bottom, .roam-entry, .water-entries, .city-index-panel, .atmosphere-bar, .atlas-solar-popover')]
     .filter(element => element.getClientRects().length)
     .map(element => {
       const box = element.getBoundingClientRect()
@@ -234,7 +252,25 @@ function sizeMiniatures(pitch) {
   }
   for (const { body, scale } of sizes) body.scale.setScalar(scale)
 }
-function attachMiniature(region, cityGroup, landmark) {
+function createLanternTexture() {
+  const size = 128
+  const texCanvas = document.createElement('canvas')
+  texCanvas.width = size
+  texCanvas.height = size
+  const ctx = texCanvas.getContext('2d')
+  const grad = ctx.createRadialGradient(size / 2, size / 2, 1, size / 2, size / 2, size / 2)
+  grad.addColorStop(0, 'rgba(255, 246, 210, 0.96)')
+  grad.addColorStop(0.2, 'rgba(255, 206, 114, 0.62)')
+  grad.addColorStop(0.5, 'rgba(241, 146, 52, 0.16)')
+  grad.addColorStop(0.82, 'rgba(241, 146, 52, 0.02)')
+  grad.addColorStop(1, 'rgba(241, 146, 52, 0)')
+  ctx.fillStyle = grad
+  ctx.fillRect(0, 0, size, size)
+  const texture = new T.CanvasTexture(texCanvas)
+  texture.colorSpace = T.SRGBColorSpace
+  return texture
+}
+function attachMiniature(region, cityGroup, landmark, index) {
   const { group: body, mesh } = landmark.build(T)
   // Present the entrance and one flank together. Bake the display transform so
   // picking, scale limits and projected label obstacles use the same silhouette.
@@ -242,13 +278,87 @@ function attachMiniature(region, cityGroup, landmark) {
   mesh.geometry.rotateZ(bearing)
   mesh.castShadow = true
   mesh.receiveShadow = true
-  const box = mesh.geometry.boundingBox
-  const modelWidth = box.max.x - box.min.x
+  const rawBox = mesh.geometry.boundingBox
+  const modelWidth = rawBox.max.x - rawBox.min.x
   // Low gatehouses need extra height for the arch to read beneath the eaves.
-  mesh.geometry.scale(1, 1, box.max.z < modelWidth * .85 ? 1.48 : 1.22)
+  mesh.geometry.scale(1, 1, rawBox.max.z < modelWidth * .85 ? 1.48 : 1.22)
+  mesh.geometry.computeBoundingBox()
+  const box = mesh.geometry.boundingBox
   const shadow = body.children.find(child => child !== mesh)
   shadow.rotation.z = bearing
   shadow.position.applyAxisAngle(new T.Vector3(0, 0, 1), bearing)
+
+  // Architectural warm lantern rig (illuminates during dusk & night moods).
+  const spanX = box.max.x - box.min.x
+  const spanY = box.max.y - box.min.y
+  const spanZ = box.max.z - box.min.z
+  const span = Math.max(spanX, spanY)
+  const cx = (box.min.x + box.max.x) / 2
+  const cy = (box.min.y + box.max.y) / 2
+  const lanternGroup = new T.Group()
+  lanternGroup.visible = false
+
+  const poolMat = new T.MeshBasicMaterial({
+    map: lanternTexture, transparent: true, opacity: 0, depthWrite: false,
+    blending: T.AdditiveBlending, toneMapped: false,
+  })
+  const pool = new T.Mesh(new T.PlaneGeometry(span * 1.72, span * 1.72), poolMat)
+  pool.position.set(cx, cy, .12)
+  lanternGroup.add(pool)
+
+  const haloMat = new T.SpriteMaterial({
+    map: lanternTexture, transparent: true, opacity: 0, depthWrite: false,
+    blending: T.AdditiveBlending, toneMapped: false,
+  })
+  const halo = new T.Sprite(haloMat)
+  halo.position.set(cx, cy, box.min.z + spanZ * .46)
+  halo.scale.set(span * 1.28, span * 1.28, 1)
+  lanternGroup.add(halo)
+
+  const beadMat = new T.MeshBasicMaterial({
+    color: new T.Color(1.9, 1.36, 0.62), transparent: true, opacity: 0, toneMapped: false,
+  })
+  const beadScale = Math.max(0.32, span * .058)
+  const eaveZ = box.min.z + spanZ * .34
+  const offsets = [
+    [-spanX * .34, -spanY * .32, eaveZ],
+    [spanX * .34, -spanY * .32, eaveZ],
+    [-spanX * .32, spanY * .32, eaveZ],
+    [spanX * .32, spanY * .32, eaveZ],
+  ]
+  if (spanZ > span * .72) offsets.push([0, 0, box.min.z + spanZ * .74])
+  for (const [ox, oy, oz] of offsets) {
+    const bead = new T.Mesh(lanternBeadGeometry, beadMat)
+    bead.position.set(cx + ox, cy + oy, oz)
+    bead.scale.setScalar(beadScale)
+    lanternGroup.add(bead)
+  }
+
+  // Waterfront cities add gentle floating river-lantern glints (秦淮灯彩 / 清名桥河灯).
+  const riverLanterns = []
+  if (WATERFRONT_LANTERN_CITIES.has(region.id)) {
+    const riverCoords = [
+      [-span * .58, -span * .62, .22],
+      [span * .12, -span * .78, .22],
+      [span * .62, -span * .54, .22],
+    ]
+    for (let k = 0; k < riverCoords.length; k++) {
+      const mat = new T.SpriteMaterial({
+        map: lanternTexture, transparent: true, opacity: 0, depthWrite: false,
+        blending: T.AdditiveBlending, toneMapped: false,
+      })
+      const mote = new T.Sprite(mat)
+      const [rx, ry, rz] = riverCoords[k]
+      mote.position.set(cx + rx, cy + ry, rz)
+      const size = span * (k === 1 ? .34 : .26)
+      mote.scale.set(size, size, 1)
+      lanternGroup.add(mote)
+      riverLanterns.push({ sprite: mote, mat, baseX: cx + rx, baseY: cy + ry, phase: index * 1.3 + k * 2.1 })
+    }
+  }
+
+  body.add(lanternGroup)
+
   const group = new T.Group()
   group.name = body.name
   group.position.set(...landmarks[region.id].point, 7.03)
@@ -264,7 +374,10 @@ function attachMiniature(region, cityGroup, landmark) {
     group.add(line, site)
   }
   cityGroup.add(group)
-  miniatures.push({ id: region.id, ...landmark, group, body, mesh, modelWidth })
+  miniatures.push({
+    id: region.id, ...landmark, group, body, mesh, shadow, modelWidth,
+    lantern: { group: lanternGroup, poolMat, haloMat, beadMat, riverLanterns, phase: index * .95 },
+  })
 }
 function resize() {
   if (!host.value || disposed) return
@@ -313,17 +426,73 @@ function draw(now) {
   cameraSouth += (south - cameraSouth) * speed
   let moving = Math.abs(tx-target.x)+Math.abs(ty-target.y)+Math.abs(tz-zoom)+Math.abs(oceanTarget-oceanOpacity)+Math.abs(south-cameraSouth) > .01
   camera.position.set(target.x, target.y - cameraSouth, cameraElevation); camera.lookAt(target); camera.zoom = zoom; camera.updateProjectionMatrix(); camera.updateMatrixWorld()
+
+  // Smoothly interpolate scene lighting, water, ocean, land palette, and landmark lanterns to active mood.
+  const mood = activeMood.value
+  const moodSpeed = props.reduced || !moodSnapped ? 1 : 1 - Math.exp(-dt * 4.2)
+  moodSnapped = true
+  if (skyLight) {
+    scratchColor.set(mood.sky.top)
+    if (Math.abs(skyLight.color.r - scratchColor.r) + Math.abs(skyLight.color.g - scratchColor.g) + Math.abs(skyLight.color.b - scratchColor.b) > .002) moving = true
+    skyLight.color.lerp(scratchColor, moodSpeed)
+    scratchColor.set(mood.sky.ground)
+    if (Math.abs(skyLight.groundColor.r - scratchColor.r) + Math.abs(skyLight.groundColor.g - scratchColor.g) + Math.abs(skyLight.groundColor.b - scratchColor.b) > .002) moving = true
+    skyLight.groundColor.lerp(scratchColor, moodSpeed)
+    if (Math.abs(skyLight.intensity - mood.sky.intensity) > .003) moving = true
+    skyLight.intensity += (mood.sky.intensity - skyLight.intensity) * moodSpeed
+  }
+  if (sunLight) {
+    scratchColor.set(mood.sun.color)
+    if (Math.abs(sunLight.color.r - scratchColor.r) + Math.abs(sunLight.color.g - scratchColor.g) + Math.abs(sunLight.color.b - scratchColor.b) > .002) moving = true
+    sunLight.color.lerp(scratchColor, moodSpeed)
+    if (Math.abs(sunLight.intensity - mood.sun.intensity) > .003) moving = true
+    sunLight.intensity += (mood.sun.intensity - sunLight.intensity) * moodSpeed
+    scratchVec.set(...mood.sun.position)
+    if (sunLight.position.distanceTo(scratchVec) > .4) {
+      sunLight.position.lerp(scratchVec, moodSpeed)
+      renderer.shadowMap.needsUpdate = true
+      moving = true
+    } else {
+      sunLight.position.copy(scratchVec)
+    }
+    if (Math.abs(sunLight.shadow.intensity - mood.sun.shadowIntensity) > .003) {
+      sunLight.shadow.intensity += (mood.sun.shadowIntensity - sunLight.shadow.intensity) * moodSpeed
+      moving = true
+    }
+  }
+  if (islandsMesh) {
+    scratchColor.set(mood.land.island)
+    const mat = islandsMesh.material
+    if (Math.abs(mat.color.r - scratchColor.r) + Math.abs(mat.color.g - scratchColor.g) + Math.abs(mat.color.b - scratchColor.b) > .002) moving = true
+    mat.color.lerp(scratchColor, moodSpeed)
+  }
+  if (baseMeshes.length) {
+    scratchColor.set(mood.land.base)
+    for (const bm of baseMeshes) bm.material.color.lerp(scratchColor, moodSpeed)
+  }
+  if (water?.applyMood(mood.water, moodSpeed)) moving = true
+  if (ocean?.applyMood(mood.ocean, moodSpeed)) moving = true
+  if (Math.abs(lanternLevel - mood.lantern.intensity) > .002) moving = true
+  lanternLevel += (mood.lantern.intensity - lanternLevel) * moodSpeed
+  if (Math.abs(bloomBoost - mood.lantern.bloomBoost) > .002) moving = true
+  bloomBoost += (mood.lantern.bloomBoost - bloomBoost) * moodSpeed
+
   for (const m of meshes) {
     const elevated = m.id === props.hover || m.id === props.selected
     const z = elevated && props.phase !== 'retreating' ? 7 : 0, dimmed = (close && m.id !== props.selected) || (props.counts && !props.counts[m.id])
     m.group.position.z = Math.abs(z - m.group.position.z) < .01 ? z : m.group.position.z + (z - m.group.position.z) * speed
-    const color = scratchColor.set(elevated ? '#ced5b9' : dimmed ? '#ced1c5' : m.color)
+    const baseColor = mood.land.palette[m.paletteIndex % mood.land.palette.length]
+    const color = scratchColor.set(elevated ? mood.land.highlight : dimmed ? mood.land.dimmed : baseColor)
     if (Math.abs(z-m.group.position.z) > .01) moving = true
     // Color changes are interpolated along with spatial emphasis.
     const old = m.mesh.material[0].color
     if (Math.abs(old.r-color.r)+Math.abs(old.g-color.g)+Math.abs(old.b-color.b) > .003) moving = true
-    old.lerp(color, speed)
-    m.edge.material.opacity = elevated ? .9 : dimmed ? .12 : .32
+    old.lerp(color, moodSpeed)
+    scratchColor.set(mood.land.side)
+    m.mesh.material[1].color.lerp(scratchColor, moodSpeed)
+    scratchColor.set(mood.land.edge)
+    m.edge.material.color.lerp(scratchColor, moodSpeed)
+    m.edge.material.opacity = elevated ? .92 : dimmed ? .14 : mood.land.edgeOpacity
   }
   for (const model of miniatures) {
     const visible = props.phase === 'overview' && !focus && (!props.counts || !!props.counts[model.id])
@@ -331,10 +500,27 @@ function draw(now) {
     if (model.group.visible !== visible || (visible && groundZ !== model.lastGroundZ)) renderer.shadowMap.needsUpdate = true
     model.lastGroundZ = groundZ
     model.group.visible = visible
+    const glow = visible ? lanternLevel : 0
+    const pulse = !props.reduced && glow > .02 ? .92 + .08 * Math.sin(elapsed * 2.1 + model.lantern.phase) : 1
+    model.mesh.material.emissiveIntensity = mood.lantern.emissive * glow * pulse
+    if (model.shadow) model.shadow.material.opacity = 1 - glow * .45
+    const rig = model.lantern
+    rig.group.visible = glow > .01
+    if (rig.group.visible) {
+      rig.poolMat.opacity = glow * .56 * pulse
+      rig.haloMat.opacity = glow * .52 * pulse
+      rig.beadMat.opacity = Math.min(1, glow * 1.15)
+      for (const mote of rig.riverLanterns) {
+        const wave = !props.reduced ? Math.sin(elapsed * 1.5 + mote.phase) : 0
+        mote.mat.opacity = glow * (.58 + .22 * wave)
+        mote.sprite.position.x = mote.baseX + wave * .28
+        mote.sprite.position.y = mote.baseY + Math.cos(elapsed * 1.2 + mote.phase) * .16
+      }
+    }
   }
   let staged
   try {
-    staged = stage?.draw(now, elapsed, props.reduced, oceanOpacity)
+    staged = stage?.draw(now, elapsed, props.reduced, oceanOpacity, bloomBoost)
     if (!staged && ready.value) {
       ocean?.update(elapsed, props.reduced, oceanOpacity, camera, scene.environment)
       renderer.render(scene, camera)
@@ -404,20 +590,26 @@ onMounted(async () => {
     scene = new T.Scene(); camera = new T.OrthographicCamera(-300,300,250,-250,1,2000)
     camera.manual = true
     target = new T.Vector3(); raycaster = new T.Raycaster(); pointer = new T.Vector2()
-    scratchColor=new T.Color(); labelPoint=new T.Vector3()
-    const sky = new T.HemisphereLight(0xfffcf3, 0xc1c9bf, 1.7)
-    sky.position.set(0, 0, 1)
-    scene.add(sky)
-    const light = new T.DirectionalLight(0xfff7e9, 1.75)
-    light.position.set(-230, -265, 640)
-    light.castShadow = true
-    light.shadow.mapSize.set(1024, 1024)
-    Object.assign(light.shadow.camera, { left: -330, right: 330, top: 330, bottom: -330, far: 1200 })
-    light.shadow.camera.updateProjectionMatrix()
-    light.shadow.bias = -.0003
-    light.shadow.normalBias = .18
-    light.shadow.intensity = .60
-    scene.add(light)
+    scratchColor=new T.Color(); scratchVec=new T.Vector3(); labelPoint=new T.Vector3()
+    lanternTexture = createLanternTexture()
+    lanternBeadGeometry = new T.SphereGeometry(1, 8, 8)
+    const initialMood = activeMood.value
+    lanternLevel = initialMood.lantern.intensity
+    bloomBoost = initialMood.lantern.bloomBoost
+    moodSnapped = false
+    skyLight = new T.HemisphereLight(initialMood.sky.top, initialMood.sky.ground, initialMood.sky.intensity)
+    skyLight.position.set(0, 0, 1)
+    scene.add(skyLight)
+    sunLight = new T.DirectionalLight(initialMood.sun.color, initialMood.sun.intensity)
+    sunLight.position.set(...initialMood.sun.position)
+    sunLight.castShadow = true
+    sunLight.shadow.mapSize.set(1024, 1024)
+    Object.assign(sunLight.shadow.camera, { left: -330, right: 330, top: 330, bottom: -330, far: 1200 })
+    sunLight.shadow.camera.updateProjectionMatrix()
+    sunLight.shadow.bias = -.0003
+    sunLight.shadow.normalBias = .18
+    sunLight.shadow.intensity = initialMood.sun.shadowIntensity
+    scene.add(sunLight)
     // Deterministic fine mineral grain shared by all regions; no remote texture.
     const grain = new Uint8Array(128*128*4)
     for(let i=0;i<128*128;i++) { const shade=205+((i*73^(i>>3)*151)%37);grain.set([shade,shade,shade,255],i*4) }
@@ -429,8 +621,8 @@ onMounted(async () => {
     regions.forEach((r,i) => {
       const shapes = makeShapes(T,dryLand[r.id].filter(hasRelief))
       const geometry = new T.ExtrudeGeometry(shapes, { depth: 7, bevelEnabled: false, curveSegments: 1, steps: 1 })
-      const color = ['#b6c7b2','#becab5','#b2c4b4','#c4cdb7'][i%4]
-      const materials = [new T.MeshStandardMaterial({ color, roughness: 1, map:grainTexture }), new T.MeshStandardMaterial({ color: '#8b9d89', roughness: 1 })]
+      const color = initialMood.land.palette[i % initialMood.land.palette.length]
+      const materials = [new T.MeshStandardMaterial({ color, roughness: 1, map:grainTexture }), new T.MeshStandardMaterial({ color: initialMood.land.side, roughness: 1 })]
       const mesh = new T.Mesh(geometry, materials); mesh.userData.id = r.id
       mesh.receiveShadow = true
       const group = new T.Group(); group.add(mesh)
@@ -444,18 +636,19 @@ onMounted(async () => {
       const lineGeometry = new T.BufferGeometry(), vertices = []
       for (const ring of landEdges?.[r.id] || r.polygons.flat()) for (let j=1;j<ring.length;j++) vertices.push(...ring[j-1],7.15,...ring[j],7.15)
       lineGeometry.setAttribute('position', new T.Float32BufferAttribute(vertices,3))
-      const edge = new T.LineSegments(lineGeometry, new T.LineBasicMaterial({ color: '#c9ad75', transparent: true, opacity: .48 })); group.add(edge)
+      const edge = new T.LineSegments(lineGeometry, new T.LineBasicMaterial({ color: initialMood.land.edge, transparent: true, opacity: initialMood.land.edgeOpacity })); group.add(edge)
       // Dark, offset lower silhouette gives the shallow relief a grounded edge.
-      const base = new T.Mesh(new T.ShapeGeometry(shapes), new T.MeshBasicMaterial({ color: '#646650', transparent: true, opacity: .22 })); base.position.set(2,-4,-2); group.add(base)
+      const base = new T.Mesh(new T.ShapeGeometry(shapes), new T.MeshBasicMaterial({ color: initialMood.land.base, transparent: true, opacity: .22 })); base.position.set(2,-4,-2); group.add(base); baseMeshes.push(base)
       const landmark = landmarkModels[r.id]
-      if (landmark) attachMiniature(r, group, landmark)
-      scene.add(group); meshes.push({ id:r.id, group, mesh, edge, color })
+      if (landmark) attachMiniature(r, group, landmark, i)
+      scene.add(group); meshes.push({ id:r.id, group, mesh, edge, paletteIndex: i })
     })
-    const islands=new T.Mesh(new T.ExtrudeGeometry(makeShapes(T,lakeIslands),{depth:7,bevelEnabled:false}),new T.MeshStandardMaterial({color:'#b2c4b4',roughness:1,map:grainTexture}))
-    scene.add(islands);landMeshes.push(islands)
-    water=createWater(T);scene.add(water.group)
+    islandsMesh=new T.Mesh(new T.ExtrudeGeometry(makeShapes(T,lakeIslands),{depth:7,bevelEnabled:false}),new T.MeshStandardMaterial({color:initialMood.land.island,roughness:1,map:grainTexture}))
+    scene.add(islandsMesh);landMeshes.push(islandsMesh)
+    water=createWater(T, initialMood.water);scene.add(water.group)
     for(const city of meshes)water.attachCity(city.id,city.group)
     ocean = createOcean(schedule)
+    ocean.applyMood(initialMood.ocean, 1)
     scene.add(ocean.mesh)
     canvas.value.addEventListener('webglcontextlost', contextLost)
     resize()
@@ -478,7 +671,7 @@ watch([labelsVisible, fallback, () => props.counts], ([visible]) => {
   if (fallback.value) placeFlatLabels()
   else schedule()
 }, { flush: 'post' })
-watch(() => [props.active, props.selected, props.hover, props.phase, props.counts, props.reduced], () => {
+watch(() => [props.active, props.selected, props.hover, props.phase, props.counts, props.reduced, props.mood], () => {
   if(!props.active || props.phase!=='overview'){waterTip.value=null}
   if (!props.active) { cancelAnimationFrame(frame); frame = 0; previous=0 }
   else schedule()
@@ -492,7 +685,11 @@ function releaseScene() {
   scene?.traverse(object => { if(object.geometry)geometries.add(object.geometry);if(object.material)for(const m of [].concat(object.material))materials.add(m) })
   for(const g of geometries)g.dispose()
   for(const m of materials)m.dispose()
-  grainTexture?.dispose();grainTexture=null;scene=null;water=null;miniatures=[];meshes=[];pickMeshes=[];landMeshes=[]
+  grainTexture?.dispose();grainTexture=null
+  lanternTexture?.dispose();lanternTexture=null
+  lanternBeadGeometry?.dispose();lanternBeadGeometry=null
+  skyLight=null;sunLight=null;islandsMesh=null;baseMeshes=[]
+  scene=null;water=null;miniatures=[];meshes=[];pickMeshes=[];landMeshes=[]
 }
 onBeforeUnmount(() => {
   disposed = true; cancelAnimationFrame(frame); observer?.disconnect(); document.removeEventListener('visibilitychange', visibility)
@@ -527,6 +724,13 @@ onBeforeUnmount(() => {
 }
 .city-map-label.label-muted:not(.label-highlighted,:focus-visible){color:#536457}
 .city-map-label:focus-visible{outline:none;text-decoration:underline;text-decoration-thickness:2px}
+.map-night .city-labels{--city-annotation-color:#f0e4cc}
+.map-night .city-map-label{text-shadow:0 1px 6px rgb(8 18 24 / 85%)}
+.map-night .city-map-label:is(.label-highlighted,:focus-visible){color:#f8c86c}
+.map-night .city-map-label.label-muted:not(.label-highlighted,:focus-visible){color:#7d959a}
+.map-night .water-tip{background:#182b34;border-color:#34515c;border-left-color:#f0b254;color:#f3ead7}
+.map-night .water-tip small{color:#a9bfc4}
+.flat-lanterns{pointer-events:none}
 .flat-ocean{fill:#88aeb1;pointer-events:none}
 .ocean-panel{position:absolute;z-index:10;left:6%;top:62px;width:min(270px,88%)}
 .flat-map{position:absolute;inset:4%;width:92%;height:92%;filter:drop-shadow(3px 6px 0 #66705d55)}
