@@ -145,7 +145,7 @@ async function magnify() {
             <p class="note">{{ view.note }}</p>
           </div>
           <div class="controls">
-            <BrandButton serif @click="router.push(exhibit.design)">以此创作</BrandButton>
+            <BrandButton @click="router.push(exhibit.design)">以此创作</BrandButton>
             <RouterLink class="ui-btn-text" :to="exhibit.atlas">读《{{ exhibit.atlasTitle }}》图鉴 ↗</RouterLink>
           </div>
           <div class="share" aria-live="polite">

@@ -147,7 +147,7 @@ function updateRole() {
             <select v-model="type" aria-label="内容类型"><option v-for="(title,key) in types" :key="key" :value="key">{{ title }}</option></select>
             <select v-model="status" aria-label="发布状态"><option value="">全部状态</option><option v-for="(name,i) in states" :key="i" :value="i">{{ name }}</option></select>
             <RouterLink v-if="type === 'news'" to="/admin/news" class="ui-btn-text">文化动态编辑台 ↗</RouterLink>
-            <BrandButton v-else-if="canEdit" serif @click="inspect()">新建草稿</BrandButton>
+            <BrandButton v-else-if="canEdit" @click="inspect()">新建草稿</BrandButton>
           </template>
           <form v-else-if="tab === 'users'" @submit.prevent="filterName = username.trim(); load()">
             <input v-model="username" aria-label="用户名" type="search" placeholder="完整用户名" maxlength="50">
@@ -287,19 +287,19 @@ function updateRole() {
         <div class="actions">
           <button class="ui-btn-text" :disabled="saving" @click="details = false">关闭</button>
           <template v-if="tab === 'content'">
-            <BrandButton v-if="editable && type !== 'news'" type="submit" form="admin-details" serif :disabled="saving">保存草稿</BrandButton>
+            <BrandButton v-if="editable && type !== 'news'" type="submit" form="admin-details" :disabled="saving">保存草稿</BrandButton>
             <button v-if="editable && selected.id" class="ui-btn-secondary" :disabled="saving" @click="changeStatus(3)">提交审核</button>
             <button v-if="selected.status === 3 && canEdit && (me.role === 'admin' || selected.submittedBy === me.id)" class="ui-btn-secondary" :disabled="saving" @click="changeStatus(0)">撤回送审</button>
             <template v-if="selected.status === 3 && canReview && independent">
               <button class="ui-btn-secondary" :disabled="saving" @click="changeStatus(4)">退回修改</button>
-              <BrandButton serif :disabled="saving" @click="changeStatus(1)">审核发布</BrandButton>
+              <BrandButton :disabled="saving" @click="changeStatus(1)">审核发布</BrandButton>
             </template>
             <button v-if="selected.status === 1 && canReview" class="ui-btn-secondary" :disabled="saving" @click="changeStatus(2)">下架</button>
           </template>
-          <BrandButton v-if="tab === 'users'" serif :disabled="saving || newRole === selected.role" @click="updateRole">保存角色</BrandButton>
+          <BrandButton v-if="tab === 'users'" :disabled="saving || newRole === selected.role" @click="updateRole">保存角色</BrandButton>
           <template v-if="tab === 'reports' && !fetching">
             <button class="ui-btn-secondary" :disabled="saving || (!target && !!dialogError)" @click="moderate('dismiss')">驳回举报</button>
-            <BrandButton v-if="target" serif :disabled="saving" @click="moderate('hide')">隐藏内容</BrandButton>
+            <BrandButton v-if="target" :disabled="saving" @click="moderate('hide')">隐藏内容</BrandButton>
           </template>
         </div>
       </template>

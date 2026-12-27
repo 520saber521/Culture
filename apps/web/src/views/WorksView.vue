@@ -1,7 +1,7 @@
 <template>
   <main class="works-page">
     <header><h1>我的文化作品</h1><span>管理与发布你的原创江苏文化创作。</span></header>
-    <section v-if="!loggedIn" class="notice"><h2>登录后开始收藏你的创作</h2><BrandButton serif @click="router.push('/login?redirect=/works')">前往登录</BrandButton></section>
+    <section v-if="!loggedIn" class="notice"><h2>登录后开始收藏你的创作</h2><BrandButton @click="router.push('/login?redirect=/works')">前往登录</BrandButton></section>
     <template v-else>
       <section class="create">
         <div>
@@ -14,7 +14,7 @@
           <label>创作说明<textarea v-model.trim="form.description" class="ui-textarea" maxlength="1000" rows="3" placeholder="说说你使用的文化元素与创作想法" /></label>
           <label>作品图片<input ref="fileInput" class="ui-input file-input" type="file" accept="image/jpeg,image/png,image/webp" required @change="onFileChange" /></label>
           <img v-media-guard loading="lazy" v-if="preview" :src="preview" alt="作品预览" class="preview" />
-          <div class="actions"><span role="status">{{ message }}</span><BrandButton type="submit" serif :loading="busy">{{ busy ? '正在保存…' : '发布作品' }}</BrandButton></div>
+          <div class="actions"><span role="status">{{ message }}</span><BrandButton type="submit" :loading="busy">{{ busy ? '正在保存…' : '发布作品' }}</BrandButton></div>
         </form>
       </section>
       <section class="gallery"><div class="gallery-heading"><h2>已保存的作品</h2><input v-model="search" class="ui-input" placeholder="搜索作品名称" aria-label="搜索作品名称" /></div>
@@ -96,8 +96,8 @@ onBeforeUnmount(() => { if (preview.value) URL.revokeObjectURL(preview.value) })
   font-family: var(--brand-sans);
 }
 header { border-bottom: 1px solid var(--border-subtle); padding-bottom: var(--sp-6); margin-bottom: var(--sp-8); }
-h1, h2, h3 { font-family: var(--brand-serif); font-weight: 500; }
-h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.25; margin: 0 0 var(--sp-2); }
+h2, h3 { font-family: var(--brand-serif); font-weight: 500; }
+h1 { font: 400 clamp(34px, 4.2vw, 52px)/1.18 var(--brand-display); letter-spacing: .04em; margin: 0 0 var(--sp-2); }
 header > span, .work-card p, .create p { color: var(--ink-muted); font-size: 14px; line-height: 1.75; }
 .notice, .create { background: var(--surface-overlay); border-block: 1px solid var(--border-subtle); }
 .notice { padding: clamp(32px, 5vw, 64px) var(--sp-6); text-align: center; }

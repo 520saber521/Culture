@@ -66,7 +66,22 @@ describe('Atlas geometry, lighting, museums, landmarks & creative metadata', () 
     }
     expect(resolveMood('unknown-mood').id).toBe('noon')
 
-    expect(Object.keys(waterStories)).toEqual(['yangtze', 'taihu'])
+    expect(Object.keys(waterStories)).toEqual(['yangtze', 'taihu', 'canal'])
+    const waterIds = new Set(waterBodies.map(body => body.id))
+    for (const [id, story] of Object.entries(waterStories)) {
+      expect(waterIds.has(id)).toBe(true)
+      expect(story.name).toBeTruthy()
+      expect(story.eyebrow).toBeTruthy()
+      expect(story.title).toBeTruthy()
+      expect(story.subtitle).toBeTruthy()
+      expect(story.center).toHaveLength(2)
+      expect(story.center.every(Number.isFinite)).toBe(true)
+      expect(story.span).toHaveLength(2)
+      expect(story.span.every(v => Number.isFinite(v) && v > 0)).toBe(true)
+      expect(story.geography).toBeTruthy()
+      expect(story.culture).toBeTruthy()
+      expect(story.source).toMatch(/^https:\/\//)
+    }
     expect(Object.keys(waterBodies).length).toBeGreaterThan(0)
     expect(typeof waterLines).toBe('object')
   })

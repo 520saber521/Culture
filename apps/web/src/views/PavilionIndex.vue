@@ -58,7 +58,7 @@ header { justify-content: space-between; align-items: end; gap: 26px; flex-wrap:
 .directory a:hover { color: var(--brand-red); }
 .directory a:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 5px; }
 .directory .parent { color: var(--brand-deep-green); font: 16px/1.6 var(--brand-serif); }
-h1 { font: 500 clamp(32px,4.3vw,58px)/1.25 var(--brand-serif); letter-spacing: .08em; margin: 17px 0 0; }
+h1 { font: 400 clamp(36px,4.6vw,60px)/1.18 var(--brand-display); letter-spacing: .06em; margin: 17px 0 0; }
 header nav { gap: 28px; font: 20px/1.5 var(--brand-serif); }
 header nav a { padding: 8px 2px; border-bottom: 3px solid transparent; }
 header nav a[aria-current] { color: var(--brand-red); border-color: currentColor; }

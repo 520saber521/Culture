@@ -122,6 +122,8 @@ describe('Core UI & Cultural Components', () => {
   it('CityMuseumLinks resolves museums by city ID/name and displays Yangzhou multi-museums & Suqian alternateUrl', () => {
     const yz = mount(CityMuseumLinks, { props: { city: '扬州' } })
     expect(yz.findAll('.museum-entry')).toHaveLength(2)
+    expect(yz.find('.museum-city-name').text()).toBe('扬州')
+    expect(yz.find('.museum-city-label').text()).toBe('半扇烟水')
     expect(yz.text()).toContain('扬州中国大运河博物馆')
 
     const sq = mount(CityMuseumLinks, { props: { city: 'suqian', compact: true } })

@@ -15,7 +15,7 @@
 
 `visuals.js` 集中管理十三市的装饰图形、色调、主角条目，以及 `atlasMedia` 图片配置。2026-11-16 已接入用户提供并确认城市对应关系的十三张城市封面；文化条目仍使用独立素材或装饰纹样，不将城市封面当作文物、工艺实物的照片。
 
-封面网页资源在 `public/images/atlas/*-hero.webp`，保留原始尺寸，WebP quality 88。原始 PNG 与附件顺序清单保存在 `src/assets/atlas-originals/`，不打入网页包。13 张原图合计约 33.61 MiB，网页资源合计约 3.78 MiB。每张图配置了桌面 `position` 与手机 `mobilePosition`；城市封面优先加载，其余配图延迟加载。来源记录为用户提供，未推断作者、拍摄地点、图片生成方式或对外授权。
+封面网页资源在 `public/images/atlas/*-hero.webp`，保留原始尺寸，WebP quality 88。原始 PNG 与附件顺序清单保存在 `src/assets/atlas-originals/`，不打入网页包。13 张原图合计约 33.31 MiB，网页资源合计约 3.85 MiB。每张图配置了桌面 `position` 与手机 `mobilePosition`；城市封面优先加载，其余配图延迟加载。来源记录为用户提供，未推断作者、拍摄地点、图片生成方式或对外授权。
 
 在 `apps/web/public/images/atlas/` 放入获准使用的图片，然后配置：
 

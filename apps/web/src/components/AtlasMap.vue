@@ -82,6 +82,7 @@ let T, renderer, scene, camera, observer, frame = 0, disposed = false, previous 
 let grainTexture = null, lanternTexture = null, lanternBeadGeometry = null
 let skyLight = null, sunLight = null, islandsMesh = null, baseMeshes = []
 let lanternLevel = 0, bloomBoost = 0, moodSnapped = false
+let moodChangeElapsed = 0, lastMoodId = ''
 let water = null, elapsed = 0, lastDraw = 0, pickMeshes = [], landMeshes = [], scratchColor, scratchVec
 let ocean, stage, miniatures = [], unmountOceanControls, oceanOpacity = 1
 let width = 1, height = 1, homeX = 0, homeY = 0, viewHeight = 500, zoom = 1
@@ -302,7 +303,7 @@ function attachMiniature(region, cityGroup, landmark, index) {
     map: lanternTexture, transparent: true, opacity: 0, depthWrite: false,
     blending: T.AdditiveBlending, toneMapped: false,
   })
-  const pool = new T.Mesh(new T.PlaneGeometry(span * 1.72, span * 1.72), poolMat)
+  const pool = new T.Mesh(new T.PlaneGeometry(span * 1.56, span * 1.56), poolMat)
   pool.position.set(cx, cy, .12)
   lanternGroup.add(pool)
 
@@ -312,7 +313,7 @@ function attachMiniature(region, cityGroup, landmark, index) {
   })
   const halo = new T.Sprite(haloMat)
   halo.position.set(cx, cy, box.min.z + spanZ * .46)
-  halo.scale.set(span * 1.28, span * 1.28, 1)
+  halo.scale.set(span * 1.18, span * 1.18, 1)
   lanternGroup.add(halo)
 
   const beadMat = new T.MeshBasicMaterial({
@@ -334,13 +335,15 @@ function attachMiniature(region, cityGroup, landmark, index) {
     lanternGroup.add(bead)
   }
 
-  // Waterfront cities add gentle floating river-lantern glints (秦淮灯彩 / 清名桥河灯).
+  // Waterfront cities add gentle floating river-lantern & rising warm firefly motes (秦淮灯彩 / 清名桥河灯).
   const riverLanterns = []
   if (WATERFRONT_LANTERN_CITIES.has(region.id)) {
     const riverCoords = [
-      [-span * .58, -span * .62, .22],
-      [span * .12, -span * .78, .22],
-      [span * .62, -span * .54, .22],
+      [-span * .58, -span * .62, .22, false],
+      [span * .12, -span * .78, .22, false],
+      [span * .62, -span * .54, .22, false],
+      [-span * .26, span * .24, box.min.z + spanZ * .62, true],
+      [span * .36, -span * .18, box.min.z + spanZ * .52, true],
     ]
     for (let k = 0; k < riverCoords.length; k++) {
       const mat = new T.SpriteMaterial({
@@ -348,12 +351,12 @@ function attachMiniature(region, cityGroup, landmark, index) {
         blending: T.AdditiveBlending, toneMapped: false,
       })
       const mote = new T.Sprite(mat)
-      const [rx, ry, rz] = riverCoords[k]
+      const [rx, ry, rz, airborne] = riverCoords[k]
       mote.position.set(cx + rx, cy + ry, rz)
-      const size = span * (k === 1 ? .34 : .26)
+      const size = span * (airborne ? .19 : k === 1 ? .32 : .24)
       mote.scale.set(size, size, 1)
       lanternGroup.add(mote)
-      riverLanterns.push({ sprite: mote, mat, baseX: cx + rx, baseY: cy + ry, phase: index * 1.3 + k * 2.1 })
+      riverLanterns.push({ sprite: mote, mat, baseX: cx + rx, baseY: cy + ry, baseZ: rz, airborne, phase: index * 1.3 + k * 2.1 })
     }
   }
 
@@ -374,9 +377,13 @@ function attachMiniature(region, cityGroup, landmark, index) {
     group.add(line, site)
   }
   cityGroup.add(group)
+  const northOrder = (bounds.maxY - landmarks[region.id].point[1]) / Math.max(1, bounds.maxY - bounds.minY)
   miniatures.push({
     id: region.id, ...landmark, group, body, mesh, shadow, modelWidth,
-    lantern: { group: lanternGroup, poolMat, haloMat, beadMat, riverLanterns, phase: index * .95 },
+    lantern: {
+      group: lanternGroup, poolMat, haloMat, beadMat, riverLanterns,
+      phase: index * .95, delay: northOrder * .55, level: 0,
+    },
   })
 }
 function resize() {
@@ -429,7 +436,13 @@ function draw(now) {
 
   // Smoothly interpolate scene lighting, water, ocean, land palette, and landmark lanterns to active mood.
   const mood = activeMood.value
-  const moodSpeed = props.reduced || !moodSnapped ? 1 : 1 - Math.exp(-dt * 4.2)
+  if (mood.id !== lastMoodId) {
+    lastMoodId = mood.id
+    moodChangeElapsed = 0
+  } else {
+    moodChangeElapsed += dt
+  }
+  const moodSpeed = props.reduced || !moodSnapped ? 1 : 1 - Math.exp(-dt * 2.8)
   moodSnapped = true
   if (skyLight) {
     scratchColor.set(mood.sky.top)
@@ -500,21 +513,36 @@ function draw(now) {
     if (model.group.visible !== visible || (visible && groundZ !== model.lastGroundZ)) renderer.shadowMap.needsUpdate = true
     model.lastGroundZ = groundZ
     model.group.visible = visible
-    const glow = visible ? lanternLevel : 0
-    const pulse = !props.reduced && glow > .02 ? .92 + .08 * Math.sin(elapsed * 2.1 + model.lantern.phase) : 1
+    const rig = model.lantern
+    const targetGlow = visible ? mood.lantern.intensity : 0
+    // Stagger lantern ignition north-to-south when entering dusk/night for a warm wave across Jiangsu.
+    const canIgnite = props.reduced || targetGlow <= rig.level || moodChangeElapsed >= rig.delay
+    const lanternStep = props.reduced ? 1 : 1 - Math.exp(-dt * (targetGlow > rig.level ? 4.4 : 5.2))
+    if (canIgnite) rig.level += (targetGlow - rig.level) * lanternStep
+    if (Math.abs(targetGlow - rig.level) > .003) moving = true
+    const glow = visible ? rig.level : 0
+    const pulse = !props.reduced && glow > .02 ? .92 + .08 * Math.sin(elapsed * 2.1 + rig.phase) : 1
     model.mesh.material.emissiveIntensity = mood.lantern.emissive * glow * pulse
     if (model.shadow) model.shadow.material.opacity = 1 - glow * .45
-    const rig = model.lantern
     rig.group.visible = glow > .01
     if (rig.group.visible) {
-      rig.poolMat.opacity = glow * .56 * pulse
-      rig.haloMat.opacity = glow * .52 * pulse
-      rig.beadMat.opacity = Math.min(1, glow * 1.15)
+      rig.poolMat.opacity = glow * .50 * pulse
+      rig.haloMat.opacity = glow * .48 * pulse
+      rig.beadMat.opacity = Math.min(1, glow * 1.18)
       for (const mote of rig.riverLanterns) {
-        const wave = !props.reduced ? Math.sin(elapsed * 1.5 + mote.phase) : 0
-        mote.mat.opacity = glow * (.58 + .22 * wave)
-        mote.sprite.position.x = mote.baseX + wave * .28
-        mote.sprite.position.y = mote.baseY + Math.cos(elapsed * 1.2 + mote.phase) * .16
+        const wave = !props.reduced ? Math.sin(elapsed * 1.45 + mote.phase) : 0
+        if (mote.airborne) {
+          const drift = !props.reduced ? ((elapsed * .32 + mote.phase) % 1) : .5
+          const envelope = Math.sin(drift * Math.PI)
+          mote.mat.opacity = glow * (.18 + .58 * envelope)
+          mote.sprite.position.x = mote.baseX + Math.sin(elapsed * 1.1 + mote.phase) * .45
+          mote.sprite.position.y = mote.baseY + Math.cos(elapsed * .95 + mote.phase) * .25
+          mote.sprite.position.z = mote.baseZ + drift * 2.2
+        } else {
+          mote.mat.opacity = glow * (.56 + .24 * wave)
+          mote.sprite.position.x = mote.baseX + wave * .32
+          mote.sprite.position.y = mote.baseY + Math.cos(elapsed * 1.2 + mote.phase) * .18
+        }
       }
     }
   }

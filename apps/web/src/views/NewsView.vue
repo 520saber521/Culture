@@ -565,7 +565,7 @@ onMounted(async () => {
           <section class="sidebar-card sidebar-cta">
             <h3>把文化动态画成海报</h3>
             <p>看到感兴趣的非遗技艺、古建展讯或地方节俗？直接带入江苏造物手帖，生成宣纸工笔风文创插画与折扇/托特包样机。</p>
-            <BrandButton serif class="sidebar-cta__btn" @click="router.push('/design')">进入 AI 创作台</BrandButton>
+            <BrandButton class="sidebar-cta__btn" @click="router.push('/design')">进入 AI 创作台</BrandButton>
           </section>
         </aside>
       </div>
@@ -706,7 +706,8 @@ onMounted(async () => {
 }
 .news-header h1 {
   margin: 0;
-  font: 600 clamp(28px, 3vw, 40px)/1.2 var(--brand-serif);
+  font: 400 clamp(34px, 4vw, 52px)/1.18 var(--brand-display);
+  letter-spacing: .06em;
   color: var(--ink-primary);
 }
 .news-lead {
@@ -1363,7 +1364,11 @@ onMounted(async () => {
 }
 .sidebar-cta__btn {
   width: 100%;
-  min-height: 40px;
+  min-height: 44px;
+}
+.sidebar-cta__btn :deep(.brand-button__label) {
+  font-size: 20px;
+  letter-spacing: 1px;
 }
 
 /* Reader dialog */

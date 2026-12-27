@@ -1,6 +1,6 @@
 <template>
   <div ref="root" class="cultural-atlas" :class="[{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus, 'atlas-night': activeMood.isDark }, `atlas-mood-${activeMood.id}`]" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]" @pointermove.passive="clouds?.scatter($event)" @pointerleave="clouds?.settle()">
-    <AtlasLandscape :mood="lightMood" />
+    <AtlasLandscape :mood="lightMood" :reduced="reduced" />
     <component v-if="mapView" :is="mapView" :mood="lightMood" :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event">
       <template #clouds>
         <AtlasClouds ref="clouds" :mood="lightMood" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
@@ -49,6 +49,10 @@
           <span>节气签</span>
         </button>
       </div>
+      <div v-if="moodCaption && !waterFocus && !solarOpen" :key="moodCaption.key" class="mood-caption" role="status" aria-live="polite">
+        <strong>{{ moodCaption.name }}</strong>
+        <span>{{ moodCaption.note }}</span>
+      </div>
       <div v-if="solarOpen && !waterFocus" class="atlas-solar-popover">
         <SolarTermSlip
           variant="popover"
@@ -63,7 +67,7 @@
         <button v-if="waterFocus" class="water-return" @click="closeWater">← 返回全省</button>
       </nav>
       <section v-if="waterFocus" class="water-story" aria-labelledby="water-story-title" aria-live="polite" data-atlas-scroll>
-        <span class="eyebrow">水岸手记 / {{ waterFocus==='taihu' ? 'TAIHU' : 'YANGTZE' }}</span>
+        <span class="eyebrow">水岸手记 / {{ waterStories[waterFocus].eyebrow || waterFocus.toUpperCase() }}</span>
         <h2 id="water-story-title">{{ waterStories[waterFocus].title }}</h2>
         <h3>{{ waterStories[waterFocus].subtitle }}</h3>
         <figure v-if="waterStories[waterFocus].image" class="water-story-media">
@@ -290,7 +294,7 @@ import AtlasClouds from './AtlasClouds.vue'
 import BrandButton from './BrandButton.vue'
 import PavilionFilm from './PavilionFilm.vue'
 import SolarTermSlip from './SolarTermSlip.vue'
-import { ATLAS_MOOD_ORDER, ATLAS_MOODS, getShichen, isValidMood, loadSavedMood, resolveMood, saveMood } from '@/data/atlas/lighting'
+import { ATLAS_MOOD_ORDER, ATLAS_MOODS, getShichen, isValidMood, resolveMood } from '@/data/atlas/lighting'
 import { getTodayAlmanac } from '@/data/atlas/solar-terms'
 import { pavilions } from '@/data/atlas/pavilions'
 import { waterStories } from '@/data/atlas/water-stories'
@@ -330,27 +334,39 @@ function enterPavilion() {
 const mapRef=ref(null),root=ref(null),cityPanel=ref(null),detailPanel=ref(null),cityBack=ref(null),detailBack=ref(null)
 const clouds = ref(null)
 const moodOptions = ATLAS_MOOD_ORDER.map(id => ATLAS_MOODS[id])
-const initialMood = isValidMood(route.query.mood) ? route.query.mood : (loadSavedMood(storage) || 'noon')
+const initialMood = isValidMood(route.query.mood) ? route.query.mood : 'noon'
 const lightMood = ref(initialMood)
 const activeMood = computed(() => resolveMood(lightMood.value))
 const currentShichen = ref(getShichen(new Date()))
 const shichenMoodName = computed(() => resolveMood(currentShichen.value.mood).name)
 const todayTermName = ref(getTodayAlmanac(new Date()).term.name)
 const solarOpen = ref(false)
-let atmosphereTimer = null
-function setMood(id) {
+const moodCaption = ref(null)
+let atmosphereTimer = null, moodCaptionTimer = null
+function emitAtlasMood(active = props.active && phase.value === 'overview') {
+  window.dispatchEvent(new CustomEvent('atlas-mood-change', {
+    detail: { mood: active ? lightMood.value : null, active },
+  }))
+}
+function showMoodCaption(preset) {
+  clearTimeout(moodCaptionTimer)
+  moodCaption.value = { key: Date.now(), name: preset.name, note: preset.note }
+  moodCaptionTimer = setTimeout(() => { moodCaption.value = null }, 2600)
+}
+function setMood(id, silent = false) {
   if (!isValidMood(id)) return
+  const changed = lightMood.value !== id
   lightMood.value = id
-  saveMood(storage, id)
+  if (changed && !silent) showMoodCaption(resolveMood(id))
 }
 function syncToShichen() {
   currentShichen.value = getShichen(new Date())
-  setMood(currentShichen.value.mood)
-  announce(`已随此时「${currentShichen.value.name}」切至${shichenMoodName.value}`)
+  const preset = resolveMood(currentShichen.value.mood)
+  lightMood.value = preset.id
+  showMoodCaption({ name: `${currentShichen.value.name} · ${preset.name}`, note: preset.note })
 }
 function applySolarMood(id) {
   setMood(id)
-  announce(`已切至「${resolveMood(id).name}」天色`)
 }
 function openSolarEntry({ cityId, itemId }) {
   if (phase.value !== 'overview') return
@@ -365,6 +381,7 @@ const waterFocus=ref(null),waterButtons={}
 function openWater(id){if(phase.value!=='overview'||!props.active||!waterStories[id])return;solarOpen.value=false;waterFocus.value=id;hover.value=null;indexOpen.value=false}
 function closeWater(){const id=waterFocus.value;waterFocus.value=null;nextTick(()=>waterButtons[id]?.focus({preventScroll:true}))}
 const theme=ref('all'),hover=ref(null),city=ref(null),item=ref(null),phase=ref('overview'),revealCity=ref(false),indexOpen=ref(false),reduced=ref(false)
+watch([lightMood, () => props.active, phase], () => emitAtlasMood(), { immediate: true })
 const pavilion = computed(() => pavilions[city.value?.id])
 const counts=computed(()=>themeCounts(theme.value)),themeName=computed(()=>themes.find(t=>t.id===theme.value).name)
 const matchedCities=computed(()=>Object.values(counts.value).filter(n=>n>0).length)
@@ -587,7 +604,7 @@ function trapFocus(event){const nodes=[...detailPanel.value.querySelectorAll('bu
 function keydown(event){if(props.active&&!document.fullscreenElement&&event.key==='Escape'){event.preventDefault();if(solarOpen.value)solarOpen.value=false;else if(waterFocus.value)closeWater();else back()}}
 function motionChange(){reduced.value=mq.matches}
 onMounted(()=>{mq=matchMedia('(prefers-reduced-motion: reduce)');motionChange();mq.addEventListener('change',motionChange);window.addEventListener('keydown',keydown);applyRoute();atmosphereTimer=window.setInterval(()=>{currentShichen.value=getShichen(new Date());todayTermName.value=getTodayAlmanac(new Date()).term.name},60000)})
-onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.value);clearTimeout(readingTimer);clearTimeout(noticeTimer);clearInterval(atmosphereTimer);clearDiscoveryHighlight();disposed=true;timers.forEach(clearTimeout);animation?.cancel();portalAnimation?.cancel();mq?.removeEventListener('change',motionChange);window.removeEventListener('keydown',keydown);emit('navigation-lock',false)})
+onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.value);clearTimeout(readingTimer);clearTimeout(noticeTimer);clearTimeout(moodCaptionTimer);clearInterval(atmosphereTimer);clearDiscoveryHighlight();emitAtlasMood(false);disposed=true;timers.forEach(clearTimeout);animation?.cancel();portalAnimation?.cancel();mq?.removeEventListener('change',motionChange);window.removeEventListener('keydown',keydown);emit('navigation-lock',false)})
 </script>
 <style scoped>
 .map-pending { position:absolute; top:45%; left:50%; transform:translateX(-50%); z-index:3; color:var(--brand-deep-green); font-family:var(--brand-serif); }
@@ -632,7 +649,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .city-hero{position:relative;height:clamp(360px,42.9vw,640px);min-height:280px}
 .city-hero:after{content:'';position:absolute;inset:0;background:linear-gradient(90deg,#f4eee7ed,transparent 85%)}
 .city-hero-copy{position:absolute;z-index:1;left:8%;top:20%;color:#35342c}
-.city-hero-copy h2{font:normal clamp(54px,7vw,100px) var(--serif);letter-spacing:.16em;margin:15px 0}
+.city-hero-copy h2{font:400 clamp(54px,7vw,100px) var(--brand-display);letter-spacing:.16em;margin:15px 0}
 .city-hero-copy p{font:20px var(--serif);letter-spacing:.12em}
 .city-hero-copy>div{font-size:12px;color:var(--ink-muted);margin-top:24px;letter-spacing:.12em}
 .city-editorial{padding:45px 8% 100px}
@@ -834,11 +851,11 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .water-entries button:hover,.water-entries button[aria-pressed=true]{color:var(--brand-red);border-bottom-color:var(--brand-red)}
 .water-entries button:focus-visible{outline:1px solid var(--brand-red);outline-offset:4px}
 .water-entries .water-return{font:12px var(--brand-sans);margin-left:10px}
-.water-story{position:absolute;left:6%;top:25%;width:27%;max-width:340px;color:var(--brand-ink);border:1px solid var(--brand-line);padding:22px;box-sizing:border-box;background:var(--brand-surface)}
-.water-story h2{font:36px var(--brand-serif);margin:18px 0 12px;color:var(--brand-deep-green)}
-.water-story h3{font:16px var(--brand-serif);margin:0 0 22px;color:var(--brand-red)}
-.water-story p{font:14px/1.9 var(--brand-sans);color:var(--brand-muted);margin:12px 0}
-.water-story a{display:inline-block;color:var(--brand-red);font-size:12px;text-underline-offset:4px;margin-top:12px}
+.water-story{position:absolute;left:6%;top:96px;width:27%;max-width:340px;max-height:calc(100% - 120px);overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;color:var(--brand-ink);border:1px solid var(--brand-line);padding:20px 22px;box-sizing:border-box;background:var(--brand-surface)}
+.water-story h2{font:400 34px/1.2 var(--brand-display);margin:12px 0 8px;color:var(--brand-deep-green)}
+.water-story h3{font:16px var(--brand-serif);margin:0 0 14px;color:var(--brand-red)}
+.water-story p{font:13.5px/1.75 var(--brand-sans);color:var(--brand-muted);margin:10px 0}
+.water-story a{display:inline-block;color:var(--brand-red);font-size:12px;text-underline-offset:4px;margin-top:8px}
 .water-story .water-story-credit{display:block;color:var(--brand-muted)}
 .water-closeup .atlas-heading,.water-closeup .discovery-card,.water-closeup .roam-entry,.water-closeup .theme-stories,.water-closeup .atlas-compass,.water-closeup .atlas-bottom{display:none}
 @media(max-width:720px){
@@ -846,7 +863,7 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
  .water-closeup .water-entries{top:84px;left:6%;right:6%}.water-entries .water-return{margin-left:auto}
  .water-closeup:before{display:none}
  .water-closeup :deep(.atlas-map){inset:125px 0 310px}
- .water-story{left:6%;right:6%;top:auto;bottom:22px;width:auto;max-width:none;padding:12px 0 0;border:0;border-top:1px solid var(--brand-line);background:var(--brand-paper)}
+ .water-story{left:6%;right:6%;top:auto;bottom:22px;width:auto;max-width:none;max-height:278px;padding:12px 0 0;border:0;border-top:1px solid var(--brand-line);background:var(--brand-paper)}
  .water-story h2{font-size:25px;margin:10px 0 7px}.water-story h3{font-size:14px;margin-bottom:10px}.water-story p{font-size:12px;line-height:1.65;margin:8px 0}
  .water-story .eyebrow{font-size:12px}.water-story a{margin-top:5px}.water-story .water-story-credit{display:inline-block;margin-left:16px;font-size:12px}
 }
@@ -915,8 +932,8 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 }
 .preview-copy > span::before { content: ''; width: 32px; height: 1px; background: currentColor; }
 .preview-copy h3 {
-  font: 500 clamp(34px, 3.5vw, 48px)/1.25 var(--brand-serif);
-  letter-spacing: .1em;
+  font: 400 clamp(34px, 3.5vw, 48px)/1.2 var(--brand-display);
+  letter-spacing: .08em;
   margin: 12px 0;
 }
 .preview-copy p {
@@ -925,7 +942,6 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   color: var(--ink-secondary);
   margin-bottom: 24px;
 }
-.preview-copy :deep(.brand-button__label) { font-family: "Jiangnan Chapters", var(--brand-serif); }
 @media (min-width: 768px) and (max-height: 760px) {
   .city-hero { height: 260px; min-height: 0; }
   .city-hero + .city-editorial { padding-top: var(--sp-8); }
@@ -1641,11 +1657,140 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   right: 4%;
   z-index: 8;
 }
+.mood-caption {
+  position: absolute;
+  top: 128px;
+  right: 4%;
+  z-index: 6;
+  pointer-events: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 5px 12px;
+  background: rgb(255 252 245 / 84%);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  border-left: 2px solid var(--brand-red);
+  border-radius: var(--radius-sm);
+  font: 12px/1.4 var(--brand-serif);
+  color: var(--ink-secondary);
+  animation: mood-caption-fade 2.6s cubic-bezier(.22, 1, .36, 1) forwards;
+}
+.mood-caption strong {
+  color: var(--brand-red);
+  font-weight: 600;
+  letter-spacing: .08em;
+}
+@keyframes mood-caption-fade {
+  0% { opacity: 0; transform: translateY(-6px); }
+  12% { opacity: 1; transform: translateY(0); }
+  80% { opacity: 1; transform: translateY(0); }
+  100% { opacity: 0; transform: translateY(-4px); }
+}
+
+/* Smooth editorial color transitions across all 4 moods */
+.cultural-atlas {
+  transition: background-color .85s cubic-bezier(.22, 1, .36, 1), color .6s ease;
+}
+.atlas-heading h2,
+.atlas-heading h2 em,
+.atlas-heading p,
+.map-instruction,
+.heading-rule,
+.discovery-card,
+.water-entries,
+.theme-row,
+.atlas-footer {
+  transition: background-color .7s ease, border-color .7s ease, color .55s ease;
+}
+
+/* Dawn (晨雾 · 晓岚天青) */
+.atlas-mood-dawn {
+  background: #dde9ec;
+  color: #1f3338;
+}
+.atlas-mood-dawn .atlas-heading h2 { color: #1c3138; }
+.atlas-mood-dawn .atlas-heading h2 em { color: #9c2d44; }
+.atlas-mood-dawn .atlas-heading p,
+.atlas-mood-dawn .map-instruction { color: #43626b; }
+.atlas-mood-dawn .heading-rule { background: #5a828c; }
+.atlas-mood-dawn .atmosphere-bar,
+.atlas-mood-dawn .mood-caption {
+  background: rgb(241 249 250 / 88%);
+  border-color: #b7cfd3;
+}
+.atlas-mood-dawn .discovery-card {
+  background: rgb(243 249 250 / 88%);
+  border-color: rgb(179 203 207 / 85%);
+  border-top-color: #4a7882;
+}
+.atlas-mood-dawn .theme-row { border-bottom-color: rgb(90 130 140 / 22%); }
+.atlas-mood-dawn .water-entries { background: rgb(225 237 240 / 84%); border-bottom-color: #b7cfd3; }
+@media (min-width: 1150px) {
+  .atlas-mood-dawn:not(.water-closeup) .water-entries { background: transparent; }
+}
+
+/* Dusk (暮霭 · 晚霞熔金) */
+.atlas-mood-dusk {
+  background: #e9d6c2;
+  color: #34241a;
+}
+.atlas-mood-dusk .atlas-heading h2 { color: #362217; }
+.atlas-mood-dusk .atlas-heading h2 em { color: #a82e24; }
+.atlas-mood-dusk .atlas-heading p,
+.atlas-mood-dusk .map-instruction { color: #6e513e; }
+.atlas-mood-dusk .heading-rule { background: #b56c35; }
+.atlas-mood-dusk .atmosphere-bar,
+.atlas-mood-dusk .mood-caption {
+  background: rgb(252 241 226 / 90%);
+  border-color: #d6b184;
+}
+.atlas-mood-dusk .mood-btn.active {
+  background: #a83324;
+  border-color: #872419;
+  color: #fff5e4;
+}
+.atlas-mood-dusk .discovery-card {
+  background: rgb(252 242 228 / 90%);
+  border-color: rgb(212 175 132 / 85%);
+  border-top-color: #b5612c;
+}
+.atlas-mood-dusk .discovery-heading,
+.atlas-mood-dusk .discovery-heading button,
+.atlas-mood-dusk .discovery-actions button,
+.atlas-mood-dusk .discovery-copy > span { color: #8c532c; }
+.atlas-mood-dusk .theme-row { border-bottom-color: rgb(168 112 64 / 25%); }
+.atlas-mood-dusk .theme-row button { color: #5c4333; }
+.atlas-mood-dusk .theme-row button.active {
+  background: rgb(255 247 236 / 92%);
+  color: #a82e24;
+  border-color: #b84a32;
+}
+.atlas-mood-dusk .water-entries {
+  background: rgb(241 224 203 / 86%);
+  border-bottom-color: #d6b184;
+  color: #7d5b44;
+}
+.atlas-mood-dusk .water-entries button { color: #543726; }
+.atlas-mood-dusk .water-entries button:hover,
+.atlas-mood-dusk .water-entries button[aria-pressed=true] { color: #a82e24; border-bottom-color: #a82e24; }
+@media (min-width: 1150px) {
+  .atlas-mood-dusk:not(.water-closeup) .water-entries { background: transparent; }
+}
 
 /* Night atmosphere editorial contrast adaptation (深青夜色 · 暖纸墨韵) */
 .atlas-night {
-  background: #15232b;
+  background: #101e27;
   color: #f0e7d4;
+}
+.atlas-night .mood-caption {
+  background: rgb(17 33 42 / 88%);
+  border-color: rgb(205 168 100 / 42%);
+  border-left-color: #f0bc62;
+  color: #d4e0de;
+}
+.atlas-night .mood-caption strong {
+  color: #f3c168;
 }
 .atlas-night .atlas-heading h2 {
   color: #f5ebd6;
@@ -1847,5 +1992,26 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   .mood-group + .atmosphere-sep {
     display: none;
   }
+}
+@media (max-width: 720px) {
+  .mood-caption {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .cultural-atlas,
+  .atlas-heading h2,
+  .atlas-heading h2 em,
+  .atlas-heading p,
+  .map-instruction,
+  .heading-rule,
+  .discovery-card,
+  .water-entries,
+  .theme-row,
+  .atlas-footer,
+  .atmosphere-bar {
+    transition: none;
+  }
+  .mood-caption { animation: none; }
 }
 </style>

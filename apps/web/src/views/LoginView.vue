@@ -231,7 +231,7 @@
         </section>
       </div>
       <template #footer>
-        <BrandButton serif @click="legalDialog.open = false">我已了解</BrandButton>
+        <BrandButton @click="legalDialog.open = false">我已了解</BrandButton>
       </template>
     </el-dialog>
   </main>

@@ -2,7 +2,7 @@
   <section v-if="museums.length" class="city-museums" :class="{ compact }" :data-city="identity.cityId" :style="{ '--museum-ink': visual.ink, '--museum-paper': visual.paper }" :aria-label="`${identity.cityName}城市博物馆`">
     <div v-if="!compact" class="museum-intro">
       <div class="museum-intro-copy">
-        <h3>{{ identity.cityName }} · {{ visual.label }}</h3>
+        <h3><span class="museum-city-name">{{ identity.cityName }}</span><span class="museum-city-sep" aria-hidden="true"> · </span><span class="museum-city-label">{{ visual.label }}</span></h3>
         <p>{{ museumInvitations[identity.cityId] }}</p>
       </div>
     </div>
@@ -34,7 +34,9 @@ const visual = computed(() => cityVisuals[identity.value?.cityId] || {})
 .city-museums{display:grid;grid-template-columns:minmax(240px,.8fr) minmax(0,1.5fr);margin:0 0 44px;background:var(--brand-surface);border:1px solid var(--brand-line);color:var(--brand-ink);font-family:var(--brand-sans)}
 .museum-intro{min-width:0;display:flex;align-items:center;background:var(--museum-paper);color:var(--museum-ink);border-right:1px solid var(--brand-line)}
 .museum-intro-copy{padding:24px}
-.museum-intro h3{margin:0 0 10px;font:400 24px/1.4 var(--brand-serif);letter-spacing:.08em}
+.museum-intro h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px;margin:0 0 10px;font:400 20px/1.4 var(--brand-serif);letter-spacing:.08em}
+.museum-city-name{font:400 32px/1.15 var(--brand-display);letter-spacing:.08em}
+.museum-city-sep{opacity:.55}
 .museum-intro p{margin:0;font-size:13px;line-height:1.8;color:var(--brand-ink)}
 .museum-list{min-width:0;align-self:center;padding:24px 32px}
 .museum-list-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;padding-bottom:16px;border-bottom:1px solid var(--brand-line);color:var(--museum-ink);font:400 18px var(--brand-serif)}
@@ -48,7 +50,7 @@ const visual = computed(() => cityVisuals[identity.value?.cityId] || {})
 .museum-link:focus-visible,.museum-alternate:focus-visible{outline:2px solid var(--brand-red);outline-offset:4px}
 .museum-alternate{display:inline-flex;align-items:center;min-height:44px;gap:10px;color:var(--brand-deep-green);font-size:12px;text-underline-offset:4px}
 .museum-note{display:block;margin-top:8px;font-size:12px;line-height:1.8;color:var(--brand-deep-green)}
-@media(max-width:720px){.city-museums{grid-template-columns:1fr;margin-bottom:32px}.museum-intro{border-right:0;border-bottom:1px solid var(--brand-line)}.museum-intro-copy{padding:16px 20px}.museum-intro h3{font-size:23px}.museum-list{padding:20px}.museum-link{gap:12px}.museum-name strong{font-size:18px}.museum-action{font-size:12px}.museum-action span{margin-left:3px}}
+@media(max-width:720px){.city-museums{grid-template-columns:1fr;margin-bottom:32px}.museum-intro{border-right:0;border-bottom:1px solid var(--brand-line)}.museum-intro-copy{padding:16px 20px}.museum-intro h3{font-size:18px}.museum-city-name{font-size:28px}.museum-list{padding:20px}.museum-link{gap:12px}.museum-name strong{font-size:18px}.museum-action{font-size:12px}.museum-action span{margin-left:3px}}
 @media(max-width:360px){.museum-link{align-items:flex-start;flex-direction:column;gap:6px}.museum-action{align-self:flex-end}}
 .city-museums.compact { display: block; margin: 24px 0 0; border: 0; border-top: 2px solid var(--museum-ink); background: var(--museum-paper); }
 .compact .museum-list { padding: 18px 20px; }

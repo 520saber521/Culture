@@ -2,7 +2,7 @@ import { project } from './geometry'
 
 export const waterStories = {
   yangtze: {
-    name: '长江', title: '长江 · 江苏段', subtitle: '沿江读城，一水相连',
+    name: '长江', eyebrow: 'YANGTZE', title: '长江 · 江苏段', subtitle: '沿江读城，一水相连',
     center: project([120.1, 32.03]), span: [135, 80],
     image: '/images/atlas/zhenjiang-hero.webp',
     imageAlt: '长江镇江段江天山水与古渡远影',
@@ -12,7 +12,7 @@ export const waterStories = {
     source: 'https://www.mct.gov.cn/wlbphone/wlbydd/xxfb/qglb/qg/202601/t20260126_964372.html',
   },
   taihu: {
-    name: '太湖', title: '太湖', subtitle: '湖光山色，吴地生活',
+    name: '太湖', eyebrow: 'TAIHU', title: '太湖', subtitle: '湖光山色，吴地生活',
     center: project([120.17, 31.24]), span: [90, 84],
     image: '/images/atlas/wuxi-hero.webp',
     imageAlt: '太湖水域烟波帆影与江南山色',
@@ -20,5 +20,15 @@ export const waterStories = {
     culture: '环太湖流域正是吴文化的核心摇篮：苏州古典园林里的太湖石、洞庭东西山的碧螺春茶香、宜兴丁蜀的紫砂陶土、无锡惠山的泥火匠心与常州运河畔的青果书声，皆与这片丰饶湖泊休戚与共，共同织就鱼米之乡的诗意日常。',
     readingTip: '点击太湖周边的苏州、无锡与常州展场，可顺着“太湖石—紫砂壶—碧螺春—古运河”四条线索，细读自然湖泊如何滋养出精细雅致的江南造物美学。',
     source: 'https://www.jiangsu.gov.cn/art/2022/1/21/art_64797_10324249.html',
+  },
+  canal: {
+    name: '大运河', eyebrow: 'GRAND CANAL', title: '大运河 · 江苏段', subtitle: '南北通渠，一脉串八城',
+    center: project([119.36, 32.72]), span: [142, 152],
+    image: '/images/atlas/huaian-hero.webp',
+    imageAlt: '京杭大运河淮安里运河清江浦楼与水岸石桥远影',
+    geography: '京杭大运河纵贯江苏近七百公里，北起徐州微山湖畔，经宿迁中运河、淮安里运河串连骆马湖、洪泽湖、高邮湖与邵伯湖，于扬州瓜洲横渡长江，再由镇江京口入江南运河，穿常州、无锡、苏州直抵浙境，是中国大运河河道最完整、通航最繁忙的黄金水段。',
+    culture: '自春秋开凿邗沟沟通江淮至今两千五百余年，这条水道串起徐州彭城、宿迁皂河行宫、淮安漕运枢纽与河下古镇、扬州盐商园林、镇江西津古渡，以及常州青果巷、无锡清名桥与苏州平江水巷，将苏北雄浑、江淮温润与江南细密融为一脉。',
+    readingTip: '在地图上沿运河自北向南阅城，可依次走进徐州、宿迁、淮安、扬州、镇江、常州、无锡与苏州展场，对照漕运闸坝、湖堤古镇与江南石桥水巷之间的尺度变化。',
+    source: 'https://whc.unesco.org/en/list/1443/',
   },
 }

@@ -250,6 +250,7 @@ export function imageRequest(c, body) {
     reviewModel: body.agent ? (provider === 'dashscope' ? dashReviewModel : volcReviewModel) : null,
     useReferenceVision: Boolean(continuing && referenceInputMode !== 'text'),
     reviewOutput: Boolean(body.agent && reviewMode !== 'off' && referenceInputMode !== 'text'),
+    watermark: env(c, 'AI_IMAGE_WATERMARK', 'false')?.trim().toLowerCase() === 'true',
     pricing: {
       perImage: envNumber(c, 'AI_COST_PER_IMAGE_CNY', 0.2),
       per1kInput: envNumber(c, 'AI_COST_PER_1K_INPUT_TOKENS_CNY', 0.0008),
@@ -435,7 +436,7 @@ export async function generateImage(input, onStage = () => {}) {
     outputTokens: 0,
     totalTokens: 0,
     durationMs: 0,
-    watermark: true,
+    watermark: Boolean(request.watermark),
     estimatedCostCny: 0,
   }
   let plan = null
@@ -526,7 +527,7 @@ async function renderImage(request, prompt, size, usageTracker = null) {
         ...(request.image ? { image: request.image } : {}),
         size,
         response_format: 'b64_json',
-        watermark: true,
+        watermark: Boolean(request.watermark),
       }),
     })
   } catch {
@@ -570,7 +571,7 @@ async function renderDashscopeImage(request, prompt, size) {
           size: toDashscopeSize(size),
           // Keep prompt_extend off when our agent already structured the prompt, so verbatim titles and craft palettes stay intact.
           prompt_extend: !request.agentModel,
-          watermark: true,
+          watermark: Boolean(request.watermark),
         },
       }),
     })

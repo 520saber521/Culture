@@ -5,7 +5,7 @@
 }
 .admin-page .mast { margin-bottom: 28px; font-size: 14px; color: var(--brand-deep-green); }
 .admin-page .mast a { color: inherit; margin-left: auto; text-decoration: none; }
-.admin-page h1 { color: var(--brand-ink); font: 500 clamp(32px,4vw,50px)/1.25 var(--brand-serif); margin: 0 14px 0 0; }
+.admin-page h1 { color: var(--brand-ink); font: 400 clamp(34px,4.2vw,52px)/1.18 var(--brand-display); letter-spacing: .04em; margin: 0 14px 0 0; }
 .admin-page h2 { font: 500 24px/1.5 var(--brand-serif); margin: 0; }
 .admin-page nav { display: flex; flex-wrap: wrap; background: var(--brand-deep-green); }
 .admin-page nav button { background: transparent; border: none; border-bottom: 3px solid transparent; color: white; font: 17px var(--brand-serif); padding: 19px 30px 16px; cursor: pointer; }

@@ -63,7 +63,7 @@ const region = computed(() => regions.find(r => r.id === props.cityId))
 @media(max-width:720px){.atlas-art img{object-position:var(--cover-position-mobile)}}
 .art-motif{position:absolute;right:0;top:0;width:80%;height:100%;opacity:.75}
 .art-outline{position:absolute;left:4%;bottom:9%;width:25%;height:45%;fill:none;stroke:currentColor;stroke-width:.8;opacity:.25}
-.art-word{position:absolute;left:9%;top:16%;font-family:'STSong','SimSun',serif;font-size:clamp(25px,3.5vw,60px);writing-mode:vertical-rl;letter-spacing:.18em;opacity:.3}
+.art-word{position:absolute;left:9%;top:16%;font-family:var(--brand-serif);font-size:clamp(25px,3.5vw,60px);writing-mode:vertical-rl;letter-spacing:.18em;opacity:.3}
 .art-caption{position:absolute;right:16px;bottom:12px;letter-spacing:.12em;font-size:12px;color:var(--art-ink)}
 .has-photo .art-caption{background:#f7f3e7e8;color:#504737;padding:5px 8px;max-width:90%;line-height:1.5}
 </style>

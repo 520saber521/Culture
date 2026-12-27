@@ -11,7 +11,7 @@
     </section>
     </div>
 
-    <nav v-show="activeSection === 1 && atlasRevealed && !atlasLocked" class="fullpage-nav" aria-label="首页模块导航">
+    <nav v-show="activeSection === 1 && atlasRevealed && !atlasLocked" class="fullpage-nav" :class="{ 'fullpage-nav--night': atlasNight }" aria-label="首页模块导航">
       <button
         v-for="(section, index) in homeSections"
         :key="section.id"
@@ -29,7 +29,7 @@
       </button>
     </nav>
 
-    <div v-show="activeSection === 1 && atlasRevealed && !atlasLocked" class="fullpage-progress" aria-hidden="true">
+    <div v-show="activeSection === 1 && atlasRevealed && !atlasLocked" class="fullpage-progress" :class="{ 'fullpage-progress--night': atlasNight }" aria-hidden="true">
       <span :style="{ height: `${((activeSection + 1) / homeSections.length) * 100}%` }"></span>
     </div>
   </div>
@@ -52,7 +52,11 @@ const atlasRevealed = ref(directCityEntry.value)
 const atlasLoadFailed = ref(false)
 const reloadAtlas = () => window.location.reload()
 const atlasLocked = ref(false)
+const atlasNight = ref(false)
 const homeContainerRef = ref(null)
+function handleAtlasMood(event) {
+  atlasNight.value = Boolean(event.detail?.active && event.detail?.mood === 'night')
+}
 const homeSections = [
   { id: 'hero', label: '首页影像' },
   { id: 'atlas', label: '文化地图' }
@@ -169,6 +173,7 @@ onMounted(() => {
   window.scrollTo(0, 0)
   requestAnimationFrame(() => { trackReady.value = true })
   window.addEventListener('keydown', handleSectionKeydown)
+  window.addEventListener('atlas-mood-change', handleAtlasMood)
   homeContainerRef.value?.addEventListener('wheel', handleSectionWheel, { passive: false })
   notifyHomeSectionChange(activeSection.value)
 })
@@ -176,6 +181,7 @@ onMounted(() => {
 onUnmounted(() => {
   document.body.classList.remove('atlas-home-open')
   window.removeEventListener('keydown', handleSectionKeydown)
+  window.removeEventListener('atlas-mood-change', handleAtlasMood)
   homeContainerRef.value?.removeEventListener('wheel', handleSectionWheel)
   window.clearTimeout(sectionUnlockTimer)
   window.dispatchEvent(new CustomEvent('home-section-change', { detail: { index: 0, id: 'leave' } }))
@@ -340,6 +346,22 @@ onUnmounted(() => {
   width: 100%;
   background: linear-gradient(180deg, var(--brand-red), var(--brand-gold));
   transition: height 0.88s cubic-bezier(0.76, 0, 0.24, 1);
+}
+.fullpage-nav--night .fullpage-nav-item {
+  color: rgb(240 231 212 / 58%);
+}
+.fullpage-nav--night .fullpage-nav-item.active {
+  color: #f3c168;
+}
+.fullpage-nav--night .fullpage-nav-item.active .fullpage-nav-dot {
+  background: #f3c168;
+  box-shadow: 0 0 0 4px rgb(243 193 104 / 24%);
+}
+.fullpage-progress--night {
+  background: rgb(240 231 212 / 18%);
+}
+.fullpage-progress--night span {
+  background: linear-gradient(180deg, #f3c168, #d4963f);
 }
 
 @media (max-width: 767px) {

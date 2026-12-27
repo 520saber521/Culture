@@ -224,7 +224,7 @@ function returnToTop() {
 }
 
 .footer-wordmark {
-  font: 28px/1 var(--brand-display);
+  font: 400 28px/1 var(--brand-display);
   letter-spacing: .06em;
   white-space: nowrap;
 }

@@ -41,7 +41,7 @@
    - `imageRequest()` 必须保持 `prompt` 1–2000 字符上限、Base64 参考图 ≤ 10 MB、外链仅允许 `https://` 且拦截 `localhost` / `127.*` / `10.*` / `192.168.*` / `172.16-31.*` 防止 SSRF。
    - 维持 `planWithFallback()` 三级降级链路（看图规划 → 文字规划 → 直接生成）与 `reviewImage()` 非阻塞策略；澄清问题（422）时必须释放限流/额度占位（`releaseRateLimit`）。
    - 局部编辑（`editRegion`）必须在拼接 `<bbox>` 前清除用户输入中自带的 `<bbox>` / `<point>` 标签，防止选区指令注入；`elementIds` 由服务端持有，不得暴露给规划模型改写。
-   - 保持 `watermark: true` 与返回 `aiGenerated: true` 标识，记录调用次数、Token 与估算成本。
+   - 默认 `watermark: false`（可通过 `AI_IMAGE_WATERMARK=true` 开启模型角标水印），始终返回 `aiGenerated: true` 标识，记录调用次数、Token 与估算成本。
 
 ---
 

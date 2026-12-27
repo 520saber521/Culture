@@ -48,7 +48,7 @@ p, ol, ul, dl { margin-top: 0; margin-bottom: 1em; }
   --brand-line: #D7D9CF;
 
   /* Typography */
-  --brand-display: "Jiangnan Display", "KaiTi", "STKaiti", serif;
+  --brand-display: "Jiangnan Display", "Jiangnan Chapters", "KaiTi", "STKaiti", serif;
   --brand-serif: "Noto Serif SC", "Songti SC", "SimSun", serif;
   --brand-sans: "PingFang SC", "Microsoft YaHei", sans-serif;
 

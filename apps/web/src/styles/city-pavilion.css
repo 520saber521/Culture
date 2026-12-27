@@ -16,10 +16,9 @@
 .edition { display: flex; align-items: center; gap: 14px; color: #d7bd88; font: 15px/1.5 var(--brand-serif); letter-spacing: .08em; }
 .edition a { text-decoration: none; }
 .edition a:hover { color: #fff8e9; text-decoration: underline; }
-h1 { margin: 28px 0 20px -.04em; font: 400 clamp(52px, 5.4vw, 78px)/1.2 var(--brand-serif); letter-spacing: .08em; }
+h1 { margin: 28px 0 20px -.04em; font: 400 clamp(52px, 5.4vw, 78px)/1.18 var(--brand-display); letter-spacing: .08em; }
 .lead { font: 18px/2 var(--brand-serif); color: #ddd9ca; max-width: 22em; margin-bottom: 32px; }
 .controls { display: flex; flex-wrap: wrap; align-items: center; gap: 16px 30px; }
-.enter :deep(.brand-button__label) { font-family: "Jiangnan Chapters", var(--brand-serif); }
 .treasure { display: inline-flex; align-items: center; gap: 8px; }
 .treasure img { width: 44px; height: 44px; object-fit: cover; border-radius: 50%; }
 .treasure span { font: 15px/1.5 var(--brand-serif); }
@@ -28,7 +27,7 @@ h1 { margin: 28px 0 20px -.04em; font: 400 clamp(52px, 5.4vw, 78px)/1.2 var(--br
 .catalogue { padding-block: 52px 64px; scroll-margin-top: var(--brand-nav-height); outline: none; }
 .heading, .outro, figcaption, .bar { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-wrap: wrap; }
 .heading { margin-bottom: 24px; }
-h2 { font: 36px/1.3 var(--brand-serif); margin: 0; }
+h2 { font: 400 36px/1.25 var(--brand-display); letter-spacing: .04em; margin: 0; }
 .chapters { display: grid; grid-template-columns: repeat(var(--count), minmax(0,1fr)); border-block: 1px solid var(--border-control); margin-bottom: 32px; }
 .chapters button { font: 21px/1.4 var(--brand-serif); min-height: 74px; position: relative; }
 .chapters button span { font: italic 18px Georgia,serif; color: #836543; margin-right: 16px; }

@@ -120,7 +120,7 @@ test('the local atelier plans craft images and reference edits, and direct mode 
   assert.equal(directData.plan, undefined)
   assert.equal(directData.usage.renderCalls, 1)
   assert.equal(directData.usage.plannerCalls, 0)
-  assert.equal(directData.usage.watermark, true)
+  assert.equal(directData.usage.watermark, false)
   assert.ok(directData.usage.estimatedCostCny > 0)
   assert.equal(upstream.length, 3)
   assert.equal(upstream[2].body.prompt, '画一幅方形苏绣插画')
@@ -958,7 +958,7 @@ test('image generation records token usage and estimated cost, aggregated by ima
   assert.equal(payload.data.usage.inputTokens, 100)
   assert.equal(payload.data.usage.outputTokens, 30)
   assert.equal(payload.data.usage.totalTokens, 130)
-  assert.equal(payload.data.usage.watermark, true)
+  assert.equal(payload.data.usage.watermark, false)
   assert.ok(payload.data.usage.estimatedCostCny > 0)
 
   const summary = imageUsageStats([{ usage: payload.data.usage }, { usage: { renderCalls: 2, totalTokens: 200, estimatedCostCny: 0.4005 } }])
@@ -1052,7 +1052,7 @@ test('DashScope provider handles text-to-image, split edit model, spatial editRe
   assert.equal(calls[1].body.model, 'qwen-image-2.0-pro')
   assert.equal(calls[1].body.parameters.size, '1140*1472')
   assert.equal(calls[1].body.parameters.prompt_extend, false)
-  assert.equal(calls[1].body.parameters.watermark, true)
+  assert.equal(calls[1].body.parameters.watermark, false)
   assert.deepEqual(calls[1].body.input.messages[0].content, [{ text: '南京云锦竖幅海报' }])
   // Image download disables redirects.
   assert.equal(calls[2].redirect, 'error')
@@ -1085,10 +1085,11 @@ test('DashScope provider handles text-to-image, split edit model, spatial editRe
   // 2560x1440 is scaled down to fit DashScope's 2048 max side (2048*1152).
   assert.equal(editRender.body.parameters.size, '2048*1152')
 
-  // 3) Direct mode enables DashScope prompt_extend.
-  const direct = await post(imagePath, { agent: false, prompt: '江南水乡小桥流水' }, auth, dashEnv)
+  // 3) Direct mode enables DashScope prompt_extend and supports opting into watermark.
+  const direct = await post(imagePath, { agent: false, prompt: '江南水乡小桥流水' }, auth, { ...dashEnv, AI_IMAGE_WATERMARK: 'true' })
   assert.equal(direct.status, 200)
   assert.equal(calls[7].body.parameters.prompt_extend, true)
+  assert.equal(calls[7].body.parameters.watermark, true)
   assert.equal(calls[7].body.parameters.size, '1328*1328')
 
   // 4) SSRF guard blocks unexpected or private image URLs returned upstream without fetching them.

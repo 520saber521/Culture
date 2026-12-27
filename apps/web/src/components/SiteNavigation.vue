@@ -11,14 +11,35 @@ import GlobalSearchModal from './GlobalSearchModal.vue'
 const router = useRouter()
 const route = useRoute()
 const homeSection = ref(0)
+const atlasMood = ref(null)
 const scrolled = ref(false)
 const searchOpen = ref(false)
 const transparent = computed(() => route.matched.length > 0 && route.path === '/' && homeSection.value === 0 && !scrolled.value)
+const activeAtlasMood = computed(() => (route.path === '/' && !transparent.value ? atlasMood.value : null))
 function handleScroll() { scrolled.value = window.scrollY > 10 }
-function handleHomeSection(event) { homeSection.value = Number(event.detail?.index || 0) }
-watch(() => route.path, () => { homeSection.value = 0; handleScroll() })
-onMounted(() => { handleScroll(); window.addEventListener('scroll', handleScroll, { passive: true }); window.addEventListener('home-section-change', handleHomeSection) })
-onUnmounted(() => { window.removeEventListener('scroll', handleScroll); window.removeEventListener('home-section-change', handleHomeSection) })
+function handleHomeSection(event) {
+  homeSection.value = Number(event.detail?.index || 0)
+  if (homeSection.value === 0 || event.detail?.id === 'leave') atlasMood.value = null
+}
+function handleAtlasMood(event) {
+  atlasMood.value = event.detail?.active ? event.detail.mood : null
+}
+watch(() => route.path, (path) => {
+  homeSection.value = 0
+  if (path !== '/') atlasMood.value = null
+  handleScroll()
+})
+onMounted(() => {
+  handleScroll()
+  window.addEventListener('scroll', handleScroll, { passive: true })
+  window.addEventListener('home-section-change', handleHomeSection)
+  window.addEventListener('atlas-mood-change', handleAtlasMood)
+})
+onUnmounted(() => {
+  window.removeEventListener('scroll', handleScroll)
+  window.removeEventListener('home-section-change', handleHomeSection)
+  window.removeEventListener('atlas-mood-change', handleAtlasMood)
+})
 const menu = [
   { title: '首页', to: '/', paths: ['/'] },
   { title: '走进江苏', to: '/culture', paths: ['/pavilion', '/passport', '/culture', '/feiyi', '/intangible-heritage', '/celebrities', '/traditional-arts', '/gallery'] },
@@ -73,7 +94,7 @@ onMounted(() => { updateUserInfo(); window.addEventListener('storage', updateUse
 onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
 </script>
 <template>
-  <nav class="navbar" :class="{ 'navbar-transparent': transparent }" aria-label="全站导航">
+  <nav class="navbar" :class="[{ 'navbar-transparent': transparent }, activeAtlasMood ? `navbar-atlas-${activeAtlasMood}` : '']" aria-label="全站导航">
     <router-link to="/" class="brand-link" aria-label="江苏文创 · 首页"><span class="brand-wordmark">江苏文创</span></router-link>
     <div class="nav-menu">
       <div v-for="item in menu" :key="item.title" class="nav-item-container">
@@ -126,8 +147,31 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
   </nav>
 </template>
 <style scoped>
-.navbar{box-sizing:border-box;position:fixed;inset:0 0 auto;z-index:1000;height:var(--brand-nav-height);padding:0 var(--brand-gutter);display:flex;align-items:center;gap:var(--sp-12);background:var(--surface-overlay);border-bottom:1px solid var(--border-subtle);font-family:var(--brand-sans);color:var(--ink-primary);transition:background-color var(--duration-fast) var(--ease-ui),border-color var(--duration-fast) var(--ease-ui)}
+.navbar{box-sizing:border-box;position:fixed;inset:0 0 auto;z-index:1000;height:var(--brand-nav-height);padding:0 var(--brand-gutter);display:flex;align-items:center;gap:var(--sp-12);background:var(--surface-overlay);border-bottom:1px solid var(--border-subtle);font-family:var(--brand-sans);color:var(--ink-primary);transition:background-color .75s cubic-bezier(.22,1,.36,1),border-color .75s ease,color .55s ease}
 .navbar-transparent{background:linear-gradient(to bottom,rgb(24 26 22 / 54%),rgb(24 26 22 / 18%) 72%,transparent);border-bottom-color:transparent}.navbar-transparent .nav-item,.navbar-transparent .brand-link{color:var(--surface-card);text-shadow:0 1px 4px rgb(24 26 22 / 65%)}.navbar-transparent .brand-wordmark small{color:rgb(255 255 255 / 88%)}.navbar-transparent .nav-item.active,.navbar-transparent .nav-item:hover{color:var(--surface-card)}.navbar-transparent .nav-item.active:after{background:var(--surface-card)}
+.navbar-atlas-dawn{background:rgb(225 237 240 / 88%);backdrop-filter:blur(10px);border-bottom-color:#b8cfd2;color:#1e3338}
+.navbar-atlas-dawn .brand-link,.navbar-atlas-dawn .nav-item{color:#1e3338}
+.navbar-atlas-dawn .nav-item:hover,.navbar-atlas-dawn .nav-item.active{color:#9c2d44}
+.navbar-atlas-dawn .nav-item.active:after{background:#9c2d44}
+.navbar-atlas-dawn .nav-search-btn{background:rgb(247 252 253 / 74%);border-color:#b6ced1;color:#2c464c}
+.navbar-atlas-dawn .nav-search-btn:hover{border-color:#9c2d44;color:#9c2d44}
+.navbar-atlas-dawn .nav-search-kbd{background:rgb(214 230 234 / 70%);border-color:#b6ced1;color:#456066}
+.navbar-atlas-dusk{background:rgb(241 224 203 / 90%);backdrop-filter:blur(10px);border-bottom-color:#d6b184;color:#35251b}
+.navbar-atlas-dusk .brand-link,.navbar-atlas-dusk .nav-item{color:#35251b}
+.navbar-atlas-dusk .nav-item:hover,.navbar-atlas-dusk .nav-item.active{color:#a32b24}
+.navbar-atlas-dusk .nav-item.active:after{background:#a32b24}
+.navbar-atlas-dusk .nav-search-btn{background:rgb(255 247 235 / 68%);border-color:#d4ae80;color:#4f3a2c}
+.navbar-atlas-dusk .nav-search-btn:hover{border-color:#a32b24;color:#a32b24}
+.navbar-atlas-dusk .nav-search-kbd{background:rgb(235 214 188 / 72%);border-color:#cfa97c;color:#664c3a}
+.navbar-atlas-night{background:rgb(15 29 38 / 88%);backdrop-filter:blur(12px);border-bottom-color:rgb(205 168 100 / 34%);color:#f3ead6}
+.navbar-atlas-night .brand-link,.navbar-atlas-night .nav-item{color:#efe5d0;transition:color .45s ease}
+.navbar-atlas-night .nav-item:hover,.navbar-atlas-night .nav-item.active{color:#f3c168}
+.navbar-atlas-night .nav-item.active:after{background:#f3c168}
+.navbar-atlas-night .nav-search-btn{background:rgb(25 46 58 / 72%);border-color:rgb(205 168 100 / 36%);color:#e8dec9}
+.navbar-atlas-night .nav-search-btn:hover{background:rgb(32 58 72 / 86%);border-color:#f3c168;color:#f3c168}
+.navbar-atlas-night .nav-search-kbd{background:rgb(16 32 42 / 84%);border-color:rgb(205 168 100 / 32%);color:#cbb78f}
+.navbar-atlas-night .nav-item:focus-visible,.navbar-atlas-night .brand-link:focus-visible,.navbar-atlas-night .nav-search-btn:focus-visible{outline-color:#f3c168}
+@media(prefers-reduced-motion:reduce){.navbar,.navbar-atlas-night .brand-link,.navbar-atlas-night .nav-item{transition:none}}
 .brand-link{display:flex;align-items:center;gap:var(--sp-3);color:var(--ink-primary);text-decoration:none;flex-shrink:0}.brand-seal{display:grid;place-items:center;width:36px;height:40px;background:var(--brand-red);color:#fff8e9;font:500 15px/1.05 var(--brand-serif);text-align:center;border-radius:var(--radius-sm)}.brand-wordmark{font:400 26px/1.1 var(--brand-display);letter-spacing:2px}.brand-wordmark small{display:block;font:400 12px/1.2 var(--brand-sans);letter-spacing:1px;margin-top:2px;color:var(--ink-muted)}
 .nav-menu{display:flex;align-items:center;gap:var(--sp-8);flex:1}.nav-item{position:relative;display:block;padding:24px var(--sp-2);color:var(--ink-primary);font-size:14px;text-decoration:none;white-space:nowrap;transition:color var(--duration-fast) var(--ease-ui)}.nav-item:hover,.nav-item.active{color:var(--brand-red)}.nav-item.active:after{content:'';position:absolute;bottom:14px;left:50%;width:18px;height:2px;background:var(--brand-red);transform:translateX(-50%)}
 .login-area,.user-area{flex-shrink:0}

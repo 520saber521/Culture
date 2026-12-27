@@ -873,7 +873,7 @@ onBeforeUnmount(() => {
                     <span class="artwork-number">作品 {{ String(index + 1).padStart(2, '0') }}</span>
                     <strong>画意已成</strong>
                     <span v-if="turn.plan?.carrier && carrierLabelMap[turn.plan.carrier]" class="ui-source-tag">{{ carrierLabelMap[turn.plan.carrier] }}</span>
-                    <span class="ui-source-tag ui-source-tag--ai">AI 生成 · 含模型水印</span>
+                    <span class="ui-source-tag ui-source-tag--ai">{{ turn.usage?.watermark ? 'AI 生成 · 含模型水印' : 'AI 生成' }}</span>
                   </div>
                   <div class="artwork-actions">
                     <button type="button" @click="previewOutput(turn)">查看大图</button>
@@ -884,12 +884,12 @@ onBeforeUnmount(() => {
                     <button type="button" class="continue-button" :disabled="busy || openingEditor" @click="openArtworkEditor(turn)">编辑画板 ↗</button>
                   </div>
                 </div>
-                <p class="artwork-ai-note">由 AI 模型生成并附水印标识，仅供创意与文化参考，请勿冒充历史实物或实景照片。</p>
+                <p class="artwork-ai-note">由 AI 模型生成{{ turn.usage?.watermark ? '并附水印标识' : '' }}，仅供创意与文化参考，请勿冒充历史实物或实景照片。</p>
               </div>
               <details v-if="turn.status === 'done' && (turn.plan || turn.usage)" class="artwork-plan">
                 <summary>{{ turn.plan ? '查看生图指令与调用统计' : '查看模型调用统计' }} <span>{{ turn.plan?.size ? turn.plan.size.replace('x', ' × ') : (turn.usage ? usageSummary(turn.usage) : '') }}</span></summary>
                 <p v-if="turn.plan?.prompt">{{ turn.plan.prompt }}</p>
-                <p v-if="turn.usage" class="artwork-usage">调用统计：{{ usageSummary(turn.usage) }}（模型：{{ turn.usage.imageModel }}{{ turn.usage.agentModel ? ` / ${turn.usage.agentModel}` : '' }}，含生成水印）</p>
+                <p v-if="turn.usage" class="artwork-usage">调用统计：{{ usageSummary(turn.usage) }}（模型：{{ turn.usage.imageModel }}{{ turn.usage.agentModel ? ` / ${turn.usage.agentModel}` : '' }}{{ turn.usage.watermark ? '，含生成水印' : '' }}）</p>
                 <p v-if="turn.plan?.fallback" class="artwork-review is-flagged">{{ fallbackNote(turn.plan.fallback) }}</p>
                 <p v-if="turn.plan?.review" class="artwork-review" :class="{ 'is-flagged': !reviewPassed(turn.plan.review) }">{{ reviewNote(turn.plan.review) }}</p>
               </details>
@@ -978,7 +978,7 @@ onBeforeUnmount(() => {
         </label>
         <div class="dialog-footer">
           <button type="button" class="ui-btn-secondary" @click="renameDialog.open = false">取消</button>
-          <BrandButton type="submit" serif class="dialog-confirm-btn" :disabled="!renameDialog.value.trim()">保存</BrandButton>
+          <BrandButton type="submit" class="dialog-confirm-btn" :disabled="!renameDialog.value.trim()">保存</BrandButton>
         </div>
       </form>
     </el-dialog>
@@ -998,7 +998,7 @@ onBeforeUnmount(() => {
         <div class="publish-success__actions">
           <router-link v-if="publishDialog.isPublic" :to="{ path: '/gallery', query: { id: publishDialog.publishedId } }" class="ui-btn-secondary publish-link" @click="publishDialog.open = false">查看已发布作品 ↗</router-link>
           <router-link to="/works" class="ui-btn-secondary publish-link" @click="publishDialog.open = false">管理我的作品 ↗</router-link>
-          <BrandButton serif class="dialog-confirm-btn" @click="publishDialog.open = false">继续创作</BrandButton>
+          <BrandButton class="dialog-confirm-btn" @click="publishDialog.open = false">继续创作</BrandButton>
         </div>
       </div>
       <form v-else class="publish-form" @submit.prevent="submitPublish">
@@ -1054,7 +1054,7 @@ onBeforeUnmount(() => {
 
         <div class="dialog-footer">
           <button type="button" class="ui-btn-secondary" :disabled="publishDialog.busy" @click="publishDialog.open = false">取消</button>
-          <BrandButton type="submit" serif class="dialog-confirm-btn" :loading="publishDialog.busy" :disabled="publishDialog.busy || !publishDialog.title.trim()">
+          <BrandButton type="submit" class="dialog-confirm-btn" :loading="publishDialog.busy" :disabled="publishDialog.busy || !publishDialog.title.trim()">
             {{ publishDialog.busy ? '发布中…' : '确认发布' }}
           </BrandButton>
         </div>

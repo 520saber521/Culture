@@ -114,7 +114,7 @@ function handleClick(event) {
   gap: 8px;
   border: none;
   border-radius: 4px;
-  font-family: '微软雅黑', Arial, sans-serif;
+  font-family: var(--brand-sans);
   font-weight: 500;
   cursor: pointer;
   transition: all 0.3s ease;

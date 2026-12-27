@@ -72,10 +72,10 @@
               <button v-if="canReview && status === 1" type="button" class="ui-btn-danger" :disabled="saving" @click="changeStatus(2)">下架</button>
               <button v-if="canDecide" type="button" class="ui-btn-danger" :disabled="saving || !reviewNote" @click="changeStatus(4)">退回修改</button>
               <button v-if="editable" type="button" class="ui-btn-secondary" :disabled="saving || !title" @click="changeStatus(3, true)">提交审核</button>
-              <BrandButton v-if="editable" serif class="editor-primary-btn" :loading="saving" :disabled="!title" @click="save">
+              <BrandButton v-if="editable" class="editor-primary-btn" :loading="saving" :disabled="!title" @click="save">
                 {{ saving ? '保存中…' : '保存文章' }}
               </BrandButton>
-              <BrandButton v-else-if="canDecide" serif class="editor-primary-btn" :loading="saving" @click="changeStatus(1)">
+              <BrandButton v-else-if="canDecide" class="editor-primary-btn" :loading="saving" @click="changeStatus(1)">
                 {{ saving ? '处理中…' : '审核发布' }}
               </BrandButton>
             </div>
@@ -208,8 +208,8 @@ onBeforeUnmount(() => editor.value?.destroy())
 }
 .editor-header h1 {
   margin: 0;
-  font: 500 clamp(28px, 3.2vw, 38px)/1.25 var(--brand-serif);
-  letter-spacing: 1px;
+  font: 400 clamp(32px, 3.8vw, 46px)/1.18 var(--brand-display);
+  letter-spacing: .04em;
 }
 .editor-layout {
   display: grid;

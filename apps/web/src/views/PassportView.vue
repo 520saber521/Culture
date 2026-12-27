@@ -104,7 +104,7 @@ async function save(card) {
           </figure>
           <div class="city-title">
             <div><h2 id="city-title">{{ city.name }}</h2><p>{{ city.motto }}</p></div>
-            <BrandButton :serif="city.stamped" class="entry" @click="router.push(explore())">{{ city.stamped ? '继续漫游' : '走进' + city.name }}</BrandButton>
+            <BrandButton class="entry" @click="router.push(explore())">{{ city.stamped ? '继续漫游' : '走进' + city.name }}</BrandButton>
           </div>
           <div class="list-label"><span>本城图鉴　{{ city.readCount }} / {{ city.totalItems }}</span><span>{{ city.completed ? '已解锁深游' : '再读 ' + (2 - city.readCount) + ' 篇解锁深游' }}</span></div>
           <nav class="entries" :aria-label="city.name + '图鉴'">
@@ -136,7 +136,7 @@ async function save(card) {
 .mast,.section-title,.city-title,.actions,.list-label { display:flex; align-items:center; justify-content:space-between; gap:12px; }
 .mast { align-items:end; padding-bottom:22px; border-bottom:2px solid var(--brand-deep-green); }
 .overline { color:var(--brand-deep-green); font-size:13px; letter-spacing:.12em; }
-.mast h1 { font:600 clamp(34px,4vw,56px)/1.12 var(--brand-serif); letter-spacing:.09em; margin-top:10px; }
+.mast h1 { font:400 clamp(36px,4.4vw,58px)/1.12 var(--brand-display); letter-spacing:.08em; margin-top:10px; }
 .mast dl { display:flex; gap:clamp(24px,4vw,60px); }
 .mast dl div { border-left:1px solid #cfcabc; padding-left:20px; }
 .mast dt,.city p,.album p,.list-label,.print-zone,.stamp small,.status { color:var(--ink-muted); font-size:13px; line-height:1.75; }
@@ -147,7 +147,7 @@ async function save(card) {
 .spread { display:grid; grid-template-columns:1fr 1fr; background:var(--surface-overlay); border:1px solid var(--border-subtle); box-shadow:0 12px 32px rgb(40 43 37 / 7%); }
 .album,.city { min-width:0; padding:clamp(22px,3vw,42px); }
 .city { border-left:1px dashed #c0b8a6; scroll-margin-top:calc(var(--brand-nav-height) + 8px); outline:none; }
-.section-title h2 { font:600 26px var(--brand-serif); letter-spacing:.06em; scroll-margin-top:calc(var(--brand-nav-height) + 20px); }
+.section-title h2 { font:400 28px/1.2 var(--brand-display); letter-spacing:.06em; scroll-margin-top:calc(var(--brand-nav-height) + 20px); }
 .album p { margin:10px 0 20px; max-width:36em; }
 .stamps { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border:solid var(--brand-line); border-width:1px 0 0 1px; }
 .stamp,.print-zone { background:transparent; border:solid var(--brand-line); border-width:0 1px 1px 0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:14px 2px 9px; gap:3px; color:var(--brand-ink); transition:background-color var(--duration-fast) var(--ease-ui); }
@@ -193,7 +193,7 @@ async function save(card) {
   .city-title h2 { font-size:36px; }
   .city-title .entry { padding:0 10px; gap:6px; }
   .city-title .entry :deep(.brand-button__label) { font-size:18px; letter-spacing:1px; }
-  .section-title h2 { font-size:22px; }
+  .section-title h2 { font-size:24px; }
   .actions { gap:4px; }
   .mast small { font-size:14px; }
   .print-zone { font-size:12px; }

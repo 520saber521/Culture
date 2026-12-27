@@ -69,7 +69,7 @@ async function submit() {
 <style scoped>
 .recovery-page { min-height: 100svh; padding: calc(var(--brand-nav-height) + var(--sp-8)) var(--brand-gutter) var(--sp-12); background: var(--brand-jade); }
 .recovery-panel { margin: auto; max-width: 500px; border: 1px solid var(--border-subtle); border-radius: var(--radius-md); background: var(--surface-card); padding: clamp(24px, 5vw, 40px); }
-h1 { margin: 0 0 var(--sp-6); font: 600 28px/1.3 var(--brand-serif); color: var(--ink-primary); }
+h1 { margin: 0 0 var(--sp-6); font: 400 36px/1.2 var(--brand-display); letter-spacing: 2px; color: var(--ink-primary); }
 p { line-height: 1.75; font-size: 14px; color: var(--ink-secondary); margin: 0 0 var(--sp-4); }
 label { display: grid; gap: var(--sp-2); margin-bottom: var(--sp-4); font-size: 13px; color: var(--ink-secondary); }
 input {
@@ -80,6 +80,5 @@ input {
 input:hover { border-color: var(--ink-secondary); }
 input:focus-visible { outline: none; border-color: var(--brand-red); box-shadow: 0 0 0 2px rgb(173 36 64 / 16%); }
 .recovery-panel .brand-button { width: 100%; min-height: 48px; }
-.recovery-panel :deep(.brand-button__label) { font: 500 17px/1 var(--brand-serif); letter-spacing: 2px; }
 a { display: inline-block; margin-top: var(--sp-4); color: var(--brand-red); font-size: 14px; }
 </style>

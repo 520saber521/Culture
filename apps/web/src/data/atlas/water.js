@@ -198,9 +198,9 @@ export function createWater(T, options={}) {
     }
   }
   let hovered=null
-  // Only the two existing story surfaces participate in pointer raycasts. The
-  // dense province network remains visual; city hit surfaces still work beneath it.
-  return { group,meshes:meshes.filter(mesh=>['yangtze','taihu'].includes(mesh.userData.water)),
+  // Only the story water surfaces participate in pointer raycasts. The dense
+  // province network remains visual; city hit surfaces still work beneath it.
+  return { group,meshes:meshes.filter(mesh=>['yangtze','taihu','canal'].includes(mesh.userData.water)),
     attachCity(city,parent) { for(const layer of cityLayers)if(layer.city===city)parent.add(layer.object) },
     hover(hit) {
       hovered=hit?.object || null

@@ -70,7 +70,7 @@ watch(() => route.params.id, () => { creator.value = null; load() }, { immediate
             <p v-if="creator.bio" class="creator-bio">{{ creator.bio }}</p>
             <p class="creator-meta">{{ creator.followerCount }} 位关注者 · {{ creator.works?.total || 0 }} 件公开作品</p>
           </div>
-          <BrandButton v-if="!creator.isSelf" serif class="follow-btn" :loading="following" @click="toggleFollow">
+          <BrandButton v-if="!creator.isSelf" class="follow-btn" :loading="following" @click="toggleFollow">
             {{ creator.isFollowing ? '取消关注' : '关注' }}
           </BrandButton>
         </header>
@@ -189,7 +189,8 @@ watch(() => route.params.id, () => { creator.value = null; load() }, { immediate
 }
 .section-heading h2 {
   margin: 0;
-  font: 600 24px/1.35 var(--brand-serif);
+  font: 400 30px/1.25 var(--brand-display);
+  letter-spacing: .04em;
 }
 .section-count {
   font-size: 12px;
