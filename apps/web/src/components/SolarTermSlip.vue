@@ -107,7 +107,7 @@
     <footer class="slip-actions slip-actions--atlas">
       <RouterLink class="slip-create" :to="term.designRoute">以此风物创作 ↗</RouterLink>
       <button type="button" class="slip-link-btn" @click="$emit('open-entry', { cityId: term.cityId, itemId: term.itemId })">读此图鉴 ↗</button>
-      <button type="button" class="slip-link-btn" @click="$emit('apply-mood', term.mood)">切至「{{ term.moodName }}」</button>
+      <button type="button" class="slip-link-btn" @click="$emit('apply-mood', { mood: term.mood, season: seasonIdFromLabel(term.season), termName: term.name })">应季入画 · {{ term.season }}·{{ term.moodName }}</button>
     </footer>
   </article>
 
@@ -170,6 +170,7 @@
 <script setup>
 import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { getSolarTermByIndex, getTodayAlmanac, SOLAR_TERMS } from '@/data/atlas/solar-terms'
+import { seasonIdFromLabel } from '@/data/atlas/seasons'
 import { atlasMedia, getMedia } from '@/data/atlas/visuals'
 
 const props = defineProps({

@@ -37,7 +37,7 @@
     "carrier": "frame",
     "expect": {
       "elementIds": ["nanjing-city-wall"],
-      "composition": "portrait"
+      "composition": "landscape"
     }
   },
   {
@@ -88,7 +88,7 @@
     "carrier": "magnet",
     "expect": {
       "elementIds": ["xuzhou-han-stone"],
-      "composition": "square"
+      "composition": "landscape"
     }
   },
   {

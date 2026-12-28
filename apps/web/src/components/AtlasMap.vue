@@ -10,7 +10,7 @@
         </radialGradient>
       </defs>
       <path v-if="!waterFocus" :d="oceanPath" class="flat-ocean" :style="{ fill: activeMood.flat.ocean }" fill-rule="evenodd" />
-      <path v-for="body in waterBodies.filter(b=>!b.detail)" :key="body.id" :d="waterPath(body.polygons)" class="flat-water" :style="{fill:activeMood.water[body.seasonal?'seasonal':body.detail?'detail':body.kind]}" fill-rule="evenodd" />
+      <path v-for="body in waterBodies.filter(b=>!b.detail)" :key="body.id" :d="waterPath(body.polygons)" class="flat-water" :style="{fill:activeMood.water[body.id==='canal'?'canal':body.seasonal?'seasonal':body.detail?'detail':body.kind]}" fill-rule="evenodd" />
       <path :d="waterPath(lakeIslands)" class="flat-islands" :style="{ fill: activeMood.flat.land, stroke: activeMood.flat.landStroke }" fill-rule="evenodd" />
       <path v-for="region in regions" :key="region.id" :d="waterPath(dryLand[region.id])" fill-rule="evenodd"
         class="flat-land"
@@ -18,7 +18,7 @@
         :style="{ fill: hover === region.id || selected === region.id ? activeMood.flat.landHighlight : counts && !counts[region.id] ? activeMood.flat.landMuted : activeMood.flat.land }"
         @pointerenter="emit('hover', region.id)" @pointerleave="emit('hover', null)" @click="choose(region.id,$event)" />
       <path v-for="body in waterBodies.filter(b=>b.detail)" :key="body.id" :d="waterPath(body.polygons)" class="flat-water" :style="{fill:activeMood.water[body.seasonal?'seasonal':body.detail?'detail':body.kind]}" fill-rule="evenodd" />
-      <g v-for="(families,city) in waterLines" :key="city" class="flat-channels"><path v-for="(lines,family) in families" :key="family" :d="linePath(lines)" :class="family" :style="{stroke:activeMood.water[family==='seasonal'?'seasonal':'channel']}" /></g>
+      <g v-for="(families,city) in waterLines" :key="city" class="flat-channels"><path v-for="(lines,family) in families" :key="family" :d="linePath(lines)" :class="family" :style="{stroke:activeMood.water[family==='seasonal'?'seasonal':family==='major'?'channelMajor':'channelMinor'] || activeMood.water.channel}" /></g>
       <path v-for="(lines,city) in landEdges" :key="`boundary-${city}`" :d="linePath(lines)" class="flat-boundary" :style="{ stroke: activeMood.flat.landStroke }" />
       <g v-if="activeMood.lantern.intensity > 0 && !waterFocus" class="flat-lanterns" aria-hidden="true">
         <g v-for="region in regions" :key="`lantern-${region.id}`" v-show="!counts || counts[region.id]">
@@ -59,11 +59,13 @@ import { landmarks } from '@/data/atlas/landmarks'
 import { layoutCityLabels } from '@/data/atlas/city-label-layout'
 import { createWater, makeShapes, waterBodies, dryLand, lakeIslands, waterPath, waterStyle, waterLines, linePath, landEdges, hasRelief } from '@/data/atlas/water'
 import { resolveMood, WATERFRONT_LANTERN_CITIES } from '@/data/atlas/lighting'
+import { resolveSeason } from '@/data/atlas/seasons'
 import oceanGeography from '@/data/atlas/ocean-geometry.json'
 import { landmarkModels } from './atlas/landmark-models'
-const props = defineProps({ active: Boolean, selected: String, hover: String, phase: String, counts: Object, recent: String, reduced: Boolean, waterFocus: String, mood: { type: String, default: 'noon' } })
+const props = defineProps({ active: Boolean, selected: String, hover: String, phase: String, counts: Object, recent: String, reduced: Boolean, waterFocus: String, mood: { type: String, default: 'noon' }, season: { type: String, default: 'none' } })
 const emit = defineEmits(['select', 'hover', 'ready', 'water-select'])
 const activeMood = computed(() => resolveMood(props.mood))
+const activeSeason = computed(() => resolveSeason(props.season))
 const waterTip=ref(null),tipPosition=ref({x:0,y:0})
 const oceanPath = waterPath(oceanGeography.polygons)
 const flatViewBox=computed(()=>{const f=waterStories[props.waterFocus];return f ? `${f.center[0]-f.span[0]/2} ${-f.center[1]-f.span[1]/2} ${f.span[0]} ${f.span[1]}` : mapViewBox})
@@ -83,7 +85,7 @@ let grainTexture = null, lanternTexture = null, lanternBeadGeometry = null
 let skyLight = null, sunLight = null, islandsMesh = null, baseMeshes = []
 let lanternLevel = 0, bloomBoost = 0, moodSnapped = false
 let moodChangeElapsed = 0, lastMoodId = ''
-let water = null, elapsed = 0, lastDraw = 0, pickMeshes = [], landMeshes = [], scratchColor, scratchVec
+let water = null, elapsed = 0, lastDraw = 0, pickMeshes = [], landMeshes = [], scratchColor, scratchTint, scratchVec
 let ocean, stage, miniatures = [], unmountOceanControls, oceanOpacity = 1
 let width = 1, height = 1, homeX = 0, homeY = 0, viewHeight = 500, zoom = 1
 let cameraSouth = 225
@@ -108,7 +110,7 @@ function clearLabel(id) {
 }
 function placeLabels(projectPoint, landmarkBounds = []) {
   const rect = host.value.getBoundingClientRect()
-  const obstacles = [...host.value.parentElement.querySelectorAll('.atlas-heading, .discovery-card, .theme-stories, .atlas-bottom, .roam-entry, .water-entries, .city-index-panel, .atmosphere-bar, .atlas-solar-popover')]
+  const obstacles = [...host.value.parentElement.querySelectorAll('.atlas-heading, .discovery-card, .theme-stories, .atlas-bottom, .roam-entry, .water-entries, .city-index-panel, .atmosphere-bar, .season-bar, .atlas-solar-popover')]
     .filter(element => element.getClientRects().length)
     .map(element => {
       const box = element.getBoundingClientRect()
@@ -417,7 +419,7 @@ function draw(now) {
   if(!props.reduced && lastDraw && now-lastDraw<interval-1) { schedule(); return }
   const dt = previous ? Math.min((now-previous)/1000, .1) : 0; previous = now; lastDraw=now
   if(!props.reduced && waterVisible) elapsed+=dt
-  water?.update(elapsed,dt,props.reduced,zoom)
+  water?.update(elapsed,dt,props.reduced,zoom,cameraSouth)
   const focus=waterStories[props.waterFocus]
   const speed = props.reduced ? 1 : 1 - Math.exp(-dt * (focus ? 2.8 : 7))
   const oceanTarget = props.phase === 'overview' && !focus ? 1 : 0
@@ -473,8 +475,13 @@ function draw(now) {
       moving = true
     }
   }
+  const seasonPreset = activeSeason.value
+  const seasonTintAmt = seasonPreset.landTint ? (mood.isDark ? seasonPreset.nightTintAmount : seasonPreset.tintAmount) : 0
+  if (seasonTintAmt > 0) scratchTint.set(seasonPreset.landTint)
+
   if (islandsMesh) {
     scratchColor.set(mood.land.island)
+    if (seasonTintAmt > 0) scratchColor.lerp(scratchTint, seasonTintAmt)
     const mat = islandsMesh.material
     if (Math.abs(mat.color.r - scratchColor.r) + Math.abs(mat.color.g - scratchColor.g) + Math.abs(mat.color.b - scratchColor.b) > .002) moving = true
     mat.color.lerp(scratchColor, moodSpeed)
@@ -496,6 +503,7 @@ function draw(now) {
     m.group.position.z = Math.abs(z - m.group.position.z) < .01 ? z : m.group.position.z + (z - m.group.position.z) * speed
     const baseColor = mood.land.palette[m.paletteIndex % mood.land.palette.length]
     const color = scratchColor.set(elevated ? mood.land.highlight : dimmed ? mood.land.dimmed : baseColor)
+    if (seasonTintAmt > 0 && !dimmed) color.lerp(scratchTint, elevated ? seasonTintAmt * .6 : seasonTintAmt)
     if (Math.abs(z-m.group.position.z) > .01) moving = true
     // Color changes are interpolated along with spatial emphasis.
     const old = m.mesh.material[0].color
@@ -618,7 +626,7 @@ onMounted(async () => {
     scene = new T.Scene(); camera = new T.OrthographicCamera(-300,300,250,-250,1,2000)
     camera.manual = true
     target = new T.Vector3(); raycaster = new T.Raycaster(); pointer = new T.Vector2()
-    scratchColor=new T.Color(); scratchVec=new T.Vector3(); labelPoint=new T.Vector3()
+    scratchColor=new T.Color(); scratchTint=new T.Color(); scratchVec=new T.Vector3(); labelPoint=new T.Vector3()
     lanternTexture = createLanternTexture()
     lanternBeadGeometry = new T.SphereGeometry(1, 8, 8)
     const initialMood = activeMood.value
@@ -699,7 +707,7 @@ watch([labelsVisible, fallback, () => props.counts], ([visible]) => {
   if (fallback.value) placeFlatLabels()
   else schedule()
 }, { flush: 'post' })
-watch(() => [props.active, props.selected, props.hover, props.phase, props.counts, props.reduced, props.mood], () => {
+watch(() => [props.active, props.selected, props.hover, props.phase, props.counts, props.reduced, props.mood, props.season], () => {
   if(!props.active || props.phase!=='overview'){waterTip.value=null}
   if (!props.active) { cancelAnimationFrame(frame); frame = 0; previous=0 }
   else schedule()

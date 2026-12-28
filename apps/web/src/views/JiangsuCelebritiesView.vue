@@ -254,14 +254,21 @@ async function loadPage() {
     if (result.code === 200 && Array.isArray(result.data?.records)) {
       liveRecords = result.data.records.map(item => {
         const guideMatch = celebritiesCatalogGuide.find(g => g.name === item.name)
+        const liveText = String(item.content || item.description || '').trim()
+        const useGuideBio = guideMatch && (guideMatch.description || '').length > liveText.length + 40
         return {
           ...mapCelebrity({
             ...guideMatch,
             ...item,
+            atlasId: item.atlasId || guideMatch?.atlasId,
             field: item.field || guideMatch?.field || item.title || '',
             birthYear: item.birthYear ?? guideMatch?.birthYear,
             deathYear: item.deathYear ?? guideMatch?.deathYear,
+            brief: (item.brief || '').length >= 24 ? item.brief : (guideMatch?.brief || item.description || ''),
+            description: useGuideBio ? guideMatch.description : (liveText || guideMatch?.description || ''),
+            content: useGuideBio ? guideMatch.description : (liveText || guideMatch?.description || ''),
             achievements: Array.isArray(item.achievements) && item.achievements.length ? item.achievements : (guideMatch?.achievements || []),
+            works: Array.isArray(item.works) && item.works.length ? item.works : (guideMatch?.works || []),
           }),
           isLive: true,
         }

@@ -35,11 +35,25 @@ const carriers = [
 ]
 
 const activeCarrier = ref(props.initialCarrier || 'fan')
-const scale = ref(108)
+const fitMode = ref('cover')
+const naturalRatio = ref(null)
+const scale = ref(100)
 const offsetX = ref(0)
 const offsetY = ref(0)
 const exporting = ref('')
 
+const carrierTargetRatio = {
+  fan: 1.74,
+  tote: 1,
+  bookmark: 0.58,
+  frame: null,
+  magnet: 1.33,
+  postcard: 1.33,
+  phonecase: 0.52,
+  badge: 1,
+  scarf: 1,
+  giftbox: 1.33,
+}
 const currentCarrier = computed(() => carriers.find(c => c.id === activeCarrier.value) || carriers[0])
 const designBrief = computed(() => buildDesignBrief({
   title: props.title,
@@ -48,17 +62,43 @@ const designBrief = computed(() => buildDesignBrief({
   elementId: props.elementId,
   carrier: activeCarrier.value,
 }))
+const frameAspect = computed(() => {
+  const r = naturalRatio.value
+  if (!r) return '4 / 3'
+  if (r >= 1.55) return '16 / 9'
+  if (r >= 1.12) return '4 / 3'
+  if (r <= 0.65) return '9 / 16'
+  if (r <= 0.88) return '3 / 4'
+  return '1 / 1'
+})
+const framePortrait = computed(() => Boolean(naturalRatio.value && naturalRatio.value < 0.9))
+const ratioMismatch = computed(() => {
+  const target = carrierTargetRatio[activeCarrier.value]
+  if (!target || !naturalRatio.value) return false
+  const factor = Math.max(naturalRatio.value / target, target / naturalRatio.value)
+  return factor >= 1.42
+})
 const artStyle = computed(() => ({
+  objectFit: fitMode.value,
   transform: `translate(${offsetX.value}%, ${offsetY.value}%) scale(${scale.value / 100})`,
 }))
 
-function resetTransform() {
-  scale.value = 108
-  offsetX.value = 0
-  offsetY.value = 0
+function onImageLoad(event) {
+  const { naturalWidth, naturalHeight } = event.currentTarget || {}
+  if (naturalWidth && naturalHeight) naturalRatio.value = naturalWidth / naturalHeight
 }
 
-watch(() => props.src, resetTransform)
+function resetTransform() {
+  scale.value = 100
+  offsetX.value = 0
+  offsetY.value = 0
+  fitMode.value = 'cover'
+}
+
+watch(() => props.src, () => {
+  naturalRatio.value = null
+  resetTransform()
+})
 watch(() => props.initialCarrier, (val) => {
   if (val && carriers.some(c => c.id === val)) activeCarrier.value = val
 })
@@ -96,12 +136,13 @@ function drawCoverArt(ctx, img, x, y, w, h) {
   const boxRatio = w / h
   let dw = w
   let dh = h
-  if (imgRatio > boxRatio) {
-    dh = h
-    dw = h * imgRatio
-  } else {
+  const fitContain = fitMode.value === 'contain'
+  if (fitContain ? imgRatio > boxRatio : imgRatio < boxRatio) {
     dw = w
     dh = w / imgRatio
+  } else {
+    dh = h
+    dw = h * imgRatio
   }
   const factor = scale.value / 100
   dw *= factor
@@ -377,9 +418,15 @@ function drawCarrierOnCanvas(ctx, img, cx, cy, boxW, boxH, carrierId) {
     drawCoverArt(ctx, img, x + 28, y + 32, tw - 56, tw - 56)
     ctx.restore()
   } else {
-    // Framed print
-    const fw = Math.min(boxW * 0.72, 560)
-    const fh = fw * 0.76
+    // Framed print adapts frame orientation to the artwork's aspect ratio.
+    const ratio = img.width && img.height ? Math.max(0.56, Math.min(1.78, img.width / img.height)) : 4 / 3
+    let fw = Math.min(boxW * 0.72, 560)
+    let fh = fw / ratio + 32
+    const maxH = Math.min(boxH * 0.86, 620)
+    if (fh > maxH) {
+      fh = maxH
+      fw = (fh - 32) * ratio
+    }
     const x = cx - fw / 2
     const y = cy - fh / 2
     ctx.shadowColor = 'rgba(40,43,37,0.22)'
@@ -392,9 +439,11 @@ function drawCarrierOnCanvas(ctx, img, cx, cy, boxW, boxH, carrierId) {
     ctx.fillRect(x + 20, y + 20, fw - 40, fh - 40)
     ctx.save()
     ctx.beginPath()
-    ctx.rect(x + 48, y + 44, fw - 96, fh - 104)
+    ctx.rect(x + 42, y + 40, fw - 84, fh - 96)
     ctx.clip()
-    drawCoverArt(ctx, img, x + 48, y + 44, fw - 96, fh - 104)
+    ctx.fillStyle = '#FAF6EB'
+    ctx.fillRect(x + 42, y + 40, fw - 84, fh - 96)
+    drawCoverArt(ctx, img, x + 42, y + 40, fw - 84, fh - 96)
     ctx.restore()
   }
   ctx.restore()
@@ -612,7 +661,7 @@ async function exportPresentationBoardPng() {
               <rect x="30" y="20" width="400" height="230" fill="#FAF6EB" />
               <foreignObject x="30" y="20" width="400" height="230">
                 <div xmlns="http://www.w3.org/1999/xhtml" class="fan-art-wrap">
-                  <img :src="src" :alt="title" :style="artStyle" />
+                  <img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" />
                 </div>
               </foreignObject>
               <rect x="30" y="20" width="400" height="230" fill="url(#js-fan-pleat)" />
@@ -627,7 +676,7 @@ async function exportPresentationBoardPng() {
         <div v-else-if="activeCarrier === 'tote'" class="tote-stage">
           <div class="tote-handles" aria-hidden="true"><span></span></div>
           <div class="tote-body">
-            <div class="tote-print-area"><img :src="src" :alt="title" :style="artStyle" /></div>
+            <div class="tote-print-area"><img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" /></div>
             <div class="tote-footer"><span>江苏文创</span><small>{{ title.slice(0, 14) }}</small></div>
           </div>
         </div>
@@ -637,16 +686,16 @@ async function exportPresentationBoardPng() {
           <div class="bookmark-tassel" aria-hidden="true"><i></i><span></span></div>
           <div class="bookmark-card">
             <div class="bookmark-hole" aria-hidden="true"></div>
-            <div class="bookmark-art"><img :src="src" :alt="title" :style="artStyle" /></div>
+            <div class="bookmark-art"><img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" /></div>
             <div class="bookmark-label"><strong>{{ title.slice(0, 8) }}</strong></div>
           </div>
         </div>
 
         <!-- 4. 实木装裱画框 -->
-        <div v-else-if="activeCarrier === 'frame'" class="frame-stage">
+        <div v-else-if="activeCarrier === 'frame'" class="frame-stage" :class="{ 'is-portrait': framePortrait }">
           <div class="frame-outer">
             <div class="frame-mat">
-              <div class="frame-window"><img :src="src" :alt="title" :style="artStyle" /></div>
+              <div class="frame-window" :style="{ aspectRatio: frameAspect }"><img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" /></div>
               <div class="frame-caption"><span>{{ title.slice(0, 16) }}</span></div>
             </div>
           </div>
@@ -656,7 +705,7 @@ async function exportPresentationBoardPng() {
         <div v-else-if="activeCarrier === 'magnet'" class="magnet-stage">
           <div class="magnet-rim">
             <div class="magnet-face">
-              <img :src="src" :alt="title" :style="artStyle" />
+              <img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" />
               <span class="magnet-gloss" aria-hidden="true"></span>
             </div>
             <div class="magnet-tag">{{ city || '江苏' }} · {{ title.slice(0, 10) }}</div>
@@ -666,7 +715,7 @@ async function exportPresentationBoardPng() {
         <!-- 6. 江南明信片 -->
         <div v-else-if="activeCarrier === 'postcard'" class="postcard-stage">
           <div class="postcard-sheet">
-            <div class="postcard-art"><img :src="src" :alt="title" :style="artStyle" /></div>
+            <div class="postcard-art"><img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" /></div>
             <div class="postcard-right">
               <div class="postcard-stamp"><span>江苏</span><small>POST</small></div>
               <div class="postcard-lines" aria-hidden="true"><i></i><i></i><i></i></div>
@@ -678,7 +727,7 @@ async function exportPresentationBoardPng() {
         <!-- 7. 文创手机壳 -->
         <div v-else-if="activeCarrier === 'phonecase'" class="phone-stage">
           <div class="phone-shell">
-            <div class="phone-art"><img :src="src" :alt="title" :style="artStyle" /></div>
+            <div class="phone-art"><img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" /></div>
             <div class="phone-camera" aria-hidden="true"><i></i><i></i><i></i></div>
           </div>
         </div>
@@ -687,7 +736,7 @@ async function exportPresentationBoardPng() {
         <div v-else-if="activeCarrier === 'badge'" class="badge-stage">
           <div class="badge-rim">
             <div class="badge-face">
-              <img :src="src" :alt="title" :style="artStyle" />
+              <img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" />
               <span class="badge-gloss" aria-hidden="true"></span>
             </div>
           </div>
@@ -697,7 +746,7 @@ async function exportPresentationBoardPng() {
         <div v-else-if="activeCarrier === 'scarf'" class="scarf-stage">
           <div class="scarf-outer">
             <div class="scarf-border">
-              <div class="scarf-inner"><img :src="src" :alt="title" :style="artStyle" /></div>
+              <div class="scarf-inner"><img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" /></div>
             </div>
           </div>
         </div>
@@ -705,7 +754,7 @@ async function exportPresentationBoardPng() {
         <!-- 10. 伴手礼包装盒 -->
         <div v-else class="giftbox-stage">
           <div class="giftbox-body">
-            <div class="giftbox-art"><img :src="src" :alt="title" :style="artStyle" /></div>
+            <div class="giftbox-art"><img :src="src" :alt="title" :style="artStyle" @load="onImageLoad" /></div>
             <div class="giftbox-band">
               <span>江苏文创</span>
               <strong>{{ title.slice(0, 12) }}</strong>
@@ -740,6 +789,13 @@ async function exportPresentationBoardPng() {
             <h3>构图微调</h3>
             <button type="button" class="ui-btn-text" @click="resetTransform">重置</button>
           </div>
+          <div class="fit-mode-row" role="group" aria-label="画面适配方式">
+            <button type="button" class="fit-mode-btn" :class="{ active: fitMode === 'cover' }" :aria-pressed="fitMode === 'cover'" @click="fitMode = 'cover'">铺满版面</button>
+            <button type="button" class="fit-mode-btn" :class="{ active: fitMode === 'contain' }" :aria-pressed="fitMode === 'contain'" @click="fitMode = 'contain'">完整适配（不裁切）</button>
+          </div>
+          <p v-if="ratioMismatch && fitMode === 'cover'" class="fit-mismatch-hint">
+            原图比例与当前载体略有差异，可切到「完整适配」或生成前先选好对应载体。
+          </p>
           <label class="range-field">
             <span>画面缩放 <b>{{ scale }}%</b></span>
             <input v-model.number="scale" type="range" min="80" max="160" step="2" />
@@ -838,6 +894,7 @@ async function exportPresentationBoardPng() {
 
 /* 4. Framed Print */
 .frame-stage { width: 100%; max-width: 380px; }
+.frame-stage.is-portrait { max-width: 280px; }
 .frame-outer { padding: 14px; background: linear-gradient(135deg, #5a432d 0%, #3d2c1c 100%); border-radius: 2px; box-shadow: 0 14px 28px rgb(40 43 37 / 18%); }
 .frame-mat { padding: 20px 20px 14px; background: #fbf8ef; border: 1px solid #d5cab5; }
 .frame-window { width: 100%; aspect-ratio: 4 / 3; overflow: hidden; border: 1px solid #cec2ab; background: #eee7d9; }
@@ -918,6 +975,20 @@ async function exportPresentationBoardPng() {
 .carrier-btn:hover { border-color: var(--brand-red); }
 .carrier-btn.active { background: var(--brand-jade); border-color: var(--brand-red); }
 .carrier-btn.active strong { color: var(--brand-red); }
+
+.fit-mode-row { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: var(--sp-2); }
+.fit-mode-btn {
+  min-height: 32px;
+  padding: 4px 8px;
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--surface-card);
+  color: var(--ink-secondary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.fit-mode-btn.active { background: var(--brand-jade); border-color: var(--brand-red); color: var(--brand-red); }
+.fit-mismatch-hint { margin: 0 0 var(--sp-2); padding: 6px 8px; border-left: 2px solid var(--brand-red); background: var(--surface-overlay); font-size: 12px; line-height: 1.5; color: var(--ink-secondary); }
 
 .range-field { display: grid; gap: 4px; margin-bottom: var(--sp-2); font-size: 12px; color: var(--ink-secondary); }
 .range-field span { display: flex; justify-content: space-between; }

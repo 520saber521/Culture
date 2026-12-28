@@ -1,5 +1,6 @@
 import { contentEssaysSouth } from './contentEssaysSouth.js'
 import { contentEssaysNorth } from './contentEssaysNorth.js'
+import { extraAtlasParagraph } from './contentEssaysExtra.js'
 
 const contentEssays = { ...contentEssaysSouth, ...contentEssaysNorth }
 
@@ -179,8 +180,10 @@ export const cities = definitions.map(([id,name,tagline,keywords,intro,rows], in
     if (itemId === 'suqian-palace') sourceKeys.push('longwangTimber')
     if (references[itemId]) sourceKeys.unshift(itemId)
     const essays = contentEssays[itemId] || [description]
-    return { id:itemId,cityId:id,title,category,themes:tags.split(','),summary:description.split('。')[0]+'。',
-      body:[...essays, `细读这项文化，可以从三个角度开始：${observations.join('；')}。这些观察线索适合结合实物、展陈或现场演出使用，在细节之间建立自己的理解。`],
+    const themeList = tags.split(',')
+    const deepeningNote = extraAtlasParagraph(id, itemId, title, themeList, category)
+    return { id:itemId,cityId:id,title,category,themes:themeList,summary:description.split('。')[0]+'。',
+      body:[...essays, deepeningNote, `细读这项文化，可以从三个角度开始：${observations.join('；')}。这些观察线索适合结合实物、展陈或现场演出使用，在细节之间建立自己的理解。`],
       observations, image:null, imageCredit:null, sources:[...new Set(sourceKeys)].map(key => references[key]) }
   })
 }))

@@ -591,24 +591,37 @@ test('carrier layouts, elementId selection, strict palettes and reference-edit c
   const bookmarkBody = await bookmark.json()
   assert.equal(bookmark.status, 200, JSON.stringify(bookmarkBody))
   const instructions = JSON.stringify(upstream[0].body.messages)
-  assert.match(instructions, /作品将用于宣纸书签：细长竖幅/)
-  assert.match(instructions, /选用 tall 构图/)
+  assert.match(instructions, /作品将用于宣纸书签：9:16 细长竖幅/)
+  assert.match(instructions, /必须选用 tall 构图/)
   assert.match(upstream[1].body.prompt, /南通蓝印花布配色限定为板蓝靛与棉麻白/)
   assert.equal(bookmarkBody.data.plan.carrier, 'bookmark')
   assert.deepEqual(bookmarkBody.data.plan.elementIds, ['nantong-indigo'])
+
+  // Carrier locks the matching mockup composition even if the planner returns a mismatched one.
+  mock.plan = { prompt: '拙政园折扇扇面。', composition: 'portrait' }
+  const fanLocked = await post(imagePath, { agent: true, prompt: '画苏州拙政园花窗山水', carrier: 'fan' }, auth)
+  assert.equal(fanLocked.status, 200)
+  assert.equal((await fanLocked.json()).data.plan.size, '2560x1440')
+
+  // Explicit composition selection overrides carrier and planner composition.
+  mock.plan = { prompt: '横幅山水。', composition: 'portrait' }
+  const explicitComp = await post(imagePath, { agent: true, prompt: '画苏州拙政园', carrier: 'bookmark', composition: 'landscape' }, auth)
+  assert.equal(explicitComp.status, 200)
+  assert.equal((await explicitComp.json()).data.plan.size, '2560x1600')
+  assert.match(JSON.stringify(upstream[4].body.messages), /用户已选定画幅：4:3 横幅/)
 
   mock.plan = { prompt: '红白配色的团扇。', composition: 'square' }
   const custom = await post(imagePath, { agent: true, prompt: '设计蓝印花布团扇，配色改成红白', carrier: 'not-a-carrier' }, auth)
   assert.equal(custom.status, 200)
   assert.equal((await custom.json()).data.plan.carrier, undefined)
-  assert.doesNotMatch(upstream[3].body.prompt, /配色限定/)
-  assert.doesNotMatch(JSON.stringify(upstream[2].body.messages), /作品将用于/)
+  assert.doesNotMatch(upstream[7].body.prompt, /配色限定/)
+  assert.doesNotMatch(JSON.stringify(upstream[6].body.messages), /作品将用于/)
 
   // Chosen elementId / atlasItemId guides reference-image edits too.
   mock.plan = { prompt: '把背景换成宣纸白。', composition: 'square' }
   const edit = await post(imagePath, { agent: true, prompt: '把背景换成宣纸白', image: reference, elementId: 'wuxi-zisha' }, auth)
   assert.equal(edit.status, 200)
-  assert.match(JSON.stringify(upstream[4].body.messages), /宜兴紫砂：表现无釉紫泥/)
+  assert.match(JSON.stringify(upstream[8].body.messages), /宜兴紫砂：表现无釉紫泥/)
 })
 
 test('a vague new brief lets the planner pick a catalogue element and the render carries its craft cues', async (t) => {
@@ -1036,7 +1049,7 @@ test('DashScope provider handles text-to-image, split edit model, spatial editRe
   const t2iBody = await t2i.json()
   assert.equal(t2i.status, 200, JSON.stringify(t2iBody))
   assert.equal(t2iBody.data.url, reference)
-  assert.equal(t2iBody.data.plan.size, '1140x1472')
+  assert.equal(t2iBody.data.plan.size, '1104x1472')
   assert.equal(t2iBody.data.usage.provider, 'dashscope')
   assert.equal(t2iBody.data.usage.imageModel, 'qwen-image-2.0-pro')
   assert.equal(t2iBody.data.usage.agentModel, 'qwen3-vl-plus')
@@ -1050,7 +1063,7 @@ test('DashScope provider handles text-to-image, split edit model, spatial editRe
   assert.equal(calls[1].path, '/api/v1/services/aigc/multimodal-generation/generation')
   assert.equal(calls[1].headers['X-DashScope-WorkSpace'], 'ws-js-01')
   assert.equal(calls[1].body.model, 'qwen-image-2.0-pro')
-  assert.equal(calls[1].body.parameters.size, '1140*1472')
+  assert.equal(calls[1].body.parameters.size, '1104*1472')
   assert.equal(calls[1].body.parameters.prompt_extend, false)
   assert.equal(calls[1].body.parameters.watermark, false)
   assert.deepEqual(calls[1].body.input.messages[0].content, [{ text: '南京云锦竖幅海报' }])

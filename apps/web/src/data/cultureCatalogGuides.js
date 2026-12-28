@@ -1,4 +1,5 @@
 import { cities } from './atlas/content.js'
+import { extraHeritageCatalog, extraArtsCatalog, extraCelebritiesCatalog } from './cultureCatalogExtra.js'
 
 const itemById = new Map(cities.flatMap(city => city.items.map(item => [item.id, { ...item, cityName: city.name }])))
 
@@ -427,6 +428,7 @@ export const heritageCatalogGuide = [
     ],
     protection: '盐城持续推进淮剧博物馆建设、经典剧目数字化影像留存、青年演员梯队培养与基层公益巡演，让江淮乡音代代相传。',
   }),
+  ...extraHeritageCatalog,
 ]
 
 // Curated traditional arts entries covering all 5 filter categories (20 entries).
@@ -716,6 +718,7 @@ export const artsCatalogGuide = [
     ],
     representatives: ['博里节庆风俗系列画作', '江淮丰收图卷', '博里农民画院藏品'],
   }),
+  ...extraArtsCatalog,
 ]
 
 // Curated Jiangsu historical figures spanning Pre-Qin to Modern eras (17 figures).
@@ -1094,4 +1097,5 @@ export const celebritiesCatalogGuide = [
     ],
     works: ['《背影》', '《荷塘月色》', '《我是扬州人》《春》', '《经典常谈》'],
   },
+  ...extraCelebritiesCatalog,
 ]

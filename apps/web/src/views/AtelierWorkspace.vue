@@ -20,7 +20,30 @@ const prompt = ref('')
 const useImageAgent = ref(true)
 const continueLatest = ref(true)
 const selectedCarrier = ref('')
-const carrierOptions = Object.entries(carrierLabelMap).map(([id, label]) => ({ id, label }))
+const selectedComposition = ref('')
+const carrierRatioHint = {
+  fan: '16:9',
+  tote: '1:1',
+  bookmark: '9:16',
+  frame: '4:3',
+  magnet: '4:3',
+  postcard: '4:3',
+  phonecase: '9:16',
+  badge: '1:1',
+  scarf: '1:1',
+  giftbox: '4:3',
+}
+const carrierOptions = Object.entries(carrierLabelMap).map(([id, label]) => ({
+  id,
+  label: carrierRatioHint[id] ? `${label}（${carrierRatioHint[id]}）` : label,
+}))
+const compositionOptions = [
+  { id: 'landscape', label: '4:3 横幅' },
+  { id: 'square', label: '1:1 方图' },
+  { id: 'portrait', label: '3:4 竖幅' },
+  { id: 'wide', label: '16:9 宽幅' },
+  { id: 'tall', label: '9:16 长竖幅' },
+]
 const attachment = ref('')
 const attachmentName = ref('')
 const attachmentTurnId = ref(null)
@@ -103,8 +126,13 @@ const canSend = computed(() => !!prompt.value.trim() && !busy.value)
 const continuesLatest = computed(() => !attachment.value && continueLatest.value && !!latestArtwork.value)
 const composerNote = computed(() => {
   const mode = attachment.value ? '基于上传的图片修改。' : continuesLatest.value ? '基于上一张作品继续修改。' : '重新创作一张新图。'
-  const carrierHint = useImageAgent.value && selectedCarrier.value ? `将按「${carrierLabelMap[selectedCarrier.value]}」版式构图。` : ''
-  return mode + (useImageAgent.value ? `助手会整理生图指令并选择构图。${carrierHint}` : '直接按原描述生成方图。')
+  const compLabel = compositionOptions.find(item => item.id === selectedComposition.value)?.label
+  const ratioHint = compLabel
+    ? `画幅锁定为 ${compLabel}。`
+    : (useImageAgent.value && selectedCarrier.value
+      ? `将按「${carrierLabelMap[selectedCarrier.value]}」${carrierRatioHint[selectedCarrier.value] || ''} 版式构图。`
+      : '')
+  return mode + (useImageAgent.value ? `助手会整理生图指令并选择构图。${ratioHint}` : `直接按原描述生成${compLabel || '方图'}。`)
 })
 const selectedElementId = computed({
   get: () => active.value?.atlasItemId || '',
@@ -160,6 +188,7 @@ function newSession(shouldFocus = true) {
   activeId.value = item.id
   prompt.value = ''
   selectedCarrier.value = ''
+  selectedComposition.value = ''
   removeAttachment()
   continueLatest.value = true
   error.value = ''
@@ -171,6 +200,7 @@ function selectSession(id) {
   activeId.value = id
   prompt.value = ''
   selectedCarrier.value = ''
+  selectedComposition.value = ''
   removeAttachment()
   continueLatest.value = true
   error.value = ''
@@ -279,6 +309,17 @@ async function refreshOutput(turn) {
 async function previewOutput(turn) {
   preview.value = await refreshOutput(turn)
 }
+function defaultCarrierForSize(size, fallback) {
+  const match = /^(\d+)x(\d+)$/.exec(String(size || ''))
+  if (!match) return fallback
+  const ratio = Number(match[1]) / Number(match[2])
+  if (!Number.isFinite(ratio)) return fallback
+  if (ratio >= 1.55) return 'fan'
+  if (ratio >= 1.15) return 'postcard'
+  if (ratio <= 0.65) return 'bookmark'
+  if (ratio <= 0.88) return 'frame'
+  return 'scarf'
+}
 async function openMockup(turn, customTitle) {
   const src = await refreshOutput(turn)
   if (!src) return
@@ -287,9 +328,11 @@ async function openMockup(turn, customTitle) {
     : (turn.prompt || '江苏文创作品').slice(0, 24)
   const source = atlasSource(turn.atlasItemId, turn.cityId)
   const element = culturalElementLibrary.find(item => item.atlasItemId === source?.itemId)
+  const explicitCarrier = turn.plan?.carrier || turn.carrier
+  const fallbackCarrier = element?.recommendedCarrier || (source ? 'postcard' : 'frame')
   mockupState.value = {
     open: true, src, title: customTitle || title, city: source?.cityName, elementId: source?.itemId, prompt: turn.prompt,
-    carrier: turn.plan?.carrier || turn.carrier || element?.recommendedCarrier || (source ? 'postcard' : 'fan'),
+    carrier: explicitCarrier || defaultCarrierForSize(turn.plan?.size, fallbackCarrier),
   }
 }
 async function openPublishDialog(turn) {
@@ -427,6 +470,7 @@ async function generate(turn) {
       elementId: turn.atlasItemId || undefined,
       atlasItemId: turn.atlasItemId,
       carrier: turn.carrier || undefined,
+      composition: turn.composition || undefined,
       image: turn.source || undefined,
       editRegion: turn.editRegion || undefined,
       referenceSize: turn.referenceSize || (sourceTurn?.plan?.size ?? (sourceTurn && !sourceTurn.agent ? '2048x2048' : undefined)),
@@ -539,6 +583,7 @@ function send() {
     sourceTurnId: attachment.value ? attachmentTurnId.value : (continuesLatest.value ? latestArtwork.value.id : undefined),
     sourceName: attachmentName.value,
     carrier: useImageAgent.value ? selectedCarrier.value : '',
+    composition: selectedComposition.value,
     agent: useImageAgent.value,
   }
   prompt.value = ''
@@ -937,6 +982,10 @@ onBeforeUnmount(() => {
               <select v-if="useImageAgent" v-model="selectedCarrier" class="composer-select" aria-label="文创载体" :disabled="busy">
                 <option value="">文创载体：不限</option>
                 <option v-for="c in carrierOptions" :key="c.id" :value="c.id">{{ c.label }}</option>
+              </select>
+              <select v-model="selectedComposition" class="composer-select" aria-label="画幅比例" :disabled="busy">
+                <option value="">{{ useImageAgent && selectedCarrier ? `画幅：跟随载体（${carrierRatioHint[selectedCarrier]}）` : '画幅：自动' }}</option>
+                <option v-for="opt in compositionOptions" :key="opt.id" :value="opt.id">{{ opt.label }}</option>
               </select>
             </div>
             <BrandButton class="send-button" :disabled="!canSend" :loading="busy" @click="send">{{ busy ? '创作中' : '开始创作' }}</BrandButton>
@@ -1511,15 +1560,24 @@ button:focus-visible { outline: 2px solid var(--brand-red); outline-offset: 2px;
   border-radius: var(--radius-sm);
 }
 .artwork-image {
-  display: block;
+  display: flex;
+  align-items: center;
+  justify-content: center;
   width: 100%;
-  height: min(42vh, 410px);
+  min-height: 220px;
   border: 0;
   padding: var(--sp-3);
   background: var(--surface-inset);
   position: relative;
 }
-.artwork-image img { width: 100%; height: 100%; object-fit: contain; }
+.artwork-image img {
+  display: block;
+  width: auto;
+  height: auto;
+  max-width: 100%;
+  max-height: min(62vh, 560px);
+  object-fit: contain;
+}
 .artwork-image span {
   position: absolute;
   right: var(--sp-4);

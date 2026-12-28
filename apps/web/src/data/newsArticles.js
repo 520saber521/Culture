@@ -1,6 +1,9 @@
-// Curated long-form illustrated cultural feature articles for /news.
-// Every image points to a verified local WebP asset in /images/news/ or /images/atlas/.
+// Curated long-form illustrated cultural feature articles for /news (22 features).
+// Every image points to a verified local WebP asset in /images/news/, /images/culture/, or /images/atlas/.
+import { extraCuratedNewsArticles } from './newsArticlesExtra.js'
+
 export const curatedNewsArticles = [
+  ...extraCuratedNewsArticles,
   {
     id: 'editorial-suzhou-feiyi-craft',
     curated: true,

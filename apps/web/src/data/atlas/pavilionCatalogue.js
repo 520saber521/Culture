@@ -138,10 +138,10 @@ function buildExtraGallery(cityId, itemId, viewSrcs) {
   push(entryMediaSlots[itemId + ':supplement'], '延伸细部')
   const sameCityItems = items.filter(e => e.cityId === cityId && e.id !== itemId)
   for (const peer of sameCityItems) {
-    if (gallery.length >= 3) break
+    if (gallery.length >= 4) break
     push(entryMediaSlots[peer.id + ':overview'], peer.title)
   }
-  return gallery.slice(0, 3)
+  return gallery.slice(0, 4)
 }
 
 export function catalogueFor(cityId) {

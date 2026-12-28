@@ -82,13 +82,17 @@ const relatedArticles = computed(() => {
     .slice(0, 3)
 })
 
-const leadArticle = computed(() => (
-  pageNum.value === 1 && !appliedKeyword.value && visibleArticles.value.length
-    ? visibleArticles.value[0]
-    : null
-))
+const leadArticle = computed(() => {
+  if (pageNum.value !== 1 || appliedKeyword.value || !visibleArticles.value.length) return null
+  return visibleArticles.value.find(item => Array.isArray(item.sections) && item.sections.length >= 2 && item.coverImage)
+    || visibleArticles.value[0]
+})
 const leadCover = computed(() => (leadArticle.value ? resolveArticleCover(leadArticle.value) : null))
-const listArticles = computed(() => (leadArticle.value ? visibleArticles.value.slice(1) : visibleArticles.value))
+const listArticles = computed(() => (
+  leadArticle.value
+    ? visibleArticles.value.filter(item => String(item.id) !== String(leadArticle.value.id))
+    : visibleArticles.value
+))
 
 const filteredReferences = computed(() => {
   const q = appliedKeyword.value.trim().toLowerCase()

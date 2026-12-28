@@ -20,19 +20,31 @@ const volcengineSizes = {
   wide: '2560x1440',
   tall: '1440x2560',
 }
-// Compatible with qwen-image-2.0-pro / qwen-image-2.0 / qwen-image-edit* AND qwen-image-plus / qwen-image-max.
+// Exact 1:1, 3:4, 4:3, 16:9, 9:16 multiples of 16 matching MockupPreviewModal frames.
 const dashscopeSizes = {
   square: '1328x1328',
-  portrait: '1140x1472',
-  landscape: '1472x1140',
+  portrait: '1104x1472',
+  landscape: '1472x1104',
   wide: '1664x928',
   tall: '928x1664',
 }
-const allPresetSizes = new Set([...Object.values(volcengineSizes), ...Object.values(dashscopeSizes)])
+const allPresetSizes = new Set([
+  ...Object.values(volcengineSizes),
+  ...Object.values(dashscopeSizes),
+  '1140x1472', '1472x1140',
+])
+const compositionIds = new Set(['square', 'portrait', 'landscape', 'wide', 'tall'])
+const compositionLabels = {
+  square: '1:1 方形',
+  portrait: '3:4 竖幅',
+  landscape: '4:3 横幅',
+  wide: '16:9 横向宽幅',
+  tall: '9:16 细长竖幅',
+}
 const planSchema = z.object({
   prompt: z.string().trim().min(1).max(2000).describe('保留创作者要求的完整生图或改图指令'),
   composition: z.enum(['square', 'portrait', 'landscape', 'wide', 'tall'])
-    .describe('方形、5:8 竖幅、8:5 横幅、16:9 宽幅或 9:16 长竖幅'),
+    .describe('方形 1:1、竖幅 3:4、横幅 4:3、宽幅 16:9 或长竖幅 9:16'),
   changeAspectRatio: z.boolean().optional().describe('有参考图时，仅当用户明确要求改变画幅方向或比例才为 true'),
   memoryChanges: imageMemoryChangesSchema.optional()
     .describe('增改已明确的画稿要求，省略未变的字段，用户要求清除时对应字段为 null'),
@@ -175,6 +187,10 @@ function isAllowedDashscopeImageUrl(rawUrl, dashscopeBaseUrl) {
   return host === baseHost || host.endsWith('.aliyuncs.com')
 }
 
+function specifiedAspectRatio(prompt = '') {
+  return /\b\d{1,2}\s*[:：]\s*\d{1,2}\b|横幅|横版|横图|竖幅|竖版|竖图|宽幅|长竖幅|方图|正方形|方形/.test(prompt)
+}
+
 export function imageRequest(c, body) {
   const explicitProvider = env(c, 'AI_IMAGE_PROVIDER')?.trim().toLowerCase() || ''
   if (explicitProvider && explicitProvider !== 'volcengine' && explicitProvider !== 'dashscope') {
@@ -234,6 +250,7 @@ export function imageRequest(c, body) {
     prompt, image, editRegion,
     atlasItemId: rawElementId.trim().slice(0, 80),
     carrier: typeof body.carrier === 'string' && Object.hasOwn(carrierLayouts, body.carrier) ? body.carrier : '',
+    composition: typeof body.composition === 'string' && compositionIds.has(body.composition) ? body.composition : '',
     referenceSize: image && allPresetSizes.has(body.referenceSize)
       ? body.referenceSize
       : editRegion ? regionalImageSize(body.referenceSize) : '',
@@ -284,7 +301,7 @@ function llmProvider({ provider, apiKey, dashscopeBaseUrl, dashscopeWorkspace })
 }
 
 async function planImage(request, timeoutMs = 12000, usageTracker = null) {
-  const { prompt, image, editRegion, referenceSize, memory, previousInstruction, agentModel, useReferenceVision, knowledge = [], userPalette = false, carrier = '' } = request
+  const { prompt, image, editRegion, referenceSize, memory, previousInstruction, agentModel, useReferenceVision, knowledge = [], userPalette = false, carrier = '', composition = '' } = request
   const offerCatalog = !knowledge.length && !image
   const inputSchema = useReferenceVision ? visionPlanSchema : offerCatalog ? catalogPlanSchema : planSchema
   const inlineReference = image.startsWith('data:')
@@ -307,7 +324,8 @@ async function planImage(request, timeoutMs = 12000, usageTracker = null) {
         '你负责把用户要求转成画室生图工具的指令。每轮调用一个工具一次。',
         '保留用户明确要求的主体、数量、关系、画风、画面文字和禁止项。画面文字按原样保留。',
         '只补充有助于出图的构图、光线和材质。按用户要求选择构图，有明确比例时选择最接近的可用比例。',
-        '海报没有指定比例且没有参考图时优先用竖幅，留出标题区域。用户没提供文字时，不自行编造标题、活动信息、印章或标志。',
+        '普通风景、水乡街巷或未指定载体与比例的画作优先用横幅（landscape）或方图（square）；海报没有指定比例且没有参考图时优先用竖幅，留出标题区域。用户没提供文字时，不自行编造标题、活动信息、印章或标志。',
+        composition && `用户已选定画幅：${compositionLabels[composition]}（composition 必须填 ${composition}），构图需完整适配该比例。`,
         '有参考图时写清要改动的部分，保留未指定改变的主体、纹样、位置、文字和构图。已给参考图尺寸时沿用其比例，除非用户明确要求改变。',
         useReferenceVision
           ? '先看参考图。根据图上可见内容填写 editScope 的目标位置、具体改动和要保留的元素。用户要求改整图时可把整幅图作为目标。能定位就调用 generateImage；有多个可疑目标、无法判断用户指哪一个，或图中找不到明确指定的对象时，调用 clarifyEdit，只问一个必要问题。'
@@ -449,9 +467,15 @@ export async function generateImage(input, onStage = () => {}) {
   const autoElement = plan?.elementId && !request.knowledge.length ? knowledgeFor(plan.elementId) : null
   const knowledge = autoElement ? [autoElement] : request.knowledge
   const elementIds = knowledge.map(({ id }) => id)
-  const keepReferenceSize = Boolean(request.referenceSize && (request.editRegion || directFallback || (plan && !plan.changeAspectRatio)))
+  const keepReferenceSize = Boolean(
+    !request.composition && request.referenceSize && (request.editRegion || directFallback || (plan && !plan.changeAspectRatio)),
+  )
   const sizeTable = request.provider === 'dashscope' ? dashscopeSizes : volcengineSizes
-  const size = keepReferenceSize ? request.referenceSize : sizeTable[plan?.composition ?? 'square']
+  const carrierComposition = request.carrier && !specifiedAspectRatio(request.prompt)
+    ? carrierLayouts[request.carrier].composition
+    : ''
+  const chosenComposition = request.composition || carrierComposition || plan?.composition || 'square'
+  const size = keepReferenceSize ? request.referenceSize : sizeTable[chosenComposition]
   const imageText = (plan || directFallback) ? specifiedImageText(request.prompt) : []
   const memory = plan
     ? updateImageMemory(request.memory, plan.memoryChanges, imageText, elementIds)

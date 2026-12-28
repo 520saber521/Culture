@@ -186,7 +186,26 @@ async function loadPage() {
   try {
     const result = await get('/arts/list', { pageSize: 100 })
     if (result.code === 200 && Array.isArray(result.data?.records)) {
-      liveRecords = result.data.records.map(item => ({ ...mapArtItem(item), isLive: true }))
+      liveRecords = result.data.records.map(item => {
+        const guideMatch = artsCatalogGuide.find(g => g.name === item.name || item.name?.includes(g.name) || g.name?.includes(item.name))
+        const liveText = String(item.content || item.description || '').trim()
+        const useGuideEssay = guideMatch && guideMatch.paragraphs?.length && liveText.length < 300
+        return {
+          ...mapArtItem({
+            ...guideMatch,
+            ...item,
+            atlasId: item.atlasId || guideMatch?.atlasId,
+            brief: (item.brief || item.description || '').length >= 24 ? (item.brief || item.description) : (guideMatch?.brief || item.description || ''),
+            description: useGuideEssay ? guideMatch.content : (liveText || guideMatch?.content || ''),
+            content: useGuideEssay ? guideMatch.content : (liveText || guideMatch?.content || ''),
+            paragraphs: useGuideEssay ? guideMatch.paragraphs : undefined,
+            history: item.history || guideMatch?.history || '',
+            features: Array.isArray(item.features) && item.features.length ? item.features : (guideMatch?.features || []),
+            representatives: Array.isArray(item.representatives) && item.representatives.length ? item.representatives : (guideMatch?.representatives || []),
+          }),
+          isLive: true,
+        }
+      })
     } else {
       liveSyncError.value = result.message || '在线传统艺术资料暂不可用，当前展示站内静态编研目录。'
     }

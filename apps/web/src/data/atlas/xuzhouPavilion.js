@@ -65,14 +65,14 @@ export const exhibits = [
   }
   push(entryMediaSlots[exhibit.item + ':supplement'], '延伸细部')
   for (const peer of items.filter(e => e.cityId === 'xuzhou' && e.id !== exhibit.item)) {
-    if (extraGallery.length >= 3) break
+    if (extraGallery.length >= 4) break
     push(entryMediaSlots[peer.id + ':overview'], peer.title)
   }
   return {
     ...exhibit,
     paragraphs,
     observations: entry?.observations || [],
-    extraGallery: extraGallery.slice(0, 3),
+    extraGallery: extraGallery.slice(0, 4),
     atlasTitle: entry.title,
     atlas: { path: '/', query: { atlas: '1', city: 'xuzhou', item: exhibit.item } },
     design: { path: '/design', query: {

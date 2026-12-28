@@ -34,11 +34,51 @@ GRAND_CANAL_WAYS = [
     # Suzhou: Grand Canal through Suzhou -> Wujiang
     'way/243535091', 'way/1546883826', 'way/148701483',
 ]
-# Cartographic minimum half-width (in local map units, 1 unit ~= 1.11 km) so the
-# Grand Canal reads as a continuous slender carved river at provincial scale
-# (~2-3 px at overview, narrower than the Yangtze) without being occluded by the
-# oblique terrain relief edge.
-CANAL_HALF_WIDTH = 0.78
+# Smooth north-to-south cartographic half-width profile (in local map units,
+# 1 unit ~= 1.11 km) reflecting real hydraulic proportions: broad northern
+# freight trunk (Xuzhou/Suqian) -> embanked Huai-Yang Li Canal -> flared
+# lake/Yangtze confluences -> slender Jiangnan Canal (Zhenjiang -> Suzhou),
+# staying legible (~2px at overview) without oblique terrain relief occlusion.
+def canal_half_width(s):
+    if s <= 240.0:
+        base = 0.86 - 0.08 * (s / 240.0)
+    elif s <= 395.0:
+        base = 0.78 - 0.06 * ((s - 240.0) / 155.0)
+    elif s <= 415.0:
+        t = (s - 395.0) / 20.0
+        base = 0.72 - 0.08 * (t * t * (3.0 - 2.0 * t))
+    else:
+        t = min(1.0, (s - 415.0) / 165.0)
+        base = 0.64 - 0.08 * t
+    # Natural confluence flares at Yangtze crossing (Guazhou/Zhenjiang) and major lake mouths.
+    yangtze_flare = 0.30 * math.exp(-((s - 404.4) / 7.5) ** 2)
+    lake_flare = (
+        0.16 * math.exp(-((s - 118.0) / 5.5) ** 2)
+        + 0.16 * math.exp(-((s - 159.0) / 5.5) ** 2)
+        + 0.16 * math.exp(-((s - 322.0) / 5.5) ** 2)
+        + 0.16 * math.exp(-((s - 382.0) / 5.5) ** 2)
+    )
+    return base + yangtze_flare + lake_flare
+
+def build_tapered_corridor(proj_line):
+    chunks = []
+    s = 0.0
+    step = 3.2
+    for part in lineparts(proj_line):
+        length = part.length
+        if length < 1e-4:
+            continue
+        n = max(1, int(math.ceil(length / step)))
+        for i in range(n):
+            d0 = length * i / n
+            d1 = length * (i + 1) / n
+            p0 = part.interpolate(d0)
+            p1 = part.interpolate(d1)
+            mid_s = s + (d0 + d1) * 0.5
+            seg = LineString([p0, p1])
+            chunks.append(seg.buffer(canal_half_width(mid_s), cap_style='round', join_style='round'))
+        s += length
+    return unary_union(chunks) if chunks else proj_line.buffer(0.72, cap_style='flat', join_style='round')
 
 def lineparts(g):
     if g.is_empty:return []
@@ -107,7 +147,7 @@ def build_grand_canal(src, province):
             continue
         bank_polys.append(gp)
 
-    corridor = proj_line.buffer(CANAL_HALF_WIDTH, cap_style='flat', join_style='round')
+    corridor = build_tapered_corridor(proj_line)
     canal_surface = unary_union([corridor, *bank_polys]).intersection(province)
     canal_surface = make_valid(canal_surface.simplify(0.02, preserve_topology=True)).intersection(province)
     return canal_surface, canal_flow
@@ -152,8 +192,12 @@ def main():
             if tags.get('name'):names.append({'id':f['properties']['id'],'name':tags['name'],'kind':kind,'area':round(g.area,4)})
         else:
             counts['lines']+=1
-            major=tags.get('waterway') in ['river','canal']
-            directed=tags.get('waterway') in ['river','stream'] and tags.get('flow_direction')!='both' and tags.get('tidal')!='yes'
+            ww=tags.get('waterway')
+            has_name=bool(tags.get('name'))
+            # Reserve `major` for named regional rivers/canals and long trunk waterways so
+            # thousands of unnamed local irrigation canals stay subtle in `minor`.
+            major=(ww=='river' and (has_name or g.length>=2.0)) or (ww=='canal' and (has_name or g.length>=3.5))
+            directed=(ww in ['river','stream'] or (ww=='canal' and major)) and tags.get('flow_direction')!='both' and tags.get('tidal')!='yes'
             for part in lineparts(g):
                 part=part.simplify(.025)
                 coords=list(part.coords)
@@ -172,7 +216,21 @@ def main():
     lake_g=unary_union(groups['lake']).difference(occupied);occupied=unary_union([occupied,lake_g])
     new.append({'id':'network-lake','kind':'lake','seasonal':False,'polygons':b.coordinates(lake_g),'network':True})
 
-    canal_g=canal_raw_surface.difference(occupied);occupied=unary_union([occupied,canal_g])
+    canal_g=canal_raw_surface.difference(occupied)
+    # Absorb tiny pinched land slivers trapped strictly between the canal bank and
+    # adjacent lakes/Yangtze so embankments join cleanly without jagged micro-spikes.
+    canal_plus_water=unary_union([occupied,canal_g])
+    slivers=[]
+    for city_g in cities.values():
+        for part in b.polygons(city_g.difference(canal_plus_water)):
+            if part.area>=0.35:continue
+            halo=part.buffer(0.03)
+            if halo.intersects(canal_g) and (halo.intersects(lake_g) or halo.intersects(existing)):
+                slivers.append(part)
+    if slivers:
+        print('Absorbing canal-shore micro-slivers:',len(slivers),flush=True)
+        canal_g=make_valid(unary_union([canal_g,*slivers])).intersection(province).difference(occupied)
+    occupied=unary_union([occupied,canal_g])
     new.append({'id':'canal','kind':'river','seasonal':False,'polygons':b.coordinates(canal_g),'network':True})
 
     for kind in ['river','seasonal']:

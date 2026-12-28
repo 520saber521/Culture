@@ -62,7 +62,11 @@ describe('Atlas geometry, lighting, museums, landmarks & creative metadata', () 
     expect(getShichen(new Date(2026, 0, 1, 12, 0)).id).toBe('wu')
     expect(getShichen(new Date(2026, 0, 1, 23, 30)).mood).toBe('night')
     for (const moodId of ATLAS_MOOD_ORDER) {
-      expect(resolveMood(moodId).id).toBe(ATLAS_MOODS[moodId].id)
+      const mood = resolveMood(moodId)
+      expect(mood.id).toBe(ATLAS_MOODS[moodId].id)
+      for (const token of ['river', 'riverDeep', 'lake', 'lakeDeep', 'canal', 'canalDeep', 'skyTint', 'bankTint', 'light', 'glintTint', 'channelMajor', 'channelMinor']) {
+        expect(mood.water[token], `${moodId}.water.${token}`).toMatch(/^#[0-9a-f]{6}$/i)
+      }
     }
     expect(resolveMood('unknown-mood').id).toBe('noon')
 

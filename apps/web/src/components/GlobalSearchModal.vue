@@ -5,6 +5,7 @@ import { ElDialog } from 'element-plus'
 import 'element-plus/es/components/dialog/style/css'
 import { get } from '@/utils/api/request'
 import { cities, items as atlasItems } from '@/data/atlas/content'
+import { cityGuidesById } from '@/data/cultureCityGuide'
 import {
   heritageCatalogGuide,
   artsCatalogGuide,
@@ -91,6 +92,18 @@ const localIndex = [
       route: { path: '/', query: { atlas: '1', city: item.cityId, item: item.id } },
     }
   }),
+  ...Object.values(cityGuidesById).flat()
+    .filter(entry => !entry.atlasId)
+    .map(entry => ({
+      key: `guide-city-${entry.id}`,
+      type: 'city',
+      title: entry.name,
+      subtitle: `${entry.city} · ${entry.featureType === 'food' ? '风味手记' : entry.featureType === 'attraction' ? '山水胜迹' : '在地日常'}`,
+      summary: entry.description || '',
+      meta: entry.city,
+      searchText: `${entry.name} ${entry.city} ${entry.description || ''} ${entry.taste || ''} ${entry.history || ''} ${(entry.paragraphs || []).join(' ')}`.toLowerCase(),
+      route: { path: '/culture', query: { city: entry.city, item: entry.id }, hash: '#cities' },
+    })),
   ...heritageCatalogGuide.map(item => ({
     key: `heritage-${item.id}`,
     type: 'heritage',

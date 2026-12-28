@@ -1,7 +1,7 @@
 <template>
   <div ref="root" class="cultural-atlas" :class="[{ 'atlas-active': active, 'in-city': phase !== 'overview', 'water-closeup': !!waterFocus, 'atlas-night': activeMood.isDark }, `atlas-mood-${activeMood.id}`]" :style="[anchorStyle, city ? { '--city-accent': cityVisuals[city.id].ink } : {}]" @pointermove.passive="clouds?.scatter($event)" @pointerleave="clouds?.settle()">
     <AtlasLandscape :mood="lightMood" :reduced="reduced" />
-    <component v-if="mapView" :is="mapView" :mood="lightMood" :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event">
+    <component v-if="mapView" :is="mapView" :mood="lightMood" :season="activeSeason" :water-focus="waterFocus" @water-select="openWater" ref="mapRef" :active="active" :selected="city?.id" :hover="hover || discoveryHighlight" :phase="phase" :recent="reading.recentCity" :counts="theme === 'all' ? null : counts" :reduced="reduced" @ready="emit('ready')" @select="enterCity" @hover="hover = $event">
       <template #clouds>
         <AtlasClouds ref="clouds" :mood="lightMood" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
       </template>
@@ -10,6 +10,7 @@
       <button v-if="mapFailed" type="button" class="ui-btn-secondary" @click="loadMap">地图加载失败，点击重试</button>
       <span v-else>正在展开江苏地图…</span>
     </div>
+    <AtlasSeasonEffects :season="activeSeason" :mood="lightMood" :active="active && phase === 'overview' && !waterFocus" :reduced="reduced" />
     <div class="overview-ui" :inert="phase !== 'overview' || !active">
       <div v-if="!waterFocus" class="atmosphere-bar" aria-label="天色与节气">
         <div class="mood-group" role="group" aria-label="地图天色光照">
@@ -47,6 +48,32 @@
         >
           <span class="solar-dot" aria-hidden="true">{{ todayTermName }}</span>
           <span>节气签</span>
+        </button>
+      </div>
+      <div v-if="!waterFocus" class="season-bar" role="group" aria-label="四时风物动效">
+        <span class="season-label">四时</span>
+        <button
+          v-for="item in seasonOptions"
+          :key="item.id"
+          type="button"
+          class="season-btn"
+          :class="{ active: activeSeason === item.id }"
+          :aria-pressed="activeSeason === item.id"
+          :title="`${item.name}·${item.title} — ${item.note}`"
+          @click="setSeason(item.id)"
+        >
+          {{ item.name }}<small>{{ item.title }}</small>
+        </button>
+        <span class="atmosphere-sep" aria-hidden="true"></span>
+        <button
+          type="button"
+          class="season-btn season-btn--quiet"
+          :class="{ active: activeSeason === 'none' }"
+          :aria-pressed="activeSeason === 'none'"
+          title="关闭四时风物飘落动效"
+          @click="setSeason('none')"
+        >
+          静
         </button>
       </div>
       <div v-if="moodCaption && !waterFocus && !solarOpen" :key="moodCaption.key" class="mood-caption" role="status" aria-live="polite">
@@ -291,10 +318,12 @@
 import { recordCityVisit, recordEntryRead } from '@/utils/usePassport'
 import AtlasLandscape from './AtlasLandscape.vue'
 import AtlasClouds from './AtlasClouds.vue'
+import AtlasSeasonEffects from './AtlasSeasonEffects.vue'
 import BrandButton from './BrandButton.vue'
 import PavilionFilm from './PavilionFilm.vue'
 import SolarTermSlip from './SolarTermSlip.vue'
 import { ATLAS_MOOD_ORDER, ATLAS_MOODS, getShichen, isValidMood, resolveMood } from '@/data/atlas/lighting'
+import { ATLAS_SEASONS, isValidSeason, resolveSeason, SEASON_ORDER, seasonIdFromLabel } from '@/data/atlas/seasons'
 import { getTodayAlmanac } from '@/data/atlas/solar-terms'
 import { pavilions } from '@/data/atlas/pavilions'
 import { waterStories } from '@/data/atlas/water-stories'
@@ -334,12 +363,16 @@ function enterPavilion() {
 const mapRef=ref(null),root=ref(null),cityPanel=ref(null),detailPanel=ref(null),cityBack=ref(null),detailBack=ref(null)
 const clouds = ref(null)
 const moodOptions = ATLAS_MOOD_ORDER.map(id => ATLAS_MOODS[id])
+const seasonOptions = SEASON_ORDER.map(id => ATLAS_SEASONS[id])
 const initialMood = isValidMood(route.query.mood) ? route.query.mood : 'noon'
+const todayInitial = getTodayAlmanac(new Date())
+const initialSeason = isValidSeason(route.query.season) ? route.query.season : seasonIdFromLabel(todayInitial.term.season)
 const lightMood = ref(initialMood)
+const activeSeason = ref(initialSeason)
 const activeMood = computed(() => resolveMood(lightMood.value))
 const currentShichen = ref(getShichen(new Date()))
 const shichenMoodName = computed(() => resolveMood(currentShichen.value.mood).name)
-const todayTermName = ref(getTodayAlmanac(new Date()).term.name)
+const todayTermName = ref(todayInitial.term.name)
 const solarOpen = ref(false)
 const moodCaption = ref(null)
 let atmosphereTimer = null, moodCaptionTimer = null
@@ -359,14 +392,36 @@ function setMood(id, silent = false) {
   lightMood.value = id
   if (changed && !silent) showMoodCaption(resolveMood(id))
 }
+function setSeason(id, silent = false) {
+  if (!isValidSeason(id)) return
+  const changed = activeSeason.value !== id
+  activeSeason.value = id
+  if (changed && !silent) {
+    const preset = resolveSeason(id)
+    showMoodCaption({
+      name: id === 'none' ? '静景' : `${preset.name} · ${preset.title}`,
+      note: preset.note,
+    })
+  }
+}
 function syncToShichen() {
   currentShichen.value = getShichen(new Date())
   const preset = resolveMood(currentShichen.value.mood)
   lightMood.value = preset.id
   showMoodCaption({ name: `${currentShichen.value.name} · ${preset.name}`, note: preset.note })
 }
-function applySolarMood(id) {
-  setMood(id)
+function applySolarMood(payload) {
+  const moodId = typeof payload === 'string' ? payload : payload?.mood
+  const seasonId = typeof payload === 'object' ? payload?.season : null
+  const termName = typeof payload === 'object' ? payload?.termName : ''
+  if (isValidMood(moodId)) lightMood.value = moodId
+  if (isValidSeason(seasonId)) activeSeason.value = seasonId
+  const moodPreset = resolveMood(lightMood.value)
+  const seasonPreset = resolveSeason(activeSeason.value)
+  showMoodCaption({
+    name: termName ? `${termName} · ${seasonPreset.name}${seasonPreset.title}` : moodPreset.name,
+    note: `${moodPreset.name}天色，${seasonPreset.note}`,
+  })
 }
 function openSolarEntry({ cityId, itemId }) {
   if (phase.value !== 'overview') return
@@ -1651,15 +1706,67 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
   font: 600 11px/1 var(--brand-serif);
   border-radius: var(--radius-sm);
 }
+.season-bar {
+  position: absolute;
+  top: 126px;
+  right: 4%;
+  z-index: 6;
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 4px 8px;
+  background: rgb(255 252 245 / 84%);
+  backdrop-filter: blur(8px);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  box-shadow: 0 4px 14px rgb(40 43 37 / 6%);
+  transition: background-color .45s ease, border-color .45s ease, color .45s ease;
+}
+.season-label {
+  font: 500 11px/1 var(--brand-serif);
+  color: var(--ink-muted);
+  letter-spacing: .1em;
+  margin-right: 4px;
+}
+.season-btn {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 3px;
+  height: 24px;
+  padding: 0 7px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--ink-secondary);
+  font: 500 12px/1 var(--brand-serif);
+  white-space: nowrap;
+  transition: background-color var(--duration-fast) var(--ease-ui), border-color var(--duration-fast) var(--ease-ui), color var(--duration-fast) var(--ease-ui);
+}
+.season-btn small {
+  font: 400 10.5px/1 var(--brand-sans);
+  opacity: .75;
+}
+.season-btn:hover {
+  color: var(--brand-red);
+}
+.season-btn.active {
+  background: var(--brand-jade);
+  border-color: var(--brand-red);
+  color: var(--brand-red);
+}
+.season-btn--quiet {
+  padding: 0 6px;
+  color: var(--ink-muted);
+}
 .atlas-solar-popover {
   position: absolute;
-  top: 130px;
+  top: 164px;
   right: 4%;
   z-index: 8;
 }
 .mood-caption {
   position: absolute;
-  top: 128px;
+  top: 164px;
   right: 4%;
   z-index: 6;
   pointer-events: none;
@@ -1715,9 +1822,15 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .atlas-mood-dawn .map-instruction { color: #43626b; }
 .atlas-mood-dawn .heading-rule { background: #5a828c; }
 .atlas-mood-dawn .atmosphere-bar,
+.atlas-mood-dawn .season-bar,
 .atlas-mood-dawn .mood-caption {
   background: rgb(241 249 250 / 88%);
   border-color: #b7cfd3;
+}
+.atlas-mood-dawn .season-btn.active {
+  background: rgb(210 232 235 / 85%);
+  border-color: #4f7f88;
+  color: #1f444c;
 }
 .atlas-mood-dawn .discovery-card {
   background: rgb(243 249 250 / 88%);
@@ -1741,9 +1854,15 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .atlas-mood-dusk .map-instruction { color: #6e513e; }
 .atlas-mood-dusk .heading-rule { background: #b56c35; }
 .atlas-mood-dusk .atmosphere-bar,
+.atlas-mood-dusk .season-bar,
 .atlas-mood-dusk .mood-caption {
   background: rgb(252 241 226 / 90%);
   border-color: #d6b184;
+}
+.atlas-mood-dusk .season-btn.active {
+  background: rgb(244 218 188 / 90%);
+  border-color: #b54d2c;
+  color: #962b1c;
 }
 .atlas-mood-dusk .mood-btn.active {
   background: #a83324;
@@ -1805,10 +1924,25 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 .atlas-night .heading-rule {
   background: #d4b568;
 }
-.atlas-night .atmosphere-bar {
+.atlas-night .atmosphere-bar,
+.atlas-night .season-bar {
   background: rgb(20 36 44 / 86%);
   border-color: rgb(180 152 98 / 42%);
   box-shadow: 0 8px 26px rgb(4 10 15 / 45%);
+}
+.atlas-night .season-label {
+  color: #9cb4b8;
+}
+.atlas-night .season-btn {
+  color: #cddbd8;
+}
+.atlas-night .season-btn:hover {
+  color: #f5c36c;
+}
+.atlas-night .season-btn.active {
+  background: rgb(212 150 63 / 22%);
+  border-color: #e5ad54;
+  color: #f5c36c;
 }
 .atlas-night .mood-btn,
 .atlas-night .shichen-btn,
@@ -1935,25 +2069,25 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
 
 @media (max-width: 1149px) and (min-width: 721px) {
   .cultural-atlas:not(.water-closeup) .water-entries {
-    top: 138px;
-    right: 6%;
+    top: 168px;
+    right: 4%;
   }
   .roam-entry {
-    top: 194px;
+    top: 222px;
   }
 }
 @media (max-width: 720px) {
   .atlas-heading {
-    top: 78px;
+    top: 74px;
   }
   .atlas-heading h2 {
-    margin: 4px 0 6px;
+    margin: 2px 0 4px;
   }
   .atlas-heading p {
     margin: 0;
   }
   .atmosphere-bar {
-    top: 152px;
+    top: 146px;
     left: 6%;
     right: 6%;
     display: flex;
@@ -1964,7 +2098,23 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
     gap: 4px;
     scrollbar-width: none;
   }
-  .atmosphere-bar::-webkit-scrollbar { display: none; }
+  .atmosphere-bar::-webkit-scrollbar,
+  .season-bar::-webkit-scrollbar { display: none; }
+  .season-bar {
+    top: 184px;
+    left: 6%;
+    right: 6%;
+    display: flex;
+    justify-content: space-between;
+    max-width: calc(100% - 12%);
+    overflow-x: auto;
+    padding: 3px 6px;
+    gap: 3px;
+    scrollbar-width: none;
+  }
+  .season-btn small {
+    display: none;
+  }
   .mood-btn,
   .shichen-btn,
   .solar-trigger-btn {
@@ -1973,13 +2123,13 @@ onBeforeUnmount(()=>{rememberCity();rememberItem();saveReading(storage,reading.v
     font-size: 12px;
   }
   .water-entries {
-    top: 198px;
+    top: 222px;
   }
   .roam-entry {
-    top: 196px;
+    top: 220px;
   }
   .atlas-solar-popover {
-    top: 194px;
+    top: 220px;
     left: 6%;
     right: 6%;
   }

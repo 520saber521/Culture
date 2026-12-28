@@ -6,6 +6,9 @@ import {
   getShichen, isValidMood, loadSavedMood, resolveMood, saveMood,
 } from './lighting.js'
 import {
+  ATLAS_SEASONS, SEASON_ORDER, isValidSeason, resolveSeason, seasonIdFromLabel,
+} from './seasons.js'
+import {
   SOLAR_TERMS, getDayInSolarTerm, getSolarTermById, getSolarTermByIndex,
   getSolarTermIndex, getTodayAlmanac,
 } from './solar-terms.js'
@@ -88,4 +91,24 @@ test('12 shichen and 4 atlas lighting presets are complete and resilient', () =>
   assert.equal(loadSavedMood(mockStorage), 'night')
   saveMood(mockStorage, 'invalid')
   assert.equal(loadSavedMood(mockStorage), 'night')
+})
+
+test('four seasonal ambient presets map cleanly to all 24 solar terms', () => {
+  assert.deepEqual(SEASON_ORDER, ['spring', 'summer', 'autumn', 'winter'])
+  for (const id of [...SEASON_ORDER, 'none']) {
+    assert.ok(isValidSeason(id))
+    assert.equal(resolveSeason(id).id, id)
+  }
+  assert.equal(isValidSeason('monsoon'), false)
+  assert.equal(resolveSeason('unknown').id, 'none')
+  assert.equal(seasonIdFromLabel('秋'), 'autumn')
+  assert.equal(seasonIdFromLabel('冬'), 'winter')
+  assert.equal(ATLAS_SEASONS.autumn.title, '落叶')
+  assert.ok(ATLAS_SEASONS.autumn.landTint)
+  assert.equal(ATLAS_SEASONS.none.landTint, null)
+
+  for (const term of SOLAR_TERMS) {
+    const seasonId = seasonIdFromLabel(term.season)
+    assert.ok(SEASON_ORDER.includes(seasonId), `expected valid season for ${term.id}`)
+  }
 })

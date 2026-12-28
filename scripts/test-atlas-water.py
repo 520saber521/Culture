@@ -104,5 +104,21 @@ class WaterGeography(unittest.TestCase):
             self.assertGreater(len(line), 1)
             self.assertTrue(all(b[2]>=a[2] for a,b in zip(line,line[1:])))
         self.assertGreater(max(p[2] for line in canal_flow for p in line), 500)
+        # Verify visible canal-shore micro-slivers trapped between canal and lakes/Yangtze were absorbed.
+        lakes=water['network-lake']
+        yangtze=water['yangtze']
+        pinched_area=0.0
+        for g in land.values():
+            for part in builder.polygons(g):
+                if part.area>=0.35:continue
+                halo=part.buffer(0.03)
+                if halo.intersects(canal) and (halo.intersects(lakes) or halo.intersects(yangtze)):
+                    pinched_area+=part.area
+        self.assertLess(pinched_area, 0.15, f'unabsorbed canal-shore micro-sliver area={pinched_area:.3f}')
+        # Verify major water lines stay selective (named rivers/canals) rather than swamped by unnamed ditches.
+        major_cnt=sum(len(fam['major']) for fam in data['waterLines'].values())
+        minor_cnt=sum(len(fam['minor']) for fam in data['waterLines'].values())
+        self.assertGreater(major_cnt, 1500)
+        self.assertLess(major_cnt, minor_cnt)
 
 if __name__=='__main__': unittest.main()

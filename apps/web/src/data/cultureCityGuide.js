@@ -1,5 +1,7 @@
 import { cities } from './atlas/content.js'
 import atlasMedia from './atlas/mediaAssets.json' with { type: 'json' }
+import { cityExtraNorth, cityRichIntrosNorth } from './cultureCityExtraNorth.js'
+import { cityExtraSouth, cityRichIntrosSouth } from './cultureCityExtraSouth.js'
 
 const attractionIds = new Set([
   'nanjing-city-wall', 'nanjing-confucius', 'nanjing-city-memory',
@@ -63,6 +65,40 @@ const seasonByItem = {
   'lianyungang-sea-table': '春季海蛎肥美、秋季梭子蟹膏满、冬日沙光鱼汤鲜浓',
 }
 
+const tasteByItem = {
+  'nanjing-salt-duck': '皮白肉嫩、肥而不腻、咸鲜爽利，透出八角桂花老卤清香。',
+  'suzhou-pastry': '松软细腻、清甜不腻，随四季时令流转大方糕、青团、重阳糕与猪油年糕。',
+  'suzhou-tea': '汤色碧绿清澈、花果香气幽雅持久，入口鲜爽甘醇、回甘绵长。',
+  'wuxi-spare-ribs': '色泽酱红油亮、酥烂脱骨，咸鲜带浓润江南甜香，肉汁拌饭一绝。',
+  'wuxi-tea-huishan': '以天下第二泉清冽泉水烹茗，茶汤鲜活甘爽、清香沁脾。',
+  'xuzhou-ground-pot': '柴火慢焖鸡块咸鲜微辣、肉汁浓郁，锅边死面贴饼半焦半润最吸味。',
+  'xuzhou-sha-soup': '麦仁鸡丝大骨久熬而成，微稠鲜滑、胡椒暖辛提香，配煎包油条极佳。',
+  'changzhou-sesame-cake': '表层焦黄满布芝麻、咬下咔嚓松脆，葱油咸香与白糖甜润各具风味。',
+  'changzhou-rice-wine': '糯米老酵自然酿出清甜酒香，温饮润喉、煮桂花小圆子尤为暖心。',
+  'nantong-seafood': '咸淡水交汇滋养出饱满鲜甜的黄海小海鲜，白灼清蒸最显原汁本味。',
+  'lianyungang-sea-table': '梭子蟹膏满肉甜、海蛎肥嫩多汁、蒜蓉烤贝焦香鲜美，充满黄海豪气。',
+  'huaian-huaiyang': '软兜长鱼滑嫩鲜香、葱姜胡椒提味恰到好处，尽展淮扬刀工与火候。',
+  'huaian-tea-pastry': '茶馓纤细金黄、入口咔嚓松酥化渣，配清茶甜润解腻。',
+  'yancheng-fish-noodles': '野生鲫鱼鳝骨熬出雪白浓郁高汤，碱水细面柔滑挂汁、鲜暖入胃。',
+  'yangzhou-morning-tea': '烫干丝清鲜、三丁包丰润、翡翠烧卖清雅，佐绿杨春或魁龙珠茶解腻。',
+  'yangzhou-fried-rice': '米粒金黄分明、蛋香四溢，火腿虾仁冬笋丁粒清爽鲜香而不油腻。',
+  'zhenjiang-pot-noodles': '老卤酱油骨汤醇厚鲜美，手擀跳面柔韧弹牙，浇头现炒滚烫浓香。',
+  'zhenjiang-yao-meat': '皮白肉红如水晶凝脂，肥肉晶莹不腻、瘦肉酥香紧实，蘸香醋姜丝绝配。',
+  'zhenjiang-vinegar-craft': '色浓味醇、酸而不涩、香而微甜，久存愈香，点菜蘸食皆能画龙点睛。',
+  'taizhou-tea': '一碗浓白鱼汤面配麻油烫干丝与蟹黄包，清爽温润、开启水城慢早晨。',
+  'suqian-pastry': '乾隆贡酥与水乡传统茶点酥松香甜、层次细密，保留运河古镇老滋味。',
+}
+
+export const cityRichIntros = {
+  ...cityRichIntrosSouth,
+  ...cityRichIntrosNorth,
+}
+
+const extraByCity = {
+  ...cityExtraSouth,
+  ...cityExtraNorth,
+}
+
 function classifyItem(item) {
   if (attractionIds.has(item.id)) return 'attraction'
   if (foodIds.has(item.id)) return 'food'
@@ -100,6 +136,7 @@ function buildCityGuide(city) {
       description: paragraphs[0] || entry.body[0],
       paragraphs,
       history: paragraphs[1] || '',
+      taste: tasteByItem[entry.id] || '',
       highlights: entry.observations,
       season: inferSeason(entry, featureType),
       tips: inferTips(entry, featureType),
@@ -131,6 +168,15 @@ function buildCityGuide(city) {
         url: 'https://www.suzhou.gov.cn/szsrmzf/bmdt/202601/9f33acda31ef4e2e8643b0545079f999.shtml',
       }],
     })
+  }
+
+  const extras = extraByCity[city.id] || []
+  const seen = new Set(mapped.map(i => i.id))
+  for (const extra of extras) {
+    if (!seen.has(extra.id)) {
+      mapped.push(extra)
+      seen.add(extra.id)
+    }
   }
   return mapped
 }
