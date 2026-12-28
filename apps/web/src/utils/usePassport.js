@@ -95,5 +95,5 @@ export function usePassport() {
     window.removeEventListener('storage', refresh)
     window.removeEventListener('online', syncPassport)
   })
-  return { summary, user, syncState, storageFailed, guestCount, importGuest, syncPassport }
+  return { summary, marks, user, syncState, storageFailed, guestCount, importGuest, syncPassport }
 }

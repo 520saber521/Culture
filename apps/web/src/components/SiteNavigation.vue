@@ -190,10 +190,14 @@ onUnmounted(() => window.removeEventListener('storage', updateUserInfo))
 @media(max-width:430px){
   /* The seal remains a labelled link to the homepage. */
   .nav-item-container:first-child{display:none}
-  .navbar{padding-inline:10px;gap:6px}
+  .navbar{padding-inline:8px;gap:4px}
+  .brand-wordmark{font-size:18px;letter-spacing:0}
   .nav-menu{gap:6px}
-  .nav-actions{gap:5px}
-  .nav-entry-button{min-width:68px;padding-inline:8px;gap:5px}
+  .nav-item{font-size:12px;padding:18px 1px}
+  .nav-actions{gap:4px}
+  .nav-search-btn{width:32px;height:32px}
+  .nav-entry-button{min-width:60px;height:34px;min-height:34px;padding-inline:6px;gap:4px}
+  .nav-entry-button :deep(.brand-button__label){font-size:18px;letter-spacing:1px}
 }
 @media(max-width:360px){
   .navbar{padding-inline:6px;gap:4px}

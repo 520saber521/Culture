@@ -94,17 +94,18 @@ p, ol, ul, dl { margin-top: 0; margin-bottom: 1em; }
   font-family: var(--brand-sans);
 }
 
-.el-dialog {
+body .el-dialog {
   --el-color-primary: var(--brand-red);
   --el-dialog-bg-color: var(--surface-overlay);
   --el-dialog-border-radius: var(--radius-sm);
   --el-dialog-box-shadow: var(--shadow-modal);
   --el-dialog-padding-primary: var(--sp-6);
+  background: var(--surface-overlay);
   border: 1px solid var(--border-subtle);
   max-width: calc(100vw - 32px);
   font-family: var(--brand-sans);
 }
-.el-dialog__header {
+body .el-dialog__header {
   background: var(--surface-inset);
   margin: calc(-1 * var(--sp-6)) calc(-1 * var(--sp-6)) var(--sp-4);
   padding: var(--sp-4) var(--sp-6);
